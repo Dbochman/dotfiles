@@ -25,6 +25,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 
 REPO = Path.home() / "repos" / "financial-dashboard"
@@ -56,6 +57,7 @@ CONTRACT_PREFLIGHT_TIMEOUT_SECONDS = 30
 PROFILE_PREFLIGHT_TIMEOUT_SECONDS = 180
 BOA_TAB_OPERATION_TIMEOUT_SECONDS = 30
 BOA_POST_BOOTSTRAP_VERIFY_DELAYS_SECONDS = (1, 2, 4)
+BOA_SCHEDULE_TIMEZONE = ZoneInfo("America/New_York")
 PROCESS_GROUP_GRACE_SECONDS = 5
 PROCESS_GROUP_POLL_SECONDS = 0.05
 CHILD_OUTPUT_MAX_BYTES = 64 * 1024
@@ -1685,7 +1687,29 @@ def run_boa(
     return result
 
 
+def boa_scheduled_today(now=None):
+    """The weekly 04:05 Eastern job includes BoA only on the first Sunday."""
+    local = (now or datetime.now(timezone.utc)).astimezone(BOA_SCHEDULE_TIMEZONE)
+    return local.weekday() == 6 and local.day <= 7
+
+
+def boa_not_due_result():
+    """An intentional calendar skip is neither a scrape nor fresh source data."""
+    return {
+        "source": "boa",
+        "profile_preflight": "not_needed",
+        "scrape": "not_due",
+        "verify_auth": "not_needed",
+        "tab_bootstrap": "not_needed",
+        "reauth": "not_needed",
+        "import": "skipped",
+        "path": "not_observed",
+    }
+
+
 def result_ok(result):
+    if result == boa_not_due_result():
+        return True
     return (
         result.get("scrape") == "ok"
         and result.get("import") == "ok"
@@ -1695,8 +1719,13 @@ def result_ok(result):
 
 
 def dry_run_plan():
-    plan = [source.name for source in SOURCES] + ["boa"]
-    print(json.dumps({"status": "dry_run", "sources": plan}, sort_keys=True))
+    boa_due = boa_scheduled_today()
+    plan = [source.name for source in SOURCES] + (["boa"] if boa_due else [])
+    print(json.dumps({
+        "status": "dry_run",
+        "sources": plan,
+        "skipped_sources": [] if boa_due else ["boa"],
+    }, sort_keys=True))
 
 
 def credential_preflight(parent_env):
@@ -1911,6 +1940,8 @@ def load_final_status(path=None):
     ):
         raise FinalStatusError
     for result in results:
+        if result == boa_not_due_result():
+            continue
         if (
             not isinstance(result, dict)
             or not {"source", "scrape", "import", "path"}.issubset(result)
@@ -2394,6 +2425,8 @@ def _execute_boa_recovery(run_id):
 
 
 def _execute_run(run_id):
+    # Freeze the calendar decision once; recovery deliberately bypasses it.
+    boa_due = boa_scheduled_today()
     if not REPO.is_dir() or not PYTHON.is_file():
         finish_run(
             "preflight_failed",
@@ -2441,7 +2474,7 @@ def _execute_run(run_id):
             missing_profiles=preflight.get("missing_profiles"),
         )
         return 1
-    if provider_modes["boa"] == "direct_only":
+    if not boa_due or provider_modes["boa"] == "direct_only":
         boa_profile_preflight = BoaProfileResult("not_needed")
     else:
         boa_profile_preflight = ensure_boa_profile(env)
@@ -2457,14 +2490,17 @@ def _execute_run(run_id):
         )
         results.append(result)
         print(json.dumps({"event": "source_complete", **result}, sort_keys=True), flush=True)
-    boa_result = run_boa(
-        run_id,
-        env,
-        credential_store,
-        boa_profile_preflight.instance_id,
-        provider_modes,
-    )
-    boa_result["profile_preflight"] = boa_profile_preflight.status
+    if boa_due:
+        boa_result = run_boa(
+            run_id,
+            env,
+            credential_store,
+            boa_profile_preflight.instance_id,
+            provider_modes,
+        )
+        boa_result["profile_preflight"] = boa_profile_preflight.status
+    else:
+        boa_result = boa_not_due_result()
     results.append(boa_result)
     print(json.dumps({"event": "source_complete", **boa_result}, sort_keys=True), flush=True)
     status = results_status(results)

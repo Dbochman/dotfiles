@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
@@ -168,6 +169,7 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
 
     def test_dry_run_lists_sources_without_running_commands_or_credentials(self):
         with (
+            patch.object(weekly_financial_scrape, "boa_scheduled_today", return_value=True),
             patch.object(sys, "argv", [str(MODULE_PATH), "--dry-run"]),
             patch.object(weekly_financial_scrape, "run_command") as run_command,
             patch.object(weekly_financial_scrape, "credentials_for") as credentials,
@@ -180,6 +182,7 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
             json.loads(output),
             {
                 "status": "dry_run",
+                "skipped_sources": [],
                 "sources": [
                     source.name for source in weekly_financial_scrape.SOURCES
                 ] + ["boa"],
@@ -188,6 +191,110 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
         run_command.assert_not_called()
         credentials.assert_not_called()
         popen.assert_not_called()
+
+    def test_boa_monthly_schedule_uses_eastern_calendar_boundaries(self):
+        cases = {
+            "2026-11-01T03:59:00+00:00": False,  # Still Saturday in New York.
+            "2026-11-01T09:05:00+00:00": True,   # DST ends on this first Sunday.
+            "2026-11-02T04:59:00+00:00": True,   # Still the first Sunday locally.
+            "2026-11-02T05:00:00+00:00": False,
+            "2026-11-29T09:05:00+00:00": False,
+            "2026-12-01T09:05:00+00:00": False,  # First week, but not Sunday.
+            "2026-12-06T09:05:00+00:00": True,
+            "2026-12-13T09:05:00+00:00": False,
+            "2027-02-07T09:05:00+00:00": True,   # First Sunday can be the seventh.
+            "2027-02-08T05:00:00+00:00": False,
+            "2027-08-01T08:05:00+00:00": True,   # Summer daylight time.
+        }
+        for timestamp, expected in cases.items():
+            with self.subTest(timestamp=timestamp):
+                self.assertEqual(
+                    weekly_financial_scrape.boa_scheduled_today(datetime.fromisoformat(timestamp)),
+                    expected,
+                )
+
+    def test_off_week_dry_run_excludes_boa_without_touching_runtime(self):
+        with (
+            patch.object(weekly_financial_scrape, "boa_scheduled_today", return_value=False),
+            patch.object(weekly_financial_scrape, "run_command") as child,
+            patch.object(weekly_financial_scrape, "load_credential_store") as credentials,
+            patch.object(weekly_financial_scrape, "ensure_boa_profile") as profile,
+        ):
+            _, output = self.capture_stdout(weekly_financial_scrape.dry_run_plan)
+        self.assertEqual(json.loads(output), {
+            "status": "dry_run",
+            "sources": [source.name for source in weekly_financial_scrape.SOURCES],
+            "skipped_sources": ["boa"],
+        })
+        child.assert_not_called()
+        credentials.assert_not_called()
+        profile.assert_not_called()
+
+    def test_off_week_runs_other_sources_and_preserves_boa_without_an_alert(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = Path(tempdir)
+            repo = root / "repo"
+            python = repo / "venv/bin/python3"
+            python.parent.mkdir(parents=True)
+            python.touch()
+            self.write_repo_dotenv(repo)
+            status = root / "state/weekly.json"
+
+            def standard_result(source, *_args):
+                return {"source": source.name, "scrape": "ok", "import": "ok",
+                        "reauth": "not_needed",
+                        "path": "direct_api" if source.name == "tesla_solar" else "direct_http"}
+
+            with (
+                patch.object(weekly_financial_scrape, "REPO", repo),
+                patch.object(weekly_financial_scrape, "PYTHON", python),
+                patch.object(weekly_financial_scrape, "FINAL_STATUS_PATH", status),
+                patch.object(weekly_financial_scrape, "boa_scheduled_today", return_value=False),
+                patch.object(weekly_financial_scrape, "scraper_contract_preflight",
+                             return_value={"status": "contract_ok"}),
+                patch.object(weekly_financial_scrape, "load_provider_modes", return_value={
+                    name: "auto" for name in weekly_financial_scrape.PROVIDER_MODE_OPTIONS}),
+                patch.object(weekly_financial_scrape, "credential_preflight", return_value=(
+                    self.BASE_ENV, self.CREDENTIAL_STORE, {"status": "preflight_ok"})),
+                patch.object(weekly_financial_scrape, "run_standard_source",
+                             side_effect=standard_result) as standard,
+                patch.object(weekly_financial_scrape, "ensure_boa_profile") as profile,
+                patch.object(weekly_financial_scrape, "run_boa") as boa,
+                patch.object(weekly_financial_scrape, "run_command") as child,
+            ):
+                code, _ = self.capture_stdout(weekly_financial_scrape._execute_run, self.RUN_ID)
+            self.assertEqual(code, 0)
+            self.assertEqual([c.args[0].name for c in standard.call_args_list],
+                             [source.name for source in weekly_financial_scrape.SOURCES])
+            profile.assert_not_called()
+            boa.assert_not_called()
+            child.assert_not_called()
+            receipt = weekly_financial_scrape.load_final_status(status)
+            self.assertEqual(receipt["status"], "ok")
+            self.assertEqual(receipt["alert_handoff"], "not_required")
+            self.assertEqual(receipt["results"][-1], weekly_financial_scrape.boa_not_due_result())
+            self.assertFalse((status.parent / weekly_financial_scrape.ALERT_OUTBOX_NAME).exists())
+
+            # An unrelated failure still alerts, without treating the monthly skip as failed.
+            failed = {**receipt["results"][0], "scrape": "failed", "import": "skipped",
+                      "path": "not_observed"}
+            alert = weekly_financial_scrape.build_alert_payload(
+                "failed", self.RUN_ID, "2026-11-29T09:05:00+00:00",
+                results=[failed, receipt["results"][-1]],
+            )
+            self.assertEqual([r["source"] for r in alert["affected"]], [failed["source"]])
+            self.assertTrue(alert_notifier.validate_alert(alert))
+
+            # Only the exact BoA calendar skip is accepted, never an altered failure.
+            for key, value in (("source", "pennymac"), ("import", "failed"),
+                               ("profile_preflight", "failed"), ("reauth", "login_rejected")):
+                with self.subTest(key=key):
+                    altered = {**weekly_financial_scrape.boa_not_due_result(), key: value}
+                    self.assertFalse(weekly_financial_scrape.result_ok(altered))
+                    receipt["results"][-1] = altered
+                    weekly_financial_scrape.write_final_status(receipt, status)
+                    with self.assertRaises(weekly_financial_scrape.FinalStatusError):
+                        weekly_financial_scrape.load_final_status(status)
 
     def test_boa_recovery_cli_uses_the_weekly_lock(self):
         @weekly_financial_scrape.contextmanager
@@ -367,7 +474,8 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
         self.assertEqual(result["reauth"], "not_needed")
         self.assertEqual(result["import"], "skipped")
 
-    def test_boa_direct_only_skips_profile_preflight_for_whole_run(self):
+    @patch.object(weekly_financial_scrape, "boa_scheduled_today", return_value=True)
+    def test_boa_direct_only_skips_profile_preflight_for_whole_run(self, _due):
         modes = {
             name: "auto"
             for name in weekly_financial_scrape.PROVIDER_MODE_OPTIONS
@@ -3670,13 +3778,18 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
     def test_successful_boa_recovery_does_not_repeat_stale_weekly_failures(self):
         self.check_boa_recovery_outcome("ok", "ok", "direct_http", "ok")
 
+    def test_manual_boa_recovery_accepts_an_off_week_receipt(self):
+        self.check_boa_recovery_outcome(
+            "ok", "ok", "direct_http", "ok", prior_boa=weekly_financial_scrape.boa_not_due_result()
+        )
+
     def test_failed_boa_recovery_alert_contains_only_the_new_boa_attempt(self):
         self.check_boa_recovery_outcome("failed", "skipped", "not_observed", "failed")
 
     def test_degraded_boa_recovery_reports_successful_import_separately(self):
         self.check_boa_recovery_outcome("ok", "ok", "browser_recovery", "degraded")
 
-    def check_boa_recovery_outcome(self, scrape, imported, path, expected_status):
+    def check_boa_recovery_outcome(self, scrape, imported, path, expected_status, prior_boa=None):
         prior_results = [
             {
                 "source": source,
@@ -3698,6 +3811,8 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
             "path": "not_observed",
         })
         prior_results[1].update(scrape="failed", reauth="failed", **{"import": "skipped", "path": "not_observed"})
+        if prior_boa is not None:
+            prior_results[-1] = prior_boa
         prior = {
             "contract": 2,
             "status": "failed",
@@ -3726,6 +3841,8 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
             weekly_financial_scrape.write_final_status(prior, status_path)
             original_bytes = status_path.read_bytes()
             with (
+                patch.object(weekly_financial_scrape, "boa_scheduled_today",
+                             side_effect=AssertionError("manual recovery must bypass cadence")),
                 patch.object(weekly_financial_scrape, "REPO", repo),
                 patch.object(weekly_financial_scrape, "PYTHON", python),
                 patch.object(weekly_financial_scrape, "FINAL_STATUS_PATH", status_path),
@@ -4438,7 +4555,8 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
         self.assertEqual(json.loads(output)["status"], "lock_unavailable")
         run_locked.assert_not_called()
 
-    def test_main_never_echoes_captured_child_output(self):
+    @patch.object(weekly_financial_scrape, "boa_scheduled_today", return_value=True)
+    def test_main_never_echoes_captured_child_output(self, _due):
         source = weekly_financial_scrape.Source(
             "eversource",
             ("fixture_scraper.py",),

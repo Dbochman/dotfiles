@@ -8,6 +8,11 @@ Python HTTP server serving the Financial Advisor forecast dashboard, preset redi
 
 ## System Overview
 
+BoA mortgage scraping is monthly on the first Sunday at 04:05 America/New_York;
+the other six financial sources remain weekly. Off-week BoA `not_due` receipts
+do not refresh source timestamps or imply new mortgage data. Daily finance
+refresh and Forecast ledger capture retain their existing order and schedules.
+
 The weekly financial browser-recovery path now uses the managed helper's
 [browser trust gate](bin/README.md#headless-browser-trust-gate). A blocked
 acquisition preserves upstream data; it is not evidence of a fresh scrape.

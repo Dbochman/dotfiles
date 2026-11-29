@@ -428,7 +428,13 @@ also set `CURL_CA_BUNDLE`; Nest gRPC sets `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH`.
 | `forecast-crypto-sync.py` | — | Cache-only Coinbase/Etherscan holdings component used by the unified finance refresh; preserves the last known-good holdings cache and writes protected component status. |
 | `forecast-ledger-capture.py` | — | Daily post-sync Forecast wrapper. Calls only the loopback aggregate-observation endpoint, retries short service outages, and writes status-only metadata to `~/.openclaw/forecast-dashboard/forecast-ledger-capture-status.json`; never calls `op` or reads Plaid data directly. |
 
-BoA weekly recovery recognizes the secure-host logout promotion as signed out,
+BoA is due only on the first Sunday of each month at 04:05 America/New_York
+within the existing weekly financial job. Other weeks skip BoA profile startup,
+authentication, scrape, and import, recording `scrape: not_due` without an alert
+or freshness claim. All six other sources remain weekly. `--dry-run` shows due
+and skipped sources; attended `--recover-source boa` bypasses this calendar gate.
+
+BoA scheduled recovery recognizes the secure-host logout promotion as signed out,
 leaves that tab intact, and seeds one fixed sign-in tab if needed. It still
 requires a fresh `not_authenticated` probe before its single credential attempt;
 an explicit logout during that attempt fails closed as `login_rejected`.

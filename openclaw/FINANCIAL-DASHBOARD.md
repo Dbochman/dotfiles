@@ -170,9 +170,25 @@ refresh historical Plaid descriptions after an upgrade, run
 
 ## Scraper Pipeline (Contract v2 HTTP First)
 
-Seven scrapers run weekly via `financial-scrape-0001`, which invokes the deterministic `openclaw/bin/weekly-financial-scrape.py` helper. The helper takes a nonblocking singleton lock and gives the run one UUID. Before reading the credential cache, starting PinchTab, running a scraper, or touching data, it reads the verified bounded canonical private repo `.env` through one file descriptor and retains only the exact `TESLA_EMAIL` assignment, then requires both the sole `financial_scraper_contract.py --version` stdout line `FINANCE_SCRAPER_CONTRACT 2` and the exact compact `--manifest` for all seven entrypoints, imports, paths, and capabilities. A missing, extra, reformatted, or mismatched response fails the entire run closed.
+Six sources run weekly via `financial-scrape-0001`; BoA runs monthly on the first Sunday at 04:05 America/New_York, within the same job. The job invokes the deterministic `openclaw/bin/weekly-financial-scrape.py` helper. The helper takes a nonblocking singleton lock and gives the run one UUID. Before reading the credential cache, starting PinchTab, running a scraper, or touching data, it reads the verified bounded canonical private repo `.env` through one file descriptor and retains only the exact `TESLA_EMAIL` assignment, then requires both the sole `financial_scraper_contract.py --version` stdout line `FINANCE_SCRAPER_CONTRACT 2` and the exact compact `--manifest` for all seven entrypoints, imports, paths, and capabilities. A missing, extra, reformatted, or mismatched response fails the entire run closed.
 
-After that handshake, the helper validates provider modes and all five protected finance credential profiles, preflights BoA's dedicated `finance` PinchTab instance, runs every normal scraper with `--wrapper-contract 2` and `--run-id`, captures child output privately, retries only exact provider-owned authentication markers, and invokes every import with the matching `--require-run-id`. Every merge entrypoint requires that exact wrapper contract before state, credential, browser, network, or artifact access. This makes an old wrapper fail safely against a new financial checkout, while the manifest makes a new wrapper fail safely against an old checkout. Each successful scraper must write a fully validated current-run artifact atomically and emit exactly one compact, data-free line with keys exactly `contract`, `source`, and `path`, for example:
+The helper freezes BoA's calendar decision at run start using New York time:
+Sunday, day 1–7. On other dates it skips BoA's profile acquisition, authentication,
+scrape, and import. The weekly receipt retains all seven sources, with BoA marked
+`scrape: not_due`, `import: skipped`, and `path: not_observed`. Only that exact
+skip record is non-failing; it does not claim a successful scrape or refresh
+source timestamps, and it does not enter the alert outbox. The other six sources
+still run weekly. `--dry-run` lists today's due and skipped sources without
+accessing credentials, browsers, or data. All seven capability entries and all
+five credential profiles remain required by the shared preflight contract.
+
+Manual `--recover-source boa` bypasses the calendar on any day and retains its
+separate guarded recovery receipt. A failed or missed first-Sunday run does not
+automatically retry on later Sundays; use attended recovery when needed. BoA's
+monthly guarded import retains the existing Redfin refresh gate; PennyMac's
+weekly imports continue independently.
+
+After that handshake, the helper validates provider modes and all five protected finance credential profiles, preflights BoA's dedicated `finance` PinchTab instance only when BoA is due, runs every due scraper with `--wrapper-contract 2` and `--run-id`, captures child output privately, retries only exact provider-owned authentication markers, and invokes every import with the matching `--require-run-id`. Every merge entrypoint requires that exact wrapper contract before state, credential, browser, network, or artifact access. This makes an old wrapper fail safely against a new financial checkout, while the manifest makes a new wrapper fail safely against an old checkout. Each successful scraper must write a fully validated current-run artifact atomically and emit exactly one compact, data-free line with keys exactly `contract`, `source`, and `path`, for example:
 
 ```text
 FINANCE_SCRAPER_STATUS {"contract":2,"source":"bwsc","path":"direct_http"}

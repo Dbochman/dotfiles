@@ -19,6 +19,11 @@ and recovery alerts; recovery records have `recovery_source: "boa"`. Alert text
 separates failed sources from successful fallback imports. Do not treat an older
 weekly failure as a new attempt or copy private scraper output into logs.
 
+BoA runs on the first Sunday of each month at 04:05 America/New_York. Other
+weekly runs retain a BoA `scrape: not_due`, `import: skipped`,
+`path: not_observed` result. This calendar skip does not generate an alert or
+mean that mortgage data was refreshed. Manual BoA recovery bypasses the calendar.
+
 `home-event-action.log` and action outcomes retain fixed Petlibro failure
 categories (for example `feeder_network_error` or `feeder_environment_missing`)
 without provider messages, raw responses, or secrets. Transient read failures
