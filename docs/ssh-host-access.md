@@ -2,9 +2,10 @@
 
 This document records the private SSH topology used by Dylan's workstation,
 the OpenClaw Mac mini, the RTX 5090 desktop, the always-on Crosstown MacBook
-Pro, and Reachy Mini. The base topology was verified September 6, 2026;
+Pro, Julia's MacBook Neo, and Reachy Mini. The base topology was verified September 6, 2026;
 bidirectional Cabin–Crosstown ZeroTier recovery was added and tested November
-8, 2026. Private keys,
+8, 2026. Mini-to-Julia SSH and clipboard delivery were verified November 29,
+2026. Private keys,
 `authorized_keys`, `known_hosts`, and machine-specific overrides remain local to
 their hosts and must never be committed.
 
@@ -20,6 +21,7 @@ below were not changed by that rollout.
 | Role | SSH endpoint | Account | Network |
 | --- | --- | --- | --- |
 | Dylan's workstation | `dylans-mac` | `dylanbochman` | Tailscale |
+| Julia's MacBook Neo | `julias-macbook-neo` / `julias-mac` / `100.90.154.61` | `juliajoy` | Tailscale |
 | OpenClaw Mac mini | Primary: `dylans-mac-mini` / `100.104.114.1`; recovery: `10.23.154.246` | `dbochman` | Tailscale, Cabin LAN, and ZeroTier recovery |
 | RTX 5090 desktop (Windows + Ubuntu WSL) | Mini-local `desktop-compute` (trusted) and `desktop-jobs` (restricted) / `127.0.0.1:22022` | `openclaw` | Reverse SSH over Tailscale |
 | Crosstown MBP | Primary: `dylans-macbook-pro` / `100.107.209.85`; recovery: `crosstown-recovery` / `10.23.154.208` | `dbochman` | Tailscale, Crosstown LAN (`192.168.165.0/24`), and ZeroTier recovery |
@@ -28,6 +30,67 @@ below were not changed by that rollout.
 The workstation and Crosstown MBP may both report the local hostname
 `Mac.lan`. Do not use that ambiguous Bonjour name for automation. Use the
 tracked aliases, exact Tailscale IPs, or Reachy's exact LAN IP shown above.
+
+## Julia's MacBook Neo: SSH and clipboard delivery
+
+From the Mac mini, use the tracked alias for unattended SSH or pipe text to
+Julia's clipboard:
+
+```bash
+ssh julias-macbook-neo 'id -un'
+printf '%s' 'Text for Julia' | ssh julias-macbook-neo '/usr/bin/env LC_CTYPE=en_US.UTF-8 /usr/bin/pbcopy'
+# Copy a UTF-8 file without putting its contents into shell arguments:
+ssh julias-macbook-neo '/usr/bin/env LC_CTYPE=en_US.UTF-8 /usr/bin/pbcopy' < /path/to/text.txt
+```
+
+`julias-mac` is an equivalent alias. Julia must be logged into her desktop,
+the laptop must be awake, and both machines need Tailscale connectivity.
+Clipboard writes replace her current clipboard; use them when requested.
+No clipboard synchronization daemon or additional LaunchAgent is required.
+The identity grants normal SSH access as `juliajoy`, not just clipboard writes.
+
+The Mini uses `~/.ssh/id_mini_to_julia_neo`, an unencrypted dedicated ED25519
+key with mode `0600`, bypassing the 1Password agent. Both aliases require
+noninteractive authentication and strict host-key checking. Her laptop has
+Remote Login enabled for her account; the owner also enabled its full disk
+access option during setup. Clipboard delivery was tested with `pbcopy` and
+an exact comparison of the test text using `pbpaste`.
+
+For a replacement Mini or key, restore the tracked SSH config through the
+normal dotfiles installation, then provision a dedicated local identity. Do
+not overwrite an existing key:
+
+```bash
+# Run only if neither this key nor its .pub file already exists:
+ssh-keygen -t ed25519 -N '' -C 'mac-mini-to-julias-macbook-neo' -f ~/.ssh/id_mini_to_julia_neo
+```
+
+Before the first connection, verify the laptop's ED25519 host-key fingerprint
+through its local Terminal:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Compare it with the host fingerprint below before adding the scanned public
+host key to the Mini's `~/.ssh/known_hosts`. A key scan alone does not verify
+identity. Never disable strict host-key checking to bypass this step.
+
+Then run this in an interactive Terminal on the Mini and enter Julia's Mac
+login password when prompted:
+
+```bash
+ssh-copy-id -i ~/.ssh/id_mini_to_julia_neo.pub -o BatchMode=no julias-macbook-neo
+ssh julias-macbook-neo 'id -un'
+```
+
+The final command must print `juliajoy` without a password or GUI prompt.
+`Connection refused` means to check Remote Login first; an authentication
+failure means to check the account and installed public key. For clipboard
+trouble, confirm the console user is `juliajoy` with
+`ssh julias-macbook-neo 'stat -f %Su /dev/console'`. After replacing or rotating
+keys, update the fingerprints below. Git preserves the configuration and
+runbook; private keys and host trust remain machine-local provisioning.
 
 ## Cabin and Crosstown recovery over ZeroTier
 
@@ -264,6 +327,7 @@ state is:
 | --- | --- |
 | Workstation agent key authorized on Crosstown MBP | `SHA256:BYtX+JUe/NAY1YDGImvODV/X0uJwemNmbV4K0un5IkU` |
 | Mac mini `id_mini_to_mac` | `SHA256:hyh/jORlARVCko5eAzL9dzqD2WJJeRA7LS8jmJGOD4c` |
+| Mac mini `id_mini_to_julia_neo` | `SHA256:bBLd3FlYl30NZqcntp1qis7pb9FVhyrGrnYHWIP6bLw` |
 | Mac mini `id_mini_to_mbp` | `SHA256:BRLlK2OWzu+UpcPqg2JURcAcnchd0IcaFOG/22dpdNw` |
 | Mac mini `id_openclaw_desktop` | `SHA256:RSUz+cQSET5eF+afrtAJnTkhfxZU/fcwbt9dwP681Iw` |
 | Mac mini `id_desktop_compute_jobs` | `SHA256:+Laxvz5gnmLk8ERvUIDE5bwkbGkvDCWrEb93LrCKzy4` |
@@ -277,6 +341,7 @@ The verified ED25519 host-key fingerprints are:
 | --- | --- |
 | Crosstown MBP | `SHA256:p/+EyYg9X2mmHWvnpQiS6+Rhj0Uq5XbNhzEB9jrrru8` |
 | Mac mini | `SHA256:tQUKmFRHQWVOShAsFJ15pn/6+X6uhhWiCZvgkGT7plk` |
+| Julia's MacBook Neo | `SHA256:8EJYFh1I0Un3vKiVsSxo/hzc/T7B8f3QsG+BMmeCmXU` |
 | RTX 5090 desktop WSL | `SHA256:acQukxk9IelrdZAj5Ypjwjkh3JpV/mweXJSVEvn7TI8` |
 | Reachy Mini | `SHA256:E6YjxmKDL1gKCrFvi0CVV7n4Jx8ACF8zdx8KD7Oo4/I` |
 
@@ -296,6 +361,9 @@ first-match-wins behavior:
 - `~/.ssh/config.local` is included first for untracked machine-specific
   overrides.
 - `dylans-mac-mini` identifies the OpenClaw host.
+- `julias-macbook-neo` and `julias-mac` select `juliajoy@100.90.154.61`
+  with `~/.ssh/id_mini_to_julia_neo`, no identity agent, noninteractive
+  authentication, and strict host-key checking.
 - `desktop-compute` identifies the dedicated Ubuntu/WSL account through the
   Mini-local reverse listener, pins a logical host-key name, selects
   `~/.ssh/id_openclaw_desktop`, and disables other identities and agents.
@@ -338,6 +406,9 @@ control path, health checks, and gateway rollback procedure.
 | Crosstown MBP | `~/.ssh/openclaw-reachy` | Mode `0600`; authenticates the MBP to Reachy |
 | Crosstown MBP | `~/.ssh/known_hosts` | Contains verified numeric Mac mini and Reachy host keys |
 | Mac mini | `~/.ssh/id_mini_to_mac` | Mode `0600`; authenticates unattended access to Dylan's workstation |
+| Mac mini | `~/.ssh/id_mini_to_julia_neo` | Mode `0600`; authenticates unattended access to Julia's MacBook Neo |
+| Mac mini | `~/.ssh/known_hosts` entry for `100.90.154.61` | Verified Julia Neo ED25519 host key; required by strict checking |
+| Julia's MacBook Neo | `~/.ssh/authorized_keys` | Mode `0600` inside mode `0700` `~/.ssh`; includes the Mini's Julia Neo public identity |
 | Mac mini | `~/.ssh/id_mini_to_mbp` | Mode `0600`; authenticates automation to the MBP |
 | Mac mini | `~/.ssh/openclaw-reachy` | Mode `0600`; retained for rollback |
 | Mac mini | `~/.ssh/id_openclaw_desktop` | Mode `0600`; authenticates the Mini to the desktop's dedicated WSL account |

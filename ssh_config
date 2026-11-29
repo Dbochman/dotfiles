@@ -2,6 +2,20 @@
 # so anything in config.local takes precedence over blocks below.
 Include ~/.ssh/config.local
 
+# Julia's MacBook Neo (via Tailscale), with a dedicated unattended key.
+Host julias-macbook-neo julias-mac
+  HostName 100.90.154.61
+  User juliajoy
+  IdentityFile ~/.ssh/id_mini_to_julia_neo
+  IdentitiesOnly yes
+  IdentityAgent none
+  BatchMode yes
+  StrictHostKeyChecking yes
+  ServerAliveInterval 10
+  ServerAliveCountMax 3
+  ConnectTimeout 8
+  ConnectionAttempts 1
+
 # Dylan's Mac (via Tailscale)
 Host dylans-mac
   HostName dylans-mac.tail3e55f9.ts.net
