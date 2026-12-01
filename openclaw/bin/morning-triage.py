@@ -406,7 +406,11 @@ def _run_payload(
 
 
 def resolution_candidates(payload):
-    """Exact message/activity snapshots, independent of model-written prose."""
+    """Source activity identity, independent of inferred prose/deadlines.
+
+    A disappearing attention entry must not reopen an unchanged reviewed email.
+    New messages/activity, drafts and urgency still invalidate a closure.
+    """
     grouped = {}
     for kind in ("attention", "actionReview"):
         for item in payload.get(kind, []):
@@ -420,7 +424,6 @@ def resolution_candidates(payload):
             "messages": sorted({item["messageId"] for _, item in entries}),
             "activity": sorted({item["activityKey"] for kind, item in entries if kind == "actionReview"}),
             "drafts": sorted({item.get("draftStatus", "none") for _, item in entries}),
-            "deadlines": sorted({item.get("deadline", "") for _, item in entries}),
             "urgent": any(item.get("urgent", False) for _, item in entries),
         }
         key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()

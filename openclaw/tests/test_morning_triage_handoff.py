@@ -116,12 +116,33 @@ class DurableTriageHandoffTests(unittest.TestCase):
         for field, value, count in [('reason','Model forgot resolution',0), ('state','needs_context',0),
                                      ('activityKey','b'*64,1), ('messageId','new-message',1),
                                      ('threadId','different-thread',1), ('draftStatus','existing',1),
-                                     ('deadline','2026-07-14',1), ('urgent',True,1)]:
+                                     ('deadline','2026-07-14',0), ('urgent',True,1)]:
             with self.subTest(field=field):
                 payload = json.loads(json.dumps(self.payload))
                 payload['actionReview'][0][field] = value
                 result, _ = triage.reconcile_resolutions(payload, root=self.root, owner='dylan', store_key=self.store)
                 self.assertEqual(len(result['actionReview']), count)
+
+    def test_resolved_notice_stays_closed_when_attention_deadline_disappears(self):
+        item = self.payload['actionReview'][0]
+        self.payload['attention'] = [{k:item.get(k,'') for k in
+            ('messageId','threadId','subject','reason','draftStatus')} |
+            {'from':'Synthetic sender', 'deadline':'2027-03-16'}]
+        self.write_source()
+        self.record(self.publish('dylan'), owner='dylan')
+        self.close_review()
+        tomorrow = json.loads(json.dumps(self.payload))
+        tomorrow['attention'] = []
+        tomorrow['actionReview'][0].update(deadline='', state='resolved_candidate',
+            nextStep='Verify service date before closing')
+        result, status = triage.reconcile_resolutions(
+            tomorrow, root=self.root, owner='dylan', store_key=self.store)
+        self.assertEqual(result['actionReview'], [])
+        self.assertEqual(status['suppressedThreadCount'], 1)
+        tomorrow['actionReview'][0]['activityKey'] = 'c' * 64
+        result, _ = triage.reconcile_resolutions(
+            tomorrow, root=self.root, owner='dylan', store_key=self.store)
+        self.assertEqual(len(result['actionReview']), 1)
 
     def test_drafts_cannot_be_silently_closed(self):
         self.payload['actionReview'][0]['draftStatus'] = 'existing'
