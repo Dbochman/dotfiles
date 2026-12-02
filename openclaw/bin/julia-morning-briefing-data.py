@@ -47,10 +47,11 @@ TIME_ZONE = ZoneInfo("America/New_York")
 NET_WORTH_URL = "http://127.0.0.1:8585/api/net-worth-breakdown?owner=julia"
 CRYPTO_POSITIONS_URL = "http://127.0.0.1:8586/api/crypto/positions"
 FIRE_URL = "http://127.0.0.1:8585/api/fire?owner=julia"
+# Julia-confirmed 2026-12-01: screenshots for Schwab, T. Rowe, TreasuryDirect; HSA estimate.
 JULIA_MANUAL_FINANCIAL_ESTIMATES = (
-    ("estimatedSchwab", "Estimated missing Julia Schwab account", 15_000.0),
-    ("estimatedTRowe", "Estimated missing Julia T. Rowe account", 60_000.0),
-    ("estimatedHsa", "Estimated missing Julia HSA", 16_000.0),
+    ("estimatedSchwab", "Estimated missing Julia Schwab account", 14_130.57),
+    ("estimatedTRowe", "Estimated missing Julia T. Rowe account", 57_073.71),
+    ("estimatedHsa", "Estimated missing Julia HSA", 18_000.0),
     ("estimatedTBills", "Estimated missing Julia T-bills", 11_000.0),
 )
 
