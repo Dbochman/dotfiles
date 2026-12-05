@@ -9,11 +9,17 @@
 /**
  * Strip quoted strings to avoid false positives (e.g., echo "rm test")
  */
-function stripQuotes(str) {
+function stripQuotes(str, quotedCommands) {
+  function remember(contents) {
+    const marker = `__HOOK_QUOTED_${quotedCommands.length}__`;
+    quotedCommands.push({ marker, contents });
+    return marker;
+  }
   // Remove double-quoted strings (handling escaped quotes)
-  let result = str.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  let result = str.replace(/"((?:[^"\\]|\\.)*)"/g,
+    (_, contents) => remember(contents.replace(/\\(["\\$`])/g, '$1')));
   // Remove single-quoted strings (no escapes in bash single quotes)
-  result = result.replace(/'[^']*'/g, "''");
+  result = result.replace(/'([^']*)'/g, (_, contents) => remember(contents));
   return result;
 }
 
@@ -21,17 +27,20 @@ function stripQuotes(str) {
  * Check if command contains destructive file deletion patterns
  */
 function containsDestructiveCommand(command) {
-  const sanitized = stripQuotes(command);
-
-  // Allow git rm (version-controlled, recoverable)
-  if (/\bgit\s+rm\b/.test(sanitized)) {
-    return false;
-  }
+  const quotedCommands = [];
+  const sanitized = stripQuotes(command, quotedCommands);
 
   // Check for sh -c / bash -c / zsh -c with destructive commands inside
-  const subshellMatch = sanitized.match(/\b(?:sh|bash|zsh|dash)\s+-c\s+["']([^"']+)["']/);
-  if (subshellMatch && containsDestructiveCommand(subshellMatch[1])) {
-    return true;
+  for (const { marker, contents } of quotedCommands) {
+    const shellCommand = new RegExp(
+      '(?:^|&&|\\|\\||;|\\||`|\\$\\()\\s*' +
+      '(?:/[^\\s;|]+/)?(?:sh|bash|zsh|dash)\\s+' +
+      '(?:-[A-Za-z]+\\s+)*-[A-Za-z]*c[A-Za-z]*\\s+' +
+      marker + '(?=\\s|$|[;&|])'
+    );
+    if (shellCommand.test(sanitized) && containsDestructiveCommand(contents)) {
+      return true;
+    }
   }
 
   // Patterns that indicate actual destructive command usage

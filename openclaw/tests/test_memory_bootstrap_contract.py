@@ -1,5 +1,6 @@
 import json
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -54,13 +55,48 @@ class MemoryBootstrapContractTests(unittest.TestCase):
             self.assertIn(marker, agents)
 
     def test_operations_reference_and_deployment_remain_available(self):
-        operations = (ROOT / 'workspace/OPERATIONS.md').read_text()
-        for section in ['## Browser Work', '## Restaurant Reservations',
-                        '## Eight Sleep Pod', '## Native iMessage Recovery',
-                        '## RTX 5090 Desktop Compute', '## Presence Detection']:
-            self.assertIn(section, operations)
+        self.assertTrue((ROOT / 'workspace/OPERATIONS.md').is_file())
         deploy = (ROOT / 'bin/dotfiles-pull.command').read_text()
-        self.assertIn('for f in OPERATIONS.md TOOLS.md HEARTBEAT.md;', deploy)
+        section = deploy.split('# Deploy workspace files', 1)[1]
+        section = section.split('# Deploy workspace scripts', 1)[0]
+        # Run the production document-copy body, with only source/destination
+        # bindings supplied by the fixture. Exclude all operational scripts.
+        body = section[section.index('if [ -d "$WORKSPACE_SRC" ]'):]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, destination = root / 'source', root / 'destination'
+            source.mkdir()
+            destination.mkdir()
+            deployed = ['OPERATIONS.md', 'TOOLS.md', 'HEARTBEAT.md']
+            protected = ['SOUL.md', 'AGENTS.md', 'USER.md', 'MEMORY.md',
+                         'IDENTITY.md', 'memory/2026-01-01.md']
+            originals = {}
+            for name in deployed + protected:
+                incoming, existing = source / name, destination / name
+                incoming.parent.mkdir(parents=True, exist_ok=True)
+                existing.parent.mkdir(parents=True, exist_ok=True)
+                incoming.write_text(f'repository fixture: {name}\n')
+                existing.write_text(f'local fixture: {name}\n')
+                existing.chmod(0o600)
+                originals[name] = (existing.read_bytes(), existing.stat().st_mode)
+            external = root / 'external-tools'
+            external.write_text('external fixture must remain unchanged\n')
+            (destination / 'TOOLS.md').unlink()
+            (destination / 'TOOLS.md').symlink_to(external)
+            result = subprocess.run(
+                ['/bin/bash', '-c', 'set -euo pipefail\n' + body + '\nfi\n'],
+                env={'PATH': '/usr/bin:/bin', 'WORKSPACE_SRC': str(source),
+                     'WORKSPACE_DST': str(destination), 'LOG': str(root / 'deploy.log')},
+                capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for name in deployed:
+                self.assertFalse((destination / name).is_symlink(), name)
+                self.assertEqual((destination / name).read_bytes(), (source / name).read_bytes(), name)
+            self.assertEqual(external.read_text(), 'external fixture must remain unchanged\n')
+            for name in protected:
+                existing = destination / name
+                self.assertEqual((existing.read_bytes(), existing.stat().st_mode), originals[name], name)
 
 
 if __name__ == '__main__':

@@ -43,7 +43,13 @@ if [ ! -d "$DOTFILES_SKILLS" ]; then
 fi
 
 # Copy to dotfiles
-cp -r "$SKILL_SRC" "$SKILL_DST"
+if cp -r "$SKILL_SRC" "$SKILL_DST"; then
+  :
+else
+  copy_status=$?
+  printf '%s\n' 'Skill copy failed; original skill preserved.' >&2
+  exit "$copy_status"
+fi
 
 # Replace with symlink
 rm -rf "$SKILL_SRC"

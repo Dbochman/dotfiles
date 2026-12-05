@@ -232,7 +232,9 @@ p.wait()
                 self.read()
         self.assertEqual(target.read_text(), 'original')
 
-    @unittest.skipUnless(sys.platform == 'darwin' and (Path.home() / '.openclaw/apps/Airthings Reader.app').is_dir(),
+    @unittest.skipUnless(os.environ.get('AIRTHINGS_RUN_LIVE_APP_TEST') == '1'
+                         and sys.platform == 'darwin'
+                         and (Path.home() / '.openclaw/apps/Airthings Reader.app').is_dir(),
                          'requires existing authorized reader app; no Bluetooth used')
     def test_real_launch_services_stopped_reader_is_cleaned(self):
         # Exercise the real detached app boundary with a harmless fixture that

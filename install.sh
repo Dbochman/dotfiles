@@ -1145,7 +1145,7 @@ prune_stale_managed_symlinks() {
   local target_dir="$1"
   local repo_dir="$2"
 
-  [[ -d "$target_dir" && -d "$repo_dir" ]] || return 0
+  [[ -d "$target_dir" && ! -L "$target_dir" && -d "$repo_dir" ]] || return 0
 
   local expected_root
   expected_root=$(resolve_path "$repo_dir")
@@ -1159,13 +1159,18 @@ prune_stale_managed_symlinks() {
     [[ "$link_target" = /* ]] || continue
     resolved_target="${link_target%/}"
 
-    # Only prune links to a deleted item inside this repository's managed directory.
-    if [[ "$resolved_target" = "$expected_root/"* ]]; then
+    # Installer-owned links use the same item name and an absolute source path.
+    # Preserve aliases, nested paths, and unavailable external source links.
+    local expected_item="$expected_root/${target_path##*/}"
+    if [[ "$resolved_target" = "$expected_item" && ! -e "$expected_item" && ! -L "$expected_item" ]]; then
       if [[ "$DRY_RUN" = true ]]; then
         log "  [dry-run] Would remove stale managed symlink: $target_path"
-      else
-        rm "$target_path"
+      elif rm -- "$target_path"; then
         log "  Removed stale managed symlink: $target_path"
+      else
+        log_error "Could not remove stale managed symlink: $target_path"
+        EXIT_CODE=1
+        return 1
       fi
     fi
   done

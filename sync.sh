@@ -816,44 +816,107 @@ undo_last() {
 
 validate_skill() {
   local skill_dir="$1"
-  local skill_name
-  skill_name=$(basename "$skill_dir")
   local skill_md="$skill_dir/SKILL.md"
-  local -a errors
-  errors=()
 
-  # Check SKILL.md exists
   if [[ ! -f "$skill_md" ]]; then
-    errors+=("SKILL.md not found")
-    printf '%s\n' "${errors[@]}"
+    printf '%s\n' "SKILL.md not found"
     return
   fi
 
-  # Check frontmatter delimiters
-  local first_line
-  first_line=$(head -n1 "$skill_md" | tr -d '\r')
-  if [[ "$first_line" != "---" ]]; then
-    errors+=("Missing opening frontmatter delimiter (---)")
-  fi
+  # Parse only the supported scalar forms, using the Python standard library.
+  # Read lines directly and stop at the first closing delimiter; the body is
+  # neither buffered into a shell variable nor interpreted as metadata.
+  python3 - "$skill_md" <<'PY' || printf '%s\n' "Unable to validate skill frontmatter"
+import re
+import sys
 
-  # Extract frontmatter
-  local frontmatter
-  frontmatter=$(tr -d '\r' < "$skill_md" | sed -n '/^---$/,/^---$/p' | sed '1d;$d')
 
-  if [[ -z "$frontmatter" ]]; then
-    errors+=("Empty or missing frontmatter")
-  else
-    # Check required fields
-    if ! echo "$frontmatter" | grep -qE '^name:\s*.+'; then
-      errors+=("Missing or empty 'name' field")
-    fi
+def without_comment(value):
+    return re.split(r"(?:^|\s)#", value, maxsplit=1)[0].strip()
 
-    if ! echo "$frontmatter" | grep -qE '^description:\s*.+'; then
-      errors+=("Missing or empty 'description' field")
-    fi
-  fi
 
-  [[ ${#errors[@]} -gt 0 ]] && printf '%s\n' "${errors[@]}"
+def quoted_escape(match):
+    value = match.group(1)
+    escapes = {
+        "0": "\0", "a": "\a", "b": "\b", "t": "\t", "n": "\n",
+        "v": "\v", "f": "\f", "r": "\r", "e": "\x1b", " ": " ",
+        '"': '"', "/": "/", "\\": "\\", "N": "\x85", "_": "\xa0",
+        "L": "\u2028", "P": "\u2029",
+    }
+    if value in escapes:
+        return escapes[value]
+    if value[0] in "xuU" and len(value) in (3, 5, 9):
+        return chr(int(value[1:], 16))
+    raise ValueError("invalid quoted escape")
+
+
+def text_scalar(value):
+    value = value.strip()
+    if value.startswith("'"):
+        match = re.fullmatch(r"'((?:[^']|'')*)'(?:\s+#.*)?\s*", value)
+        return bool(match and match[1].replace("''", "'").strip())
+    if value.startswith('"'):
+        match = re.fullmatch(r'"((?:[^"\\]|\\.)*)"(?:\s+#.*)?\s*', value)
+        if not match:
+            return False
+        try:
+            decoded = re.sub(r"\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)",
+                             quoted_escape, match[1])
+        except ValueError:
+            return False
+        return bool(decoded.strip())
+    value = without_comment(value)
+    if not value or value.lower() in ("~", "null"):
+        return False
+    # Flow collections, block scalars, tags/aliases, and block collections are
+    # not plain text scalars. A colon followed by whitespace starts a mapping.
+    if value[0] in "[]{}>|&*!%@`," or re.match(r"[-?:](?:\s|$)", value):
+        return False
+    return not re.search(r":(?:\s|$)", value)
+
+
+def validate(path):
+    fields = {}
+    duplicates = set()
+    block_description = False
+    closed = False
+    with open(path, "rb") as source:
+        if source.readline().rstrip(b"\r\n") != b"---":
+            print("Missing opening frontmatter delimiter (---)")
+            return
+        for raw in source:
+            line = raw.rstrip(b"\r\n").decode("utf-8")
+            if line == "---":
+                closed = True
+                break
+            if block_description:
+                if not line.strip():
+                    continue
+                if line.startswith(" "):
+                    fields["description"] = True
+                    continue
+                block_description = False
+            match = re.fullmatch(r"(name|description):(?:[ \t]+(.*))?", line)
+            if not match:
+                continue
+            key, value = match[1], match[2] or ""
+            if key in fields:
+                duplicates.add(key)
+            block_description = (key == "description" and
+                                 without_comment(value) in (">", ">-", ">+", "|", "|-", "|+"))
+            fields[key] = False if block_description else text_scalar(value)
+    if not closed:
+        print("Missing closing frontmatter delimiter (---)")
+    for key in ("name", "description"):
+        if not fields.get(key) or key in duplicates:
+            print("Missing or empty '%s' field (expected nonempty text)" % key)
+
+
+try:
+    validate(sys.argv[1])
+except (OSError, UnicodeError):
+    print("Unable to read skill frontmatter")
+PY
 }
 
 validate_command() {

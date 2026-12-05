@@ -357,6 +357,8 @@ class NestCameraImageTests(unittest.TestCase):
             {"alias", "mediaPath", "cleanupToken"},
         )
 
+
+class NestCameraSkillMetadataTests(unittest.TestCase):
     def test_skill_requires_private_source_routed_delivery_and_cleanup(self) -> None:
         text = SKILL.read_text(encoding="utf-8")
         for required in (

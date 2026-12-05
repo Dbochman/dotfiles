@@ -386,6 +386,35 @@ class ICloudSharedAlbumIngestTests(unittest.TestCase):
         self.assertEqual(attempts, 2)
         self.assertIn("event=http_retry operation=test_call attempt=2", output.getvalue())
 
+    def test_http_error_responses_close_on_allowed_status_and_retry(self):
+        url = "https://example.test/fixture"
+        body = BytesIO(b"redirect fixture")
+        error = HTTPError(url, 330, "Redirect", {}, body)
+        with patch.object(ingest, "urlopen", side_effect=error):
+            response = ingest.http_request(Request(url), "fixture", "test", (330,))
+        self.assertEqual(response.body, b"redirect fixture")
+        self.assertTrue(body.closed)
+        bodies = [BytesIO(b"failure") for _ in range(ingest.HTTP_ATTEMPTS)]
+        errors = [HTTPError(url, 500, "Fixture failure", {}, stream) for stream in bodies]
+        with patch.object(ingest, "urlopen", side_effect=errors), \
+             patch.object(ingest.time, "sleep"), redirect_stdout(StringIO()):
+            with self.assertRaisesRegex(ingest.IngestError, "test_http_500"):
+                ingest.http_request(Request(url), "fixture", "test")
+        self.assertTrue(all(stream.closed for stream in bodies))
+
+    def test_expired_download_closes_error_response_and_removes_partial_file(self):
+        url = "https://example.test/expired"
+        body = BytesIO(b"expired fixture")
+        error = HTTPError(url, 410, "Gone", {}, body)
+        asset = ingest.PendingAsset("fixture", "checksum", "fixture-stem", "image")
+        with tempfile.TemporaryDirectory() as temporary:
+            inbox = Path(temporary)
+            with patch.object(ingest, "urlopen", side_effect=error):
+                with self.assertRaisesRegex(ingest.IngestError, "asset_download_http_410"):
+                    ingest.download_asset(url, inbox, asset, "fixture")
+            self.assertEqual(list(inbox.iterdir()), [])
+        self.assertTrue(body.closed)
+
 
 if __name__ == "__main__":
     unittest.main()

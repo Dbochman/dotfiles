@@ -156,14 +156,17 @@ def http_request(
                     final_url=response.geturl(),
                 )
         except HTTPError as error:
-            if error.code in allowed_statuses:
-                return HttpResponse(
-                    status=error.code,
-                    body=error.read(),
-                    headers=dict(error.headers.items()),
-                    final_url=error.geturl(),
-                )
-            last_error = error
+            try:
+                if error.code in allowed_statuses:
+                    return HttpResponse(
+                        status=error.code,
+                        body=error.read(),
+                        headers=dict(error.headers.items()),
+                        final_url=error.geturl(),
+                    )
+                last_error = error
+            finally:
+                error.close()
         except (OSError, TimeoutError, URLError) as error:
             last_error = error
 
@@ -735,6 +738,8 @@ def download_asset(url: str, inbox: Path, asset: PendingAsset, album: str) -> Pa
             return destination
         except (HTTPError, OSError, TimeoutError, URLError) as error:
             last_error = error
+            if isinstance(error, HTTPError):
+                error.close()
             if descriptor >= 0:
                 os.close(descriptor)
             try:

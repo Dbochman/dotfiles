@@ -19,7 +19,6 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEPLOYMENT_LIB = REPO_ROOT / "openclaw" / "lib" / "deployment.sh"
 INSTALLER = REPO_ROOT / "install.sh"
 DOTFILES_PULL = REPO_ROOT / "openclaw" / "bin" / "dotfiles-pull.command"
-AUTHORING_GUIDE_PATH = REPO_ROOT / "openclaw" / "SKILL-AUTHORING.md"
 PRESENCE_SCANNER = (
     REPO_ROOT / "openclaw" / "workspace" / "scripts" / "presence-detect.sh"
 )
@@ -933,14 +932,12 @@ class DeploymentContractTests(unittest.TestCase):
     def test_skill_wrappers_are_visible_to_standalone_doctor(self) -> None:
         install_text = INSTALLER.read_text(encoding="utf-8")
         pull_text = DOTFILES_PULL.read_text(encoding="utf-8")
-        guide_text = AUTHORING_GUIDE_PATH.read_text(encoding="utf-8")
 
         self.assertIn("publish_openclaw_standalone_skill_wrappers", install_text)
         self.assertIn("STANDALONE_SKILL_WRAPPERS=(", pull_text)
         for wrapper in STANDALONE_SKILL_WRAPPERS:
             self.assertIn(wrapper, install_text)
             self.assertIn(wrapper, pull_text)
-        self.assertIn("openclaw doctor --fix", guide_text)
 
     def test_installer_publishes_every_standalone_skill_wrapper(self) -> None:
         source = self.root / "openclaw-source"

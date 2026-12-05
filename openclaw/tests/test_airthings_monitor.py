@@ -28,6 +28,24 @@ SPEC.loader.exec_module(airthings)
 
 
 class AirthingsNormalizationTests(unittest.TestCase):
+    def test_air_quality_classification_at_published_boundaries(self) -> None:
+        binding = {"alias": "sensor", "site": "cabin", "room": "Living Room"}
+        cases = {
+            "co2": ((799, "good"), (800, "fair"), (999, "fair"), (1000, "poor")),
+            "voc": ((249, "good"), (250, "fair"), (1999, "fair"), (2000, "poor")),
+            "humidity": (
+                (24, "poor"), (25, "fair"), (29, "fair"), (30, "good"),
+                (59, "good"), (60, "fair"), (69, "fair"), (70, "poor"),
+            ),
+        }
+        for sensor, values in cases.items():
+            for value, expected in values:
+                with self.subTest(sensor=sensor, value=value):
+                    result = airthings.normalize_reading(
+                        binding, SimpleNamespace(sensors={sensor: value})
+                    )
+                    self.assertEqual(result["air_quality"][sensor], expected)
+
     def test_wave_enhance_reading_is_normalized_and_classified(self) -> None:
         binding = {
             "alias": "cabin-living-room-airthings",
