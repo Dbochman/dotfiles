@@ -1,13 +1,31 @@
 ---
 name: bluetooth
-description: Control Bluetooth devices and audio routing on the Mac Mini. Use when asked about Bluetooth, connecting speakers, headphones, audio output, switching audio, or listing paired devices.
-allowed-tools: Bash(bluetooth:*)
+description: Control Bluetooth devices and Mac Mini audio routing, including the Cabin AMBEO Mini over AirPlay. Use for connecting speakers or headphones, switching audio output, volume, and diagnosing missing sound.
+allowed-tools: Bash(bluetooth:*) Bash(SwitchAudioSource:*) Bash(system_profiler:*) Bash(osascript:*) Bash(open:*) Bash(afplay:*) Bash(dns-sd:*)
 metadata: {"openclaw":{"emoji":"🔵","requires":{"bins":["system_profiler","SwitchAudioSource","blueutil"]}}}
 ---
 
 # Bluetooth & Audio Control
 
 Control Bluetooth devices and audio routing on the Mac Mini (macOS Tahoe 26.x).
+
+## Cabin Soundbar: Prefer AirPlay
+
+For the **Sennheiser AMBEO Soundbar Mini**, read
+[Cabin AirPlay control](references/cabin-airplay.md) before selecting an output
+or diagnosing silence. The working route verified December 4, 2026 is
+**Mac Mini → AirPlay over the LAN → AMBEO Mini**. Bluetooth paired and appeared
+connected but did not provide reliable audible playback in that session.
+
+The same soundbar appeared as **AMBEO Soundbar Mini / AirPlay** and
+**Soundbar / Bluetooth** in Sound Settings. Match both name and transport.
+`SwitchAudioSource` can report an active AirPlay route simply as `AirPlay`;
+its device ID/UID is session-dependent. It may not enumerate the receiver until
+it has been selected through Sound Settings. Do not blindly select another
+household's generic AirPlay output or replace this route with the Kitchen speaker.
+
+Soundbar playback was confirmed by the owner. Lip-sync looked good over VNC;
+the Epson projector was disconnected, so projector lip-sync remains untested.
 
 ## Known Devices
 

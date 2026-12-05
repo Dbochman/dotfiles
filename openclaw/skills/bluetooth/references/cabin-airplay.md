@@ -1,0 +1,119 @@
+# Cabin AMBEO Mini: AirPlay control
+
+## Binding and verified behavior
+
+Use the **Cabin Mac Mini**, locally or through its existing
+`dylans-mac-mini` SSH alias. Run GUI automation in that Mac's logged-in desktop
+session, not on the operator's laptop. An active GUI session and existing
+Accessibility/Automation permissions are needed for System Events selection;
+do not change security settings to make it work.
+
+The receiver's advertised AirPlay name is **AMBEO Soundbar Mini**. The Bluetooth
+entry was renamed **Soundbar**. Prefer AirPlay: audible playback was confirmed
+December 4, 2026 after Bluetooth connected but remained silent. This is an
+observed recovery, not a diagnosis of a defective Bluetooth implementation.
+
+The soundbar is on Wi-Fi and must be reachable on the same LAN as the Mac.
+The phone app crashed after Wi-Fi enrollment, but AirPlay worked without it.
+Do not require app setup or a factory reset before trying this working route.
+
+## Read-only status
+
+On the Mini (prefix with SSH when operating remotely):
+
+```bash
+/opt/homebrew/bin/SwitchAudioSource -c -t output -f json
+/opt/homebrew/bin/SwitchAudioSource -a -t output -f json
+osascript -e 'get volume settings'
+```
+
+An active route reported the generic name `AirPlay`. Before activation, the
+receiver did not appear in the CLI output list even though Sound Settings could
+discover it. Its UID and numeric device ID are transient: do not reuse captured
+IDs across sessions. A generic `AirPlay` name alone does not identify the AMBEO.
+
+If discovery is needed, `dns-sd -B _airplay._tcp local.` found
+`AMBEO Soundbar Mini`. This is a continuous browse: bound it to about 8 seconds
+with the calling process's timeout, terminate only that browse, and filter
+results to the requested receiver. Discovery proves reachability, not selection
+or audible playback. Do not inventory unrelated LAN services.
+
+## Select the receiver
+
+When asked to use the soundbar, open Sound Settings on the Mini:
+
+```bash
+open -a 'System Settings' 'x-apple.systempreferences:com.apple.Sound-Settings.extension'
+```
+
+Select **Output → AMBEO Soundbar Mini**, with type **AirPlay**, rather than
+**Soundbar / Bluetooth**. For automation, inspect the current Sound window's
+accessibility tree with System Events (or the `peekaboo` skill in the GUI
+session). Match the live output row's exact device name and type, then select
+that row. In the attended setup, System Events successfully selected the row
+in the output outline. Do not hardcode its row number, screen coordinates, or
+the entire accessibility hierarchy; those depend on the current window.
+
+After GUI selection, verify with `SwitchAudioSource -c -t output -f json`.
+If an AirPlay route is already connected and its target has been identified,
+`SwitchAudioSource -u 'CURRENT_UID' -t output` can select that current route.
+This command does not discover or initiate a new receiver connection.
+
+If the receiver is absent, check network reachability and refresh the Sound
+pane once. If it remains absent or the GUI is inaccessible, report that specific
+blocker and ask for the local selection; do not repeatedly reset Bluetooth or
+restart shared macOS services.
+
+## Volume and audible verification
+
+Volume applies to the current default output. Verify the route first and use
+the user's requested level; for an agreed test, 30% was used successfully:
+
+```bash
+osascript -e 'set volume output volume 30 without output muted'
+afplay -v 0.4 /System/Library/Sounds/Glass.aiff
+```
+
+Announce the test before playing it. Ask whether it came from the **physical
+Sennheiser**, rather than just whether a chime was heard. A selected device,
+successful playback process, or Spotify's `playing` state does not prove sound
+reached the speaker. Allow for AirPlay buffering before judging the result.
+
+System alerts have a separate volume. During setup, `alert volume` was zero
+while media playback volume was nonzero. If the user wants alerts restored,
+set an appropriate alert level and test separately:
+
+```bash
+osascript -e 'set volume alert volume 30' -e 'beep 1'
+```
+
+An attended OpenClaw test verified a temporary volume change from 63% to 5%
+for ten seconds and restoration to 63%. Independent polling measured a
+10.1-second hold with the AirPlay output unchanged and no fallback intervention.
+For temporary adjustments, capture the current level each time, perform the
+change/wait/restore in one bounded execution with restoration cleanup, and
+verify the final level. The 63% value is test history, not a default volume.
+
+Do not change alert preferences merely to fix media playback. Check app/player
+mute and app-specific output only after confirming the system test. For Spotify
+music requests, follow the `spotify-speakers` skill; direct Spotify Connect to
+this receiver has not been validated. Leave unrelated rooms and outputs alone.
+
+## Troubleshooting and scope limits
+
+- A direct `blueutil --power` query reported `0` while `system_profiler` and
+  Bluetooth Settings showed Bluetooth on. Direct power-on/inquiry hung or timed
+  out. Use the parent skill's GUI-session workaround for authorized Bluetooth
+  work; do not treat that false reading as a reason to toggle the radio.
+- Bluetooth pairing and CoreAudio registration succeeded but did not establish
+  reliable sound. Prefer the known working AirPlay route rather than repeating
+  pairing or factory resets. No soundbar power cycle was confirmed in this setup.
+- If AirPlay is selected but silent, check the soundbar's source and physical
+  mute/volume, or request one ordinary power cycle if appropriate. Do not forget
+  pairings, erase Wi-Fi enrollment, restart `coreaudiod`, or reboot the Mac as a
+  routine first response.
+- Preserve the audio-only AirPlay route while video goes to the Epson. Do not
+  enable screen mirroring as an audio workaround. Projector lip-sync remains
+  untested; the owner only checked latency over VNC with the Epson disconnected.
+- Do not add automatic AMBEO control to goodnight/away/movie routines until the
+  relevant playback and stop behavior has been implemented and verified.

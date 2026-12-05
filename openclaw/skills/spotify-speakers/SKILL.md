@@ -9,6 +9,18 @@ metadata: {"openclaw":{"emoji":"M","requires":{"bins":["spogo","catt"]}}}
 
 Control Spotify playback via `spogo` and Google Home speakers via `catt`.
 
+## Cabin AMBEO Mini
+
+The Cabin's **Sennheiser AMBEO Soundbar Mini** uses the Mac Mini's verified
+**AirPlay output**. For Netflix, YouTube, or Spotify playing locally on the Mac,
+read the [Bluetooth/audio skill's AirPlay reference](../bluetooth/references/cabin-airplay.md)
+to select and verify that route, then control the requested app's playback.
+Spotify Connect alone does not route browser or system audio.
+
+AirPlay playback was confirmed December 4, 2026; direct AMBEO Spotify Connect
+and Chromecast/`catt` control have not been tested. Do not assume the existing
+Google speaker commands or `spogo device set` provide verified soundbar control.
+
 ## Spotify Commands (spogo)
 
 ### Playback
