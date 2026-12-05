@@ -17,11 +17,6 @@ plist. The generated form is healthy when its `ProgramArguments` chain is:
 2. `~/.openclaw/service-env/ai.openclaw.gateway.env`
 3. `~/Applications/OpenClawGateway.app/Contents/MacOS/OpenClawGateway`
 
-The mode-`0600` environment file supplies the gateway token and service
-metadata. The FDA app wrapper sources `~/.openclaw/.secrets-cache`, uses the
-Homebrew Node runtime, and keeps `/usr/sbin` on `PATH` so gateway helpers can
-find the active macOS Tailscale backend.
-
 The tracked plist at
 `~/dotfiles/openclaw/launchagents/ai.openclaw.gateway.plist` is a direct-wrapper
 recovery source. It is not expected to be byte-identical to the generated live

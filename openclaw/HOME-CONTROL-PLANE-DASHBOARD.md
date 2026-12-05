@@ -1,8 +1,6 @@
 # Home Control Plane Dashboard
 
-**Port 8558**  
 **URL:** `http://dylans-mac-mini:8558`  
-**Service:** `ai.openclaw.home-dashboard`
 
 Unified control plane for smart home devices across Crosstown and Cabin. The dashboard is a single-page control surface with grouped device cards, fast cached status, per-device refresh, and inline command feedback. It is reachable on the home LAN and Tailscale tailnet.
 
@@ -31,29 +29,12 @@ Command feedback appears inline under the section header for the card that trigg
 
 ## API and Runtime
 
-Server implementation: `openclaw/bin/home-dashboard.py` (deployed to `~/.openclaw/bin/home-dashboard.py`)
-
-Routes:
-
-- `GET /` — embedded HTML dashboard
-- `GET /api/status` — non-blocking cached status
-- `GET /api/status?refresh=true` — force refresh all collectors
-- `GET /api/status/<device>` — refresh one collector
-- `POST /api/command` — execute a bearer-protected control action
-- `GET /api/camera-snap/<name>` — serve JPEG snapshot
-- `GET /api/presence` — presence state
-
 Runtime behavior:
 
-- 60s status cache TTL
-- startup precache of all collectors in parallel
-- 5-minute background refresh for most collectors
 - `speakers` and `cabin_speakers` are excluded from background refresh to avoid Cast chimes on idle devices
 - Cabin Roomba status is projected from the dedicated Roomba dashboard's
   bounded local API. That service caches Assistant checks for 15 minutes so
   this dashboard does not duplicate calls or exhaust the daily request quota.
-- command timeout is 30 seconds
-- startup loads env vars from `~/.openclaw/.secrets-cache`
 
 ### LAN trust and mutation protection
 

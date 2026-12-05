@@ -168,8 +168,6 @@ Start commands have a 2-hour cooldown to prevent re-triggering. Dock commands al
 dog-walk-start <location>    # "cabin" or "crosstown"
 ```
 
-Starts Roombas and signals dog-walk automation to begin return monitoring via inbox IPC.
-
 ## State Tracking
 
 - Current state: `~/.openclaw/dog-walk/state.json`
@@ -200,15 +198,6 @@ launchctl kickstart -k gui/$(id -u)/ai.openclaw.ring-event-listener
 ```
 
 ## Deploy Notes
-
-Recent dog-walk changes touched these paths:
-
-- `openclaw/skills/dog-walk/dog-walk-automation.py`
-- `openclaw/skills/dog-walk/ring-event-listener.py`
-- `openclaw/skills/dog-walk/service-runtime.py` (shared implementation; never a service entry point)
-- `openclaw/bin/dog-walk-dashboard.py`
-- `openclaw/bin/roomba-dashboard.py`
-- `openclaw/skills/fi-collar/fi-api.py`
 
 If deploying to the Mac Mini, make sure the updated files are present under `~/.openclaw/`, then restart:
 

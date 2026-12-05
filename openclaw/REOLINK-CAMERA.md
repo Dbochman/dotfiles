@@ -42,17 +42,6 @@ arbitrary CGI commands.
 
 ## Public commands
 
-```bash
-reolink-camera check-config
-reolink-camera status '<exact alias>'
-reolink-camera capture '<exact alias>'
-reolink-camera describe '<cleanup token>'
-reolink-camera share '<exact alias>' '<dylan|julia|household>'
-reolink-camera spotlight '<exact alias>' '<status|on|off>'
-reolink-camera cleanup '<cleanup token>'
-reolink-camera sweep
-```
-
 `status` returns only the safe alias, site, availability, battery percentage,
 charge state, and camera temperature. It deliberately does not poll the
 spotlight because `GetWhiteLed` wakes these battery cameras.
@@ -62,47 +51,11 @@ returns its opaque cleanup token. A detached reaper removes crash orphans after
 15 minutes, while the caller performs immediate token-scoped cleanup in
 `finally`.
 
-`describe` accepts only that opaque token. It validates the private JPEG,
-invokes OpenClaw's local `image.describe` capability with the pinned
-`codex/gpt-5.6-sol` route and a fixed prompt, verifies the returned path and
-provider envelope, and exposes only:
-
-```json
-{
-  "category": "environment",
-  "confidence": "high",
-  "notable": false,
-  "summary": "The flower bed is visible in clear daylight."
-}
-```
-
 The inference process gets one image and the fixed prompt—not the agent
 session, household memory, chat transcript, or messaging tools. Text visible
 inside the scene is treated as untrusted.
 
-`share` is a bounded protected cross-route workflow: it captures, describes,
-resolves one semantic recipient from the owner-only OpenClaw secrets cache,
-sends the image and then its commentary through native iMessage, and cleans the
-source image in `finally`. It accepts only `dylan`, `julia`, or `household`;
-raw chat IDs and handles never enter or leave the public interface.
 Current-conversation delivery continues to use the OpenClaw `message` tool.
-
-`spotlight` reads the current manual state before acting. If a change is
-needed, it sends only:
-
-```json
-{
-  "WhiteLed": {
-    "channel": "<protected binding>",
-    "state": 1
-  }
-}
-```
-
-It waits for the camera, reads the state back through the Hub, and reports
-success only after verification. It omits brightness, mode, schedules, and AI
-fields, preserving the settings already managed in Reolink. A same-state
-request is a no-op with `changed: false`.
 
 ## Authorization model
 
@@ -173,15 +126,6 @@ code `-9`, so the current binding uses the explicitly approved administrator
 account stored only in this protected registry. `Flower Cam #1` is installed;
 the `Flower Cam #2` name is reserved for a future installation and must not be
 selected if a stale runtime binding exposes it.
-
-The binding and credential registries use one generation and must contain the
-same exact alias set. The helper rejects insecure ownership, permissions,
-symlinks, hard links, malformed schemas, unknown fields, unsafe endpoints, and
-certificate mismatches.
-
-The helper reads only the exact numeric `DYLAN_CHAT_ID`, `JULIA_CHAT_ID`, or
-`HOUSEHOLD_CHAT_ID` assignment needed for a `share` call. It does not source or
-execute the secrets cache and never returns or logs a route.
 
 ## Enrollment
 

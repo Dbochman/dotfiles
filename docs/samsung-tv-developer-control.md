@@ -495,15 +495,6 @@ prove every earlier wake packet arrived or that all overnight wake failures
 have the same cause. No wake preference, privacy guard, or router setting was
 changed during this investigation.
 
-The Mini's tracked `bin/samsung-tv` now waits for REST `on` **or** `standby`
-within a 90-second readiness window after one LAN wake packet (an in-flight
-request can finish after that deadline). Confirmed standby proceeds immediately
-to the existing remote fallback. The short post-key verification remains
-separate. Unknown state still cannot authorize a toggle, and no key or wake
-packet is repeatedly sent. The status command also catches failures during
-client construction; this library can query model metadata in its constructor.
-Such failures now report `UNREACHABLE` instead of an uncaught traceback.
-
 All 83 Samsung TV tests pass, including delayed standby after 64 seconds,
 delayed direct-on, immediate standby, the readiness deadline, and constructor
 failure. Syntax and whitespace checks pass. The installed Mini CLI is a symlink
@@ -536,13 +527,7 @@ exact staging paths named in the failure were subsequently verified absent.
 The wrapper now isolates operation exits in a subshell, reports command failure
 separately from cleanup, and still rejects unconfirmed cleanup.
 
-Use `samsung-tv power frame on` before an authorized app/play request:
-
-- Already-on returns verified status without opening a WebSocket or sending keys.
-- Confirmed standby opens the remote, rechecks power (connection can wake the
-  panel), and sends one `KEY_POWER` only if still in standby, then polls status.
-- Unknown/unreachable first tries LAN WoL through the Crosstown Mac. An unknown
-  state never authorizes a toggle. Failure exits nonzero; do not blindly retry.
+Use `samsung-tv power frame on` before an authorized app/play request.
 
 The deployed skill requires power verification, observed profile selection, and
 one bounded screenshot recovery after a state change when cleanup is confirmed.

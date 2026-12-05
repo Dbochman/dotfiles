@@ -383,36 +383,7 @@ Follows the nest-dashboard visual system while adding Leaflet map controls:
 |-------------------|--------------------|
 | `openclaw/bin/dog-walk-dashboard.py` | `~/.openclaw/bin/dog-walk-dashboard.py` |
 | `openclaw/skills/fi-collar/fi-api.py` | `~/.openclaw/skills/fi-collar/fi-api.py` |
-| LaunchAgent plist (see below) | `~/Library/LaunchAgents/ai.openclaw.dog-walk-dashboard.plist` |
-
-### LaunchAgent Plist
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>
-  <string>ai.openclaw.dog-walk-dashboard</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/usr/bin/python3</string>
-    <string>/Users/dbochman/.openclaw/bin/dog-walk-dashboard.py</string>
-  </array>
-  <key>RunAtLoad</key>
-  <true/>
-  <key>KeepAlive</key>
-  <true/>
-  <key>StandardOutPath</key>
-  <string>/Users/dbochman/.openclaw/logs/dog-walk-dashboard.log</string>
-  <key>StandardErrorPath</key>
-  <string>/Users/dbochman/.openclaw/logs/dog-walk-dashboard.err.log</string>
-  <key>WorkingDirectory</key>
-  <string>/Users/dbochman</string>
-</dict>
-</plist>
-```
+| LaunchAgent plist | `~/Library/LaunchAgents/ai.openclaw.dog-walk-dashboard.plist` |
 
 ### Smoke Test
 

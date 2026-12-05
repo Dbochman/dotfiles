@@ -15,19 +15,16 @@ Check Potato's real-time GPS location, battery, and connection status via the Fi
 ```bash
 fi-collar location
 ```
-Returns JSON with GPS coordinates, nearest known location (crosstown/cabin), distance, and whether Potato is within the home geofence.
 
 ### Get full status
 ```bash
 fi-collar status
 ```
-Returns JSON with location + battery level, connection type (Base/User/Cellular), activity type (Rest/Walk), and Fi base station status.
 
 ### Get walk path (during active walk only)
 ```bash
 fi-collar walk-path
 ```
-Returns the dense GPS polyline from Fi's `OngoingWalk` — timestamped positions and path points. Returns `{"walking": false}` if not currently on a walk.
 
 ### Set collar mode
 ```bash
@@ -41,25 +38,6 @@ LOST_DOG mode drains battery faster — used automatically by the dog walk liste
 fi-collar login
 ```
 
-## Example Output
-
-```json
-{
-  "name": "Potato",
-  "activity": "Rest",
-  "latitude": ${CABIN_LAT},
-  "longitude": ${CABIN_LON},
-  "location": "cabin",
-  "distance_m": 26,
-  "at_location": true,
-  "battery": 97,
-  "connection": "User",
-  "connectionDetail": "Dylan",
-  "place": "Philly",
-  "address": "[private address]"
-}
-```
-
 ## Integration with Dog Walk Listener
 
 Fi GPS is polled every 60s during dog walk return monitoring. When Potato re-enters the home geofence, Roombas are docked automatically. This works at both Crosstown and Cabin locations.
@@ -67,7 +45,6 @@ Fi GPS is polled every 60s during dog walk return monitoring. When Potato re-ent
 ## Auth
 
 - Account: `${TRYFI_EMAIL}` (password in `TRYFI_PASSWORD` env var)
-- Session cached at `~/.config/fi-collar/session.json` (12hr TTL, auto-re-login on 401)
 - Credentials: `TRYFI_EMAIL` + `TRYFI_PASSWORD` in `~/.openclaw/.secrets-cache`
 
 ## Collar Details

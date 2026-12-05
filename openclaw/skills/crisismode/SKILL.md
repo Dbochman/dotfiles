@@ -7,7 +7,7 @@ metadata: {"openclaw":{"emoji":"🏥","requires":{"bins":["crisismode"]}}}
 
 # CrisisMode — Infrastructure Health & Recovery
 
-Monitor and diagnose the Mac Mini's infrastructure health using CrisisMode. Uses the pinned CrisisMode 0.10.0 CLI, the explicit Mini config, and local health plugins. It can also diagnose findings and plan recovery actions.
+Monitor and diagnose the Mac Mini's infrastructure health using CrisisMode. It can also diagnose findings and plan recovery actions.
 
 ## Commands
 
@@ -77,9 +77,7 @@ Finding IDs are positional and change when targets/order change. Use an ID from 
 
 ## Installed checks and configuration
 
-The wrapper pins `~/.local/share/openclaw/vendor/crisismode-v0.10.0` and defaults
-`CRISISMODE_CONFIG` to `~/.crisismode/crisismode.yaml`; an explicit `--config`
-still wins. Upstream does not auto-discover that home-directory config.
+Upstream does not auto-discover that home-directory config.
 The tracked source is `~/dotfiles/openclaw/crisismode/crisismode.yaml`.
 
 The config declares local DNS and disk targets; v0.10 rejects an empty target list.

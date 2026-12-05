@@ -62,30 +62,14 @@ interpreted as a bad phone binding. Deployment validation writes these same
 categories to `dotfiles-pull.log`; refresh outcomes there distinguish unchanged,
 refreshed, deferred-active, preserved-unloaded and failed/rolled-back jobs.
 
-| Log file | Service | Description |
-|----------|---------|-------------|
-| `dog-walk-automation.log` | `ai.openclaw.dog-walk-automation` | Fi/network dog-walk policy, route tracking, collar mode, and Roomba lifecycle |
-| `ring-event-listener.log` | `ai.openclaw.ring-event-listener` | Sole Ring FCM ingress, normalized publication, direct dings, and local signal health |
-| `ola-webhook-bridge.log` / `.err.log` | Retired October 25, 2026 | Historical operational metadata retained; no active writer. See [retirement record](../OLA.md). |
-| `cielo-refresh.log` | `com.openclaw.cielo-refresh` | Safe Cielo API-refresh outcomes and bounded PinchTab fallback state; never tokens or raw responses |
-| `cielo-passive-grab.log` / `cielo-reauth-capture.log` | Cielo bounded recovery helpers | Token-free CDP capture progress for automated and attended recovery; files remain owner-only |
-| `opentable-refresh.log` | `ai.openclaw.opentable-refresh` | Weekly managed OpenTable token refresh plus one conditional retry; stdout and stderr share this file. Credential-free outcome metadata is stored owner-only at `~/.openclaw/run/opentable-refresh-status.json` for retry control and weekly health reporting. |
-| `~/Library/Logs/openclaw/gateway.log` | `ai.openclaw.gateway` | Current generated-service gateway output; the tracked recovery plist instead uses `~/.openclaw/logs/gateway.{log,err.log}` |
-| `nest-cron.log` | `ai.openclaw.nest-snapshot` | Merged climate and Airthings air-quality snapshot cron; BLE failures use safe categories only |
-| `airvalent-snapshot.err.log` | `ai.openclaw.airvalent-snapshot` | Runtime errors only; categorized health, failure stage/type, actual network-attempt time, and retry schedule are private `~/.openclaw/airvalent/status.json`. Raw BLE logs, addresses, passkeys, and API keys are never logged. |
-| `airthings-snapshot.err.log` | `ai.openclaw.airthings-snapshot` | Safe failures from the five-minute local BLE sampler; protected current health is stored at `~/.openclaw/airthings/snapshot-status.json`. Fresh reads use the separately authorized `Airthings Reader.app`; verify its Bluetooth grant when background reads fail. |
-| `nest-dashboard.log` / `.err.log` | `ai.openclaw.nest-dashboard` | Nest dashboard HTTP server |
-| `usage-dashboard.log` / `.err.log` | `ai.openclaw.usage-dashboard` | Usage dashboard HTTP server |
-| `usage-snapshot.log` / `.err.log` | `ai.openclaw.usage-snapshot` | Usage metrics snapshot |
-| `cabin-magazine.log` / `.err.log` | `ai.openclaw.cabin-magazine` | Cabin Magazine HTTP server and state API |
-| `financial-dashboard.log` / `.err.log` | `ai.openclaw.financial-dashboard` | Financial dashboard HTTP server |
-| `finance-refresh.log` / `.err.log` | `ai.openclaw.finance-refresh` | Daily cache-only Plaid → crypto source refresh; combined and component status metadata is stored outside the log directory |
-| `forecast-dashboard.log` / `.err.log` | `ai.openclaw.forecast-dashboard` | Forecast dashboard HTTP server and current-snapshot source integration |
-| `forecast-ledger-capture.log` / `.err.log` | `ai.openclaw.forecast-ledger-capture` | Daily aggregate Forecast observation capture; status metadata is stored beside the local ledger |
-| `dotfiles-pull.log` | `ai.openclaw.dotfiles-pull` | Daily dotfiles sync |
-| `home-state-snapshot.log` | `ai.openclaw.home-state-snapshot` | Daily home state snapshot (cat weights, sleep, doorbell) |
-| `icloud-shared-album-ingest.log` / `.err.log` | `ai.openclaw.icloud-shared-album-ingest` | Daily public iCloud Shared Album polling, GUID deduplication, and local inbox downloads; signed URLs and response bodies are never logged |
-| `cabin-photo-catalog.log` / `.err.log` | `ai.openclaw.cabin-photo-catalog` | Daily post-ingest visual reconciliation and bounded tagging; contains only hashed asset IDs, safe failure categories, confidence labels, aggregate counts, duration, and content-free health/backlog events |
+Generate the tracked LaunchAgent log destinations from the repository root:
+
+```bash
+python3 scripts/launchagent_catalog.py
+```
+
+The generated gateway service can differ from the tracked recovery plist; its
+current destination requires live service inspection.
 
 Sampler health includes `notifications.mode` and `notifications.reason`
 when the bounded notification evaluator runs, plus the allowlisted

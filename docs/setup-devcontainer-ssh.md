@@ -1,25 +1,7 @@
 # Devcontainer SSH
 
-The local SSH config provides two aliases for the `lpu-knowledge-base`
-devcontainer:
-
-```bash
-# Open a plain shell in the container
-ssh devc
-
-# Attach directly to the lpu-kb tmux session
-ssh lpu-kb-container
-```
-
-The `kb` zsh helper opens `lpu-kb-container` in a cmux workspace.
 
 ## Connection path
-
-The laptop reaches the container through the work Mac and the dev VM:
-
-```text
-laptop -> work-mac (Tailscale) -> mydevvm (GCP IAP) -> 127.0.0.1:22390 -> container sshd
-```
 
 The VM publishes container port 22 only on VM loopback port `22390`. Do not
 bind container SSH to `0.0.0.0`. The rootless-Docker container bridge address

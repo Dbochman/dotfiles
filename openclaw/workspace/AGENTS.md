@@ -50,8 +50,6 @@ nothing with the continuity capsule from every other session.
 - **Memory is limited** — if you want to remember something, WRITE IT TO A FILE
 - "Mental notes" don't survive session restarts. Files do.
 - When someone says "remember this" → update `memory/YYYY-MM-DD.md` or relevant file
-- When you learn a lesson → update AGENTS.md, OPERATIONS.md, or the relevant skill
-- When you make a mistake → document it so future-you doesn't repeat it
 - **Text > Brain** 📝
 
 ## Safety
@@ -119,9 +117,6 @@ device bindings, account routing, command examples, and subsystem-specific
 safety/approval rules; those rules remain mandatory. Read only what the task
 needs, not the entire reference on every turn.
 
-Keep AGENTS.md and the compatibility TOOLS.md index small enough to fit the
-default 20,000-character bootstrap limit together. Never paste OPERATIONS.md
-into either file or raise the bootstrap budget to accommodate a tool manual.
 Keep general safety, private-memory boundaries, and Reachy continuity rules
 here; detailed operational changes belong in OPERATIONS.md or the skill.
 

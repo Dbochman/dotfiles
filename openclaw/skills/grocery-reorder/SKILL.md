@@ -40,32 +40,14 @@ PATH=/opt/homebrew/bin:/opt/homebrew/opt/node@22/bin:/usr/bin:/bin:$PATH
 python3 ~/.openclaw/workspace/scripts/grocery-reorder.py
 ```
 
-## Output
-
-```json
-{"status": "success", "order_id": "160816581", "cart": {"items": 9, "total": "34.00"}}
-{"status": "dry-run", "order_id": "160816581", "orders": [...]}
-```
-
 ## How It Works
 
-1. **Browser**: Acquires the persistent `grocery` profile as a managed headless Pinchtab instance, opens an isolated Star Market tab, and cleans up only its own resources.
-2. **Login**: Navigates to Star Market sign-in page. If already logged in (Julia Joy visible), skips login. Otherwise:
-   - CSMS API auth (`/abs/pub/cnc/csmsservice/api/csms/authn`) with device token
-   - Password verify via API
-   - MFA via email if needed: sends code via API, reads from Julia's Gmail via `gws`, verifies via API
-   - Establishes browser session via `SWY.OKTA.autoSignInWithSessionToken(sessionToken)`
-3. **Get Orders**: Navigates to `/order-account/orders`, extracts order IDs from `a[href*="/order-account/orders/"]` links
-4. **Reorder**: Navigates to order detail page, clicks Reorder button via full Angular-compatible event dispatch (PointerEvent + MouseEvent sequence with real coordinates)
-5. **Verify**: Navigates to `/erums/cart`, confirms items were added and reads cart total
+**Browser**: Acquires the persistent `grocery` profile as a managed headless Pinchtab instance, opens an isolated Star Market tab, and cleans up only its own resources.
 
 ## Key Technical Details
 
 - **Angular event dispatch**: Standard `.click()` doesn't work on Angular buttons. Must dispatch full event sequence: pointerdown, mousedown, pointerup, mouseup, click (both Pointer and Mouse) with real `clientX`/`clientY` from `getBoundingClientRect()`
-- **CSMS API headers**: Requires `Content-Type: application/vnd.safeway.v2+json`, `ocp-apim-subscription-key`, `x-swy-banner: starmarket`, `x-aci-user-hash`
-- **XHR from browser**: API calls are made via XMLHttpRequest from within the browser (same-origin, inherits cookies)
 - **Device remembered**: After first MFA, the device token is remembered and subsequent logins skip MFA
-- **Cart URL**: `/erums/cart` (not `/shop/cart`)
 
 ## Scheduling
 
@@ -82,7 +64,7 @@ Julia can review the cart and complete pickup scheduling.
 
 ## Troubleshooting
 
-- **"No orders found"**: The Angular SPA may need more time to load. The script retries 6 times with 5-second intervals.
+- **"No orders found"**: The Angular SPA may need more time to load.
 - **"SWY.OKTA not available"**: Pinchtab isn't on a Star Market page. Navigate to starmarket.com first.
 - **MFA keeps being required**: The device token may have been invalidated. After one successful MFA, it should be remembered.
 - **Reorder button "not found"**: The order detail page may have a different button label. Check the page text for the exact wording.

@@ -29,12 +29,3 @@ After installation, configure with:
 ```
 
 Recommended preset: **Essential** (activity lines with minimal clutter)
-
-## What's Tracked in Dotfiles
-
-The following are already symlinked by `install.sh`:
-- `~/.claude/settings.json` — plugin enablement, status line, hooks, env
-- `~/.claude/plugins/known_marketplaces.json` — marketplace registry
-
-After running `install.sh`, the marketplaces and settings are pre-configured.
-You just need to run the `/plugin install` commands above to download the actual plugin code.

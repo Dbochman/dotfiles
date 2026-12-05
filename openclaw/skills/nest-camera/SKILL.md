@@ -67,7 +67,7 @@ when the requester asks for a short clip without specifying a duration.
    does not duplicate the caption. If delivery fails, clean up first and then
    say briefly that the media could not be delivered.
 
-The helper also expires crash orphans. Do not copy camera media elsewhere or
+Do not copy camera media elsewhere or
 persist or log its paths or contents. Google Device Access does not expose
 historical Nest Aware recordings for these cameras. If asked for old footage
 or an old event image, explain that monitoring frames are deliberately not

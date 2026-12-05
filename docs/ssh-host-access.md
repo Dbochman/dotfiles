@@ -355,44 +355,10 @@ ssh dbochman@100.107.209.85 'ssh-keygen -lf ~/.ssh/id_rsa.pub; ssh-keygen -lf ~/
 
 ## Tracked SSH policy
 
-[`ssh_config`](../ssh_config) is symlinked to `~/.ssh/config` and follows
-first-match-wins behavior:
-
-- `~/.ssh/config.local` is included first for untracked machine-specific
-  overrides.
-- `dylans-mac-mini` identifies the OpenClaw host.
-- `julias-macbook-neo` and `julias-mac` select `juliajoy@100.90.154.61`
-  with `~/.ssh/id_mini_to_julia_neo`, no identity agent, noninteractive
-  authentication, and strict host-key checking.
-- `desktop-compute` identifies the dedicated Ubuntu/WSL account through the
-  Mini-local reverse listener, pins a logical host-key name, selects
-  `~/.ssh/id_openclaw_desktop`, and disables other identities and agents.
+See [`ssh_config`](../ssh_config) for the tracked aliases and authentication settings.
 - `desktop-jobs` reaches the same listener and host key with the separate
   `~/.ssh/id_desktop_compute_jobs` identity. The server binds that identity to
   the fixed `openclaw-job-v1` dispatcher protocol.
-- `dylans-macbook-pro` and `crosstown-mac` identify the same Crosstown MBP
-  and share the machine-specific authentication rules.
-- `crosstown-recovery` selects that Mac's ZeroTier address, reuses its trusted
-  numeric Tailscale host-key entry, and requires noninteractive authentication
-  with strict host-key checking.
-- On the Mac mini, a `Match originalhost dylans-mac` block selects
-  `~/.ssh/id_mini_to_mac`, restricts authentication to that identity, and
-  disables the 1Password agent.
-- On the Mac mini, the matching block for all three Crosstown aliases selects
-  `~/.ssh/id_mini_to_mbp` and disables the 1Password agent.
-- On a workstation with `~/.ssh/id_crosstown`, the matching block selects that
-  dedicated local key for all three aliases. If neither local key exists,
-  ordinary Crosstown aliases use the default 1Password SSH agent; the recovery
-  alias is intended for an already-provisioned unattended identity.
-- The default `Host *` block retains the 1Password SSH agent for ordinary
-  attended access.
-
-Persistent services do not rely on GUI agents or agent forwarding. The Reachy
-relay LaunchAgents specify exact identities, `BatchMode=yes`,
-`IdentityAgent=none`, `ExitOnForwardFailure=yes`, strict host-key checking, and
-keepalives. The MBP upstream deliberately uses the numeric Mac mini Tailscale
-address and `~/.ssh/id_rsa`; the Reachy relay deliberately uses Reachy's LAN IP
-and `~/.ssh/openclaw-reachy`.
 
 See [`openclaw/REACHY.md`](../openclaw/REACHY.md) for the ports, LaunchAgents,
 control path, health checks, and gateway rollback procedure.

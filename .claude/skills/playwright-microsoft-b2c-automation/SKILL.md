@@ -189,10 +189,6 @@ def reauth_main(headless=True):
   uses a full `dispatchEvent` sequence with real `clientX/clientY` coordinates. For
   Microsoft B2C specifically, `.press("Enter")` on the password field is simpler and
   works.
-- The persistent user-data-dir + `storage_state.json` combo is the right pattern even
-  when sessions don't matter: storage_state is git-safe (single small JSON file),
-  durable, and trivial to inspect. The persistent dir is megabytes of Chromium
-  internals.
 - Service Workers on the portal domain can briefly serve cached auth'd content even
   on a logged-out page, which compounds the `page.url` confusion. Using a fresh
   empty session dir for the re-auth phase removes that variable.

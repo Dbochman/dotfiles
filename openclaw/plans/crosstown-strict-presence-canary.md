@@ -183,14 +183,6 @@ legacy environment binding or raw scanner output.
 
 ## Activation boundary
 
-Routine deployment requires all three conditions on the MacBook Pro:
-
-1. The tracked scanner advertises `strict-site-bindings-v1`.
-2. `~/.openclaw/presence-devices.json` passes strict validation.
-3. The owner-only mode-`0600`
-   `~/.openclaw/presence-scanner-approved.sha256` contains exactly the current
-   tracked scanner SHA-256 plus one newline.
-
 The approval file must remain absent until the complete shadow gate passes. A
 different future source hash automatically returns deployment to pending until
 that exact candidate is reviewed again.

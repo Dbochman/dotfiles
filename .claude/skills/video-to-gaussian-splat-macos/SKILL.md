@@ -30,9 +30,7 @@ setting that decides whether the job takes ~1.5 hours or all night.
 ### 0. Tooling and project directory
 Check `command -v ffmpeg colmap brush-cli npx uv` before installing anything. These scripts were tested
 with COLMAP 4.1.x and a September 2026 Brush checkout; inspect installed `--help` before a costly run.
-Use a dedicated project directory outside the dotfiles repository. The shell scripts require its path
-and refuse to overwrite existing reconstruction or training outputs.
-
+Use a dedicated project directory outside the dotfiles repository.
 If needed, install ffmpeg/COLMAP through Homebrew. Brush source builds require Rust; use the
 [Brush build instructions](https://github.com/ArthurBrussee/brush). Do not silently install or upgrade a
 machine-wide toolchain. The Python helpers require NumPy and Pillow; use an isolated environment:
@@ -59,8 +57,7 @@ ffmpeg -n -i "/absolute/path/to/video.mov" \
   "$PROJECT/frames_raw" "$PROJECT/images" --window 2
 ```
 
-The selector requires a new destination directory, leaves sources intact, and writes its score CSV
-inside the destination. The recorded 74-second clip yielded 446 raw frames and 223 selected frames.
+The recorded 74-second clip yielded 446 raw frames and 223 selected frames.
 
 ### 2. COLMAP (scripts/run_colmap.sh)
 ```bash
@@ -76,9 +73,7 @@ Expect ~6 minutes for 223 frames on an M4 Pro; check `model_analyzer` for regist
 ```bash
 bash "$SCRIPTS/train_brush_fast.sh" "$PROJECT"
 ```
-The script uses 20,000 iterations, a 1.5M splat cap, 1280px resolution, and stops growth at iteration
-12,000. It requires fresh `colmap/fast/` and `output/` paths. It converts the exact final checkpoint,
-`colmap/fast/scene_20000.ply`, rather than guessing the latest file. Conversion invokes
+Conversion invokes
 `npx -y @playcanvas/splat-transform`, which may download the converter.
 - `--export-path` resolves relative to the dataset's PARENT directory (`colmap/fast/` here), not the cwd.
 - Without `RUST_LOG=info` brush-cli prints nothing until an export. With it you get
@@ -108,7 +103,7 @@ colmap model_converter --input_path "$PROJECT/colmap/undistorted/sparse/0" \
   "$PROJECT/colmap/preview-model" "frame_0001.jpg" "$PROJECT/preview" \
   "$PROJECT/colmap/fast/scene_20000.ply" --opacity-format linear
 ```
-This helper supports vertex-only binary little-endian splat PLYs and one undistorted PINHOLE camera.
+
 It renders point centres, not full Gaussian appearance; select the opacity format to match the exporter.
 
 ### 5. Publish (scripts/publish_to_supersplat.py)

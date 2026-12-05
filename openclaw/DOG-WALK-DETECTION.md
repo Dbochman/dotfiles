@@ -384,12 +384,6 @@ This prevents two classes of false positives:
 - Someone who left for work hours ago (absent from ARP, but not recently present → excluded)
 - Someone at the other location whose sticky presence is stale (not a candidate → excluded)
 
-If nobody qualifies after all three checks, the system falls back to all candidates at the location.
-
-That fallback applies only to a complete, valid observation. Command failures,
-malformed/stale JSON, or observations missing a candidate fail closed and record
-no walkers.
-
 **Note**: Fi's `fi_walker` BLE field (who was near the collar) is stored in the route file but not used for dashboard display — it only detects one phone, so multi-walker walks would undercount.
 
 ---

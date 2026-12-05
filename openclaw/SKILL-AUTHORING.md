@@ -77,11 +77,7 @@ OpenClaw reads it before deciding whether to load the body.
 ## Deployment
 
 1. Commit the skill to the dotfiles repository.
-2. `dotfiles-pull.command` copies deployable skills to
-   `~/.openclaw/skills/` as real directories, not symlinks.
-3. It copies executable wrappers from `openclaw/bin/` to
-   `~/.openclaw/bin/`.
-4. The gateway hot-reloads skill changes; a restart is normally unnecessary.
+2. The gateway hot-reloads skill changes; a restart is normally unnecessary.
 
 ## API patterns
 

@@ -80,7 +80,7 @@ Always use the `ring` command (custom wrapper). Never `pip install ring-doorbell
 Ring devices <-cloud-> Ring API <-HTTPS-> ring_doorbell (venv) <- ring-api.py <- ring (bash) <- OpenClaw
 ```
 
-Cloud-only. Auth via Ring account (email + password + 2FA on first use). Tokens auto-refresh after initial setup.
+Cloud-only. Auth via Ring account (email + password + 2FA on first use).
 
 ## Troubleshooting
 

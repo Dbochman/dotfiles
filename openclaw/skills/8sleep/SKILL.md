@@ -44,7 +44,6 @@ All temperature and sleep commands require specifying the side: `dylan` or `juli
 ```bash
 8sleep status
 ```
-Shows current temperature level, heating/cooling state, and water status for both sides.
 
 ### Check both Pods and home/away routing
 
@@ -130,7 +129,6 @@ Dylan prefers cool temperatures. Julia prefers warm.
 ```bash
 8sleep device
 ```
-Shows model, serial, water level, connectivity, priming status.
 
 ## Architecture
 
@@ -157,7 +155,7 @@ The `eightctl` Go CLI is **broken** — it sends the wrong `client_id` and uses 
 ## Troubleshooting
 
 ### "Rate limited by Eight Sleep API"
-Too many auth attempts. Wait 5-10 minutes. Token is cached with refresh token support — should rarely need full re-auth.
+Too many auth attempts. Wait 5-10 minutes.
 
 ### "Invalid credentials"
 Check the `8sleep` wrapper config on Mac Mini (`~/.openclaw/8sleep/` directory). Password was set via "Forgot Password" reset flow.

@@ -27,18 +27,7 @@ SSH endpoint.
 
 ## tmux Quick Reference
 
-### Key Bindings (prefix: Ctrl-a)
-
-| Action | Keys |
-|--------|------|
-| Detach | `Ctrl-a d` |
-| Split vertical | `Ctrl-a \|` |
-| Split horizontal | `Ctrl-a -` |
-| Switch panes | `Alt + arrow` (no prefix) |
-| Kill pane | `Ctrl-a k` |
-| Kill window | `Ctrl-a K` |
-| Reload config | `Ctrl-a r` |
-| Scroll mode | Mouse scroll or `Ctrl-a [` |
+Key bindings: [tmux.conf](../../tmux.conf).
 
 ### Common Workflows
 

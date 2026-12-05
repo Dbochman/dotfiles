@@ -54,10 +54,7 @@ Refresh the cache only from a user-controlled terminal:
 openclaw-refresh-secrets --interactive
 ```
 
-The tracked helper reads exact field references from an owner-only local seed.
-It calls `op read` only in this explicit maintenance flow, requires all fields,
-shell-quotes values, fsyncs a protected temporary file, and atomically replaces
-the last-good cache. Neither field references nor credential values belong in
+The tracked helper reads exact field references from an owner-only local seed. Neither field references nor credential values belong in
 tracked source or diagnostic output.
 
 ## Verification

@@ -11,7 +11,7 @@ Use this skill only for explicit continuity operations in these exact authentica
 - Dylan iMessage: `agent:main:imessage:direct:${DYLAN_EMAIL}`
 - Reachy voice: `agent:main:reachy`
 
-The `reachy-continuity` gateway plugin handles every-turn context automatically from the trusted runtime session key. It stores only expiring semantic summaries: at most 12 for four hours, with explicit handoffs retained for 24 hours. Never inspect or merge either raw transcript.
+It stores only expiring semantic summaries: at most 12 for four hours, with explicit handoffs retained for 24 hours. Never inspect or merge either raw transcript.
 
 ## Explicit handoffs
 

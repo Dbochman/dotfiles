@@ -8,9 +8,7 @@ metadata: {"openclaw":{"emoji":"📷","requires":{"bins":["reolink-camera"]}}}
 # Reolink Camera
 
 Use the protected Home Hub binding for safe status, fresh stills, bounded visual
-commentary, owner-to-owner image delivery, and manual spotlight state. The
-helper owns camera channels, credentials, TLS identity, private media, model
-inference, and protected owner routes.
+commentary, owner-to-owner image delivery, and manual spotlight state.
 
 ## Authorization
 

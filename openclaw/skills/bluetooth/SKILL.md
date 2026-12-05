@@ -137,12 +137,6 @@ ssh dylans-mac-mini "system_profiler SPBluetoothDataType 2>&1 | grep 'State:'"
 
 ## How It Works
 
-The `/tmp/bt_op.command` file is a shell script that:
-1. Reads the command from `/tmp/bt_command.txt`
-2. Runs `blueutil --connect` or `--disconnect` with the MAC address
-3. Writes exit code to `/tmp/bt_exit.txt`
-4. Auto-closes its Terminal window
-
 Using `open` to launch it ensures it runs in the macOS GUI session where `blueutil` has proper IOBluetooth API access and TCC (Bluetooth) permission.
 
 ## Troubleshooting

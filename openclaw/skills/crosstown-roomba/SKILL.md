@@ -16,8 +16,6 @@ Control two iRobot Roombas at **Crosstown (Boston — Crosstown residence)** via
 | **roomba** | 10max, combo, max | Roomba Combo 10 Max | Vacuums + mops, has dock with auto-empty and tank |
 | **scoomba** | j5 | Roomba J5 | Vacuum only |
 
-Use `all` to target both robots.
-
 Robot names and aliases are exact (case-insensitive). Never guess from a partial
 name: if a requested name is not listed above, ask the user to clarify instead
 of substituting a robot.

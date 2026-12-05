@@ -23,17 +23,11 @@ git clone git@github.com:Dbochman/dotfiles.git ~/dotfiles
 - `bin/cmux-agent` - Run one-shot Codex workers in tracked cmux tabs with safe handoff and cleanup
 - `bin/cmux-orchestrator-doctor` - Diagnose and reconnect a stale managed-SSH orchestrator bridge without touching remote tmux
 
-The staged whitespace-check approval rule requires an explicit option terminator:
-`git diff --cached --check -- [paths...]`. It does not approve extra Git options
-such as `--output`. Its inline positive/negative regression examples run when
-Codex loads the rules; validate them locally with
-`codex execpolicy check --rules .codex/rules/default.rules -- git diff --cached --check --`.
-
 ### Claude Code
 - `.claude/CLAUDE.md` - Global instructions for all projects
 - `.claude/preferences.md` - User preferences and working style
 - `.claude/settings.json` - Hooks config, enabled plugins
-- `.claude/skills/` - 14 custom skills (debugging patterns, gotchas)
+- `.claude/skills/` - Custom skills (debugging patterns, gotchas)
 - `.claude/commands/` - Custom slash commands (rams, ui-skills, etc.)
 - `.claude/hooks/` - Pre-tool hooks (no-rm safety, continuous learning)
 
@@ -116,51 +110,7 @@ cd ~/dotfiles && git add Brewfile && git commit -m "Update Brewfile"
 
 ## Sync Workflow
 
-The `sync.sh` script manages synchronization between your local Claude Code config and this repo.
-
-### Check Status
-```bash
-./sync.sh              # Show what's synced vs local-only
-```
-
-### Add Local Items to Repo
-```bash
-# Created a new skill locally? Add it to the repo:
-./sync.sh add skill my-new-skill
-
-# Same for commands and hooks:
-./sync.sh add command my-command
-./sync.sh add hook my-hook
-```
-
-### Remove Items (Keep Local)
-```bash
-# Remove from repo but keep your local copy:
-./sync.sh remove skill experimental-skill
-```
-
-### Sync with Remote
-```bash
-# Pull latest changes and reinstall:
-./sync.sh pull
-
-# Push your changes:
-./sync.sh push "Add new skill for X"
-```
-
-### Undo Last Operation
-```bash
-./sync.sh undo         # Restore from last backup
-```
-
-### Validate Configuration
-```bash
-./sync.sh validate     # Check all skills, commands, hooks
-```
-
-### Flags
-- `-n, --dry-run`: Preview changes without making them
-- `-f, --force`: Replace conflicts without prompting
+Run `./sync.sh --help` for commands, options, and examples.
 
 ## Adding new dotfiles
 

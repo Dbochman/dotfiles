@@ -26,9 +26,6 @@ midea-ac devices --json
 Use only these exact aliases or aliases returned by `devices`. Report an offline device as
 unavailable; do not substitute another unit.
 
-Status temperatures are Fahrenheit. Energy fields are included only when the
-unit reports them.
-
 ## Controls
 
 Run status first, then execute one exact-device command:
@@ -46,9 +43,6 @@ midea-ac sleep cabin-bedroom on --json
 midea-ac display cabin-bedroom off --json
 ```
 
-- Modes: `auto`, `cool`, `dry`, `heat`, `fan`.
-- Fans: `auto`, `silent`, `low`, `medium`, `high`, `full`.
-- Swing: `off`, `vertical`, `horizontal`, `both`.
 - Temperatures: whole or half degrees from 60–86 °F. Setting a temperature
   preserves the current power state; use `on` as a separate command when the
   request also says to start the unit.

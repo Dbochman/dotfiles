@@ -1,9 +1,5 @@
 # Roomba Dashboard
 
-**Port 8553**  
-**URL:** `http://dylans-mac-mini:8553`  
-**Service:** `ai.openclaw.roomba-dashboard`
-
 Two-home Roomba status and automation dashboard. It distinguishes Crosstown's
 live local readiness from Cabin's narrower Assistant-confirmed running state,
 explains the current vacancy-cleaning decision, and is reachable on the home
@@ -46,19 +42,6 @@ LAN and Tailscale tailnet.
 |----------|---------|
 | Cabin (Phillipston) | Floomba + Philly (Google Assistant) |
 | Crosstown (West Roxbury) | Roomba Combo 10 Max + J5 (`dorita980` MQTT) |
-
-## Files
-
-| File | Path |
-|------|------|
-| Server | `openclaw/bin/roomba-dashboard.py` → `~/.openclaw/bin/roomba-dashboard.py` |
-| Cabin Roomba skill | `openclaw/skills/roomba/` → `~/.openclaw/skills/roomba/` |
-| LaunchAgent | `openclaw/launchagents/ai.openclaw.roomba-dashboard.plist` |
-| Snooze state | `~/.openclaw/dog-walk/snooze.json` |
-| Run history | `~/.openclaw/dog-walk/history/YYYY-MM-DD.jsonl` |
-| Daily decisions | `~/.openclaw/vacant-roomba/crosstown/runs/YYYY-MM-DD.json` |
-| Latest decision | `~/.openclaw/vacant-roomba/crosstown/latest-status.json` |
-| Logs | `~/.openclaw/logs/roomba-dashboard.{log,err.log}` |
 
 ## Known Limitations
 

@@ -55,10 +55,8 @@ roomba list
 
 ## Usage Notes
 
-- Names are fuzzy-matched: "floo" matches Floomba, "phil" matches Philly
 - Commands go through Google Assistant → Google Home → iRobot cloud → Roomba
 - Requires internet connectivity (not local control)
-- Response text from Google Assistant is printed — may say "OK, starting Floomba" or similar
 - If response is empty, the command likely still worked (Google Assistant sometimes doesn't return text for device commands)
 - The Roombas are vacuum+mop combos — "start" runs the default cleaning mode
 

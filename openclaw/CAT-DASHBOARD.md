@@ -127,15 +127,9 @@ intended for public-internet exposure or router port forwarding.
 
 ## Runtime
 
-The dashboard caches a combined Whisker/Petlibro/event-bus snapshot for 60
-seconds. A
-new page load and the Refresh button bypass that cache so feeder schedule cards
-start from a fresh provider readback. One
+One
 Whisker account session supplies both robot state and recent cat weights and
-activity, avoiding separate cloud logins for every card. Petlibro supplies a
-sanitized 30-day window of successful scheduled dispenses, and the action
-worker status supplies at most eight confirmed recent cat transfers. Confirmed
-actions invalidate the snapshot immediately.
+activity, avoiding separate cloud logins for every card.
 
 | Component | Tracked source | Runtime path |
 |-----------|----------------|--------------|

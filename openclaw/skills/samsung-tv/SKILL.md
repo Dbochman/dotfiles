@@ -60,8 +60,7 @@ failure rather than concluding the TV is off or needs an approval prompt.
   these native requests work without restarting the app. Read
   [Apple TV routing](references/apps.md#apple-tv) for lookup and verification.
 - **Open/play HBO Max content:** use `max-show ID_OR_URL`, `max-play ID_OR_URL`,
-  or `max-search TITLE`. Resolve the exact video for an episode request. These
-  commands gracefully restart HBO Max; see [Max routing](references/apps.md#hbo-max).
+  or `max-search TITLE`. Resolve the exact video for an episode request. See [Max routing](references/apps.md#hbo-max).
 - **Open/play Peacock content:** use `peacock-episode ID_OR_URL` for episode
   details or `peacock-play ID_OR_URL` for that episode's playback; `peacock-show`
   opens a series and `peacock-search` accepts title text. Commands gracefully
@@ -292,9 +291,7 @@ the restoration as a fix or repeat it as a routine playback recovery.
 
 ## Verification and recovery
 
-The helper distinguishes `launch_acknowledged`, `uri_submitted`,
-`playback_request_accepted`, and `playback_verified`. A running process is not
-proof of foreground display or playback. Confirm actual playback through reliable
+A running process is not proof of foreground display or playback. Confirm actual playback through reliable
 player state when available, or ask what the owner sees. Otherwise report the
 request as sent/accepted, not “now playing.” Avoid resending a successful playback
 request just to check status; that restarts the video.

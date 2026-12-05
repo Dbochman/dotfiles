@@ -15,7 +15,6 @@ Control Google Nest thermostats via `nest-agent`, using the dedicated agent clie
 ```bash
 nest-agent status
 ```
-Returns outdoor weather conditions plus room name, current temperature, setpoint, mode, HVAC status, and humidity for each thermostat.
 
 ### Check outdoor weather only
 ```bash
@@ -46,11 +45,6 @@ nest-agent eco-site cabin on --dry-run
 nest-agent eco-site cabin on
 nest-agent eco-site crosstown off
 ```
-The dry run is read-only. Site groups require the exact thermostats listed
-below; missing, duplicated, or unexpected site thermostats fail before writes.
-Every target must pass state preflight before any target is changed. Each
-change requires Eco-mode readback; already-satisfied targets are skipped.
-A partial failure returns nonzero without rolling back other targets.
 Do not clear vacancy markers to retry HVAC: use only the approved site command
 and check `nest-agent status` afterward. See
 [vacancy recovery](../../VACANCY-AUTOMATION.md#thermostat-targeting-and-recovery).
@@ -69,8 +63,6 @@ Examples:
 - `nest history 48` — last 48 hours, all rooms
 - `nest history 24 bedroom` — last 24 hours, bedroom only
 
-Shows indoor/outdoor min/max/avg temperature, humidity, setpoints, HVAC heating percentage, and indoor-outdoor delta.
-
 ### Raw JSON dump (for debugging)
 ```bash
 nest-agent raw
@@ -88,21 +80,12 @@ There are two homes. Rooms are prefixed with home name in the Nest API.
 ### Crosstown (Boston — Crosstown residence)
 - **19Crosstown Living Room** (matches: crosstown)
 
-Room commands prefer an exact qualified name, then accept a case-insensitive
-substring only when it matches exactly one thermostat. Empty, missing, or
-ambiguous queries fail before device commands; cameras never participate.
-"crosstown" matches one thermostat and "solar" matches Philly Solarium.
-"Philly" and "living room" are ambiguous. "cabin" is a site alias for
-`eco-site`, not a room substring.
-
 **Disambiguation:** When the user says "living room" without context, ask which home. Use "philly living" for Cabin or "crosstown" for Crosstown. Never substitute the first match or a similarly named camera.
 
 ## Notes
 
-- All temperatures are in **Fahrenheit**
 - Always run `nest-agent status` first to show the user current state before making changes
 - When asked to change temperature, confirm the change was made by reporting the new setpoint
-- The HVAC status shows whether the system is actively HEATING or OFF
 - History snapshots are taken every 30 minutes automatically and stored in `~/.openclaw/nest-history/`
 - Use `nest history` when the user asks about temperature trends, overnight temperatures, or how long the heat was running
 - Weather data comes from Open-Meteo (no API key needed), fetched per-structure using `NEST_LOCATIONS` in `~/.openclaw/nest-location.conf`

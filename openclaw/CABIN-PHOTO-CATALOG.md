@@ -1,10 +1,5 @@
 # Cabin Photo Catalog
 
-**Schedule:** Daily at approximately 10:15 AM local time, after the 9:15 AM
-iCloud Shared Album ingest
-
-**Service:** `ai.openclaw.cabin-photo-catalog`
-
 The Cabin photo catalog reconciles the downloaded Shared Album with the
 existing human-curated Cabin photo manifest and prepares a private, bounded
 catalog for the magazine producer. Originals remain untouched in the iCloud
@@ -14,15 +9,6 @@ description capability.
 
 ## Safety and editorial boundary
 
-- A decisive mutual visual match inherits the existing human-curated record;
-  the model does not rewrite its caption or tags.
-- A mutual near-pixel-identical match with more than one equally close legacy
-  record is retained as a `duplicate_cluster`; every curated record remains in
-  the producer catalog, while the Shared Album copy is not exported twice.
-- A probable or ambiguous historical match remains `review_match` and is not
-  exported as a second producer photo.
-- An older unmatched image remains `review_unmatched`; it is never silently
-  treated as new.
 - Only images captured after the configured cutoff enter automatic tagging.
 - Low-confidence and invalid model results remain in review or bounded retry
   state. Model attempts stop after three failures unless an attended run uses
@@ -84,18 +70,6 @@ older default Node is intentionally not used for image inference.
 
 ## Operations
 
-Reconcile and build previews without making model calls:
-
-```bash
-~/.openclaw/bin/cabin-photo-catalog.py --reconcile-only
-```
-
-Run the normal incremental catalog pass:
-
-```bash
-~/.openclaw/bin/cabin-photo-catalog.py
-```
-
 Retry prior model failures and low-confidence results in an attended run:
 
 ```bash
@@ -109,9 +83,6 @@ shown by reconciliation tooling:
 ~/.openclaw/bin/cabin-photo-catalog.py --skip-asset icloud-0123456789abcdef01234567
 ~/.openclaw/bin/cabin-photo-catalog.py --include-asset icloud-0123456789abcdef01234567
 ```
-
-The skip changes only the producer projection. It never removes the original
-or its private derivative.
 
 Read content-free health:
 

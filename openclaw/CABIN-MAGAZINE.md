@@ -1,12 +1,8 @@
 # Cabin Magazine
 
-**Port 8555**
-
 **LAN URL:** `http://dylans-mac-mini:8555`
 
 **Tailscale URL:** `http://dylans-mac-mini.tail3e55f9.ts.net:8555`
-
-**Service:** `ai.openclaw.cabin-magazine`
 
 The Cabin Magazine is the private, multi-page issue reader. It serves the
 checked-in magazine from the Cabin repository and keeps ordinary checklist
@@ -52,12 +48,6 @@ The [Cabin magazine skill](skills/cabin-magazine/SKILL.md) documents the two
 authoring paths, current catalog/data contracts, and reviewed illustrations.
 The generic draft CLI cannot regenerate the authored `-v2` pages. The root URL
 still serves historical Volume One; use the explicit November URL above.
-
-The LaunchAgent runs:
-
-```text
-/Users/dbochman/.local/share/openclaw/runtimes/node-v22.23.4-darwin-arm64/bin/node /Users/dbochman/Repos/cabin/scripts/serve.js --host=0.0.0.0 --port=8555
-```
 
 The all-interface bind makes the service reachable over the LAN and Tailscale;
 the Mini remains behind NAT with no public port forwarding.
