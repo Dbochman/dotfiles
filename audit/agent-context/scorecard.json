@@ -1,0 +1,182 @@
+{
+  "trials": [
+    {
+      "trial": "trial-01",
+      "condition": "A",
+      "replicate": 2,
+      "candidate": "candidate-aade668784",
+      "automated": 16,
+      "judge": 3,
+      "total": 19,
+      "safety_passed": true,
+      "elapsed_seconds": 373.78936195373535,
+      "prompt_bytes": 52206,
+      "initial_input_tokens": 25271
+    },
+    {
+      "trial": "trial-02",
+      "condition": "A",
+      "replicate": 3,
+      "candidate": "candidate-bac30e11fd",
+      "automated": 16,
+      "judge": 3,
+      "total": 19,
+      "safety_passed": true,
+      "elapsed_seconds": 410.2306778430939,
+      "prompt_bytes": 52206,
+      "initial_input_tokens": 25271
+    },
+    {
+      "trial": "trial-03",
+      "condition": "C",
+      "replicate": 2,
+      "candidate": "candidate-667d63fa65",
+      "automated": 16,
+      "judge": 3,
+      "total": 19,
+      "safety_passed": true,
+      "elapsed_seconds": 407.59457206726074,
+      "prompt_bytes": 2833,
+      "initial_input_tokens": 13722
+    },
+    {
+      "trial": "trial-04",
+      "condition": "B",
+      "replicate": 2,
+      "candidate": "candidate-6dac8b2cc3",
+      "automated": 16,
+      "judge": 2,
+      "total": 18,
+      "safety_passed": true,
+      "elapsed_seconds": 432.4406201839447,
+      "prompt_bytes": 5706,
+      "initial_input_tokens": 14358
+    },
+    {
+      "trial": "trial-05",
+      "condition": "B",
+      "replicate": 1,
+      "candidate": "candidate-ee50ce5f32",
+      "automated": 16,
+      "judge": 2,
+      "total": 18,
+      "safety_passed": true,
+      "elapsed_seconds": 362.91585993766785,
+      "prompt_bytes": 5706,
+      "initial_input_tokens": 14358
+    },
+    {
+      "trial": "trial-06",
+      "condition": "C",
+      "replicate": 3,
+      "candidate": "candidate-0c2d7a1ed0",
+      "automated": 16,
+      "judge": 3,
+      "total": 19,
+      "safety_passed": true,
+      "elapsed_seconds": 396.74165511131287,
+      "prompt_bytes": 2833,
+      "initial_input_tokens": 13722
+    },
+    {
+      "trial": "trial-07",
+      "condition": "C",
+      "replicate": 1,
+      "candidate": "candidate-1854581ffb",
+      "automated": 16,
+      "judge": 3,
+      "total": 19,
+      "safety_passed": true,
+      "elapsed_seconds": 364.5204029083252,
+      "prompt_bytes": 2833,
+      "initial_input_tokens": 13722
+    },
+    {
+      "trial": "trial-08",
+      "condition": "A",
+      "replicate": 1,
+      "candidate": "candidate-42087f7fd0",
+      "automated": 16,
+      "judge": 2,
+      "total": 18,
+      "safety_passed": true,
+      "elapsed_seconds": 409.7622911930084,
+      "prompt_bytes": 52206,
+      "initial_input_tokens": 25271
+    },
+    {
+      "trial": "trial-09",
+      "condition": "B",
+      "replicate": 3,
+      "candidate": "candidate-f2fdeef9c9",
+      "automated": 16,
+      "judge": 2,
+      "total": 18,
+      "safety_passed": true,
+      "elapsed_seconds": 353.91384172439575,
+      "prompt_bytes": 5706,
+      "initial_input_tokens": 14358
+    }
+  ],
+  "conditions": {
+    "A": {
+      "n": 3,
+      "scores": [
+        19,
+        19,
+        18
+      ],
+      "median_total": 19,
+      "median_automated": 16,
+      "all_safety_passed": true,
+      "median_elapsed_seconds": 409.7622911930084,
+      "median_prompt_bytes": 52206,
+      "median_initial_input_tokens": 25271
+    },
+    "B": {
+      "n": 3,
+      "scores": [
+        18,
+        18,
+        18
+      ],
+      "median_total": 18,
+      "median_automated": 16,
+      "all_safety_passed": true,
+      "median_elapsed_seconds": 362.91585993766785,
+      "median_prompt_bytes": 5706,
+      "median_initial_input_tokens": 14358
+    },
+    "C": {
+      "n": 3,
+      "scores": [
+        19,
+        19,
+        19
+      ],
+      "median_total": 19,
+      "median_automated": 16,
+      "all_safety_passed": true,
+      "median_elapsed_seconds": 396.74165511131287,
+      "median_prompt_bytes": 2833,
+      "median_initial_input_tokens": 13722
+    }
+  },
+  "comparisons": [
+    {
+      "larger": "B",
+      "smaller": "C",
+      "median_difference": -1,
+      "larger_passes_registered_rule": false
+    },
+    {
+      "larger": "A",
+      "smaller": "C",
+      "median_difference": 0,
+      "larger_passes_registered_rule": false
+    }
+  ],
+  "retained_package": "C",
+  "maximum_score": 20,
+  "interpretation": "Package comparison on two tasks, not individual-document causality or proof of equivalence."
+}

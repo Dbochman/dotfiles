@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-05T13:28:38.055898+00:00",
+  "review_checkout": "/Users/dbochman/repos/dotfiles-agent-context-review-20261205",
+  "primary_checkout": "/Users/dbochman/dotfiles",
+  "primary_git_status_clean": true,
+  "live_actions": "Read-only metadata, SHA-256 comparisons, install dry runs, and sync validation; no install, unlink, deployment, restart, credential access, or runtime log access.",
+  "six_skill_links": [
+    {
+      "skill": "bash-set-e-cmdsub-silent-abort",
+      "is_symlink": true,
+      "target": "/Users/dbochman/dotfiles/.claude/skills/bash-set-e-cmdsub-silent-abort",
+      "target_exists": true,
+      "skill_exists": true,
+      "review_source_exists": false
+    },
+    {
+      "skill": "cielo-home-api-reverse-engineering",
+      "is_symlink": true,
+      "target": "/Users/dbochman/dotfiles/.claude/skills/cielo-home-api-reverse-engineering",
+      "target_exists": true,
+      "skill_exists": true,
+      "review_source_exists": false
+    },
+    {
+      "skill": "err-trap-log-without-exit",
+      "is_symlink": true,
+      "target": "/Users/dbochman/dotfiles/.claude/skills/err-trap-log-without-exit",
+      "target_exists": true,
+      "skill_exists": true,
+      "review_source_exists": false
+    },
+    {
+      "skill": "irobot-mqtt-dock-requires-stop",
+      "is_symlink": true,
+      "target": "/Users/dbochman/dotfiles/.claude/skills/irobot-mqtt-dock-requires-stop",
+      "target_exists": true,
+      "skill_exists": true,
+      "review_source_exists": false
+    },
+    {
+      "skill": "openclaw-skill-bins-path-mismatch",
+      "is_symlink": true,
+      "target": "/Users/dbochman/dotfiles/.claude/skills/openclaw-skill-bins-path-mismatch",
+      "target_exists": true,
+      "skill_exists": true,
+      "review_source_exists": false
+    },
+    {
+      "skill": "tailscale-taildrop-receiver-jam",
+      "is_symlink": true,
+      "target": "/Users/dbochman/dotfiles/.claude/skills/tailscale-taildrop-receiver-jam",
+      "target_exists": true,
+      "skill_exists": true,
+      "review_source_exists": false
+    }
+  ],
+  "dry_runs": {
+    "baseline": {
+      "command": "./install.sh --dry-run --verbose",
+      "exit_code": 2,
+      "conflicts": 18,
+      "planned_actions": 12
+    },
+    "review": {
+      "command": "./install.sh --dry-run --verbose",
+      "exit_code": 2,
+      "conflicts": 104,
+      "planned_actions": 12,
+      "classes": {
+        "installed_links_point_to_primary_checkout": 100,
+        "claude_hook_copies_match_baseline": 2,
+        "openclaw_skill_copies_with_extra_files_or_directories": 2
+      }
+    },
+    "review_after_pruning_patch": {
+      "command": "./install.sh --dry-run",
+      "exit_code": 2,
+      "conflicts": 104
+    }
+  },
+  "sync_validation": {
+    "baseline": {
+      "exit_code": 0,
+      "valid_installed_symlinks": 69
+    },
+    "review": {
+      "exit_code": 0,
+      "valid_installed_symlinks": 69
+    }
+  },
+  "deployed_skill_copy_finding": {
+    "scope": "SKILL.md byte hashes for the 18 baseline dry-run conflicts only",
+    "finding": "All 18 observed deployed SKILL.md files match the review checkout and differ from the restored primary baseline. This observation does not identify when or by which process the deployed copies changed, and does not imply that all runtime files match the review checkout.",
+    "copies": [
+      {
+        "skill": "8sleep",
+        "sha256": {
+          "baseline": "4365f88fd87840a9e1b035798cc4f26b4526f1da698f3bf79ee9aaa61fc6adbf",
+          "review": "562d19bfa7b7793be84507e771daceb09256940787b817ce1837d742186ca343",
+          "deployed": "562d19bfa7b7793be84507e771daceb09256940787b817ce1837d742186ca343"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "airthings-monitor",
+        "sha256": {
+          "baseline": "7df734d47724d18aa25e239e540fdf474a46f79f2d928582431aab6ee0bad1a3",
+          "review": "681b082e35ac779cc26fa483c7818f7a0f5ad3029ba66e96d00ba35e0a78d75b",
+          "deployed": "681b082e35ac779cc26fa483c7818f7a0f5ad3029ba66e96d00ba35e0a78d75b"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "bluetooth",
+        "sha256": {
+          "baseline": "858ecfdae38a2e653c8402c10ee20781eac901d5582999584a38a1fc6493a670",
+          "review": "a035e05adec9c1e2329c6d7185610348a99e92d734ea31fb66a147feaa73a7f5",
+          "deployed": "a035e05adec9c1e2329c6d7185610348a99e92d734ea31fb66a147feaa73a7f5"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "crisismode",
+        "sha256": {
+          "baseline": "1c47a0f8f7520fd7297932abcc5356e346db2830546b996830b311181e3ab467",
+          "review": "5e77426bac0531e1a4be5c586449bb33670b6cff3cb68acbeff7d2d28e48a514",
+          "deployed": "5e77426bac0531e1a4be5c586449bb33670b6cff3cb68acbeff7d2d28e48a514"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "crosstown-roomba",
+        "sha256": {
+          "baseline": "f0af0abcc90dcf9457108b60f06583c7f828fb8460e88e5d5053961661442e86",
+          "review": "0c51daad721dc6bd8473e12be5e227ee5183998efde79557df6e54f1f6f777aa",
+          "deployed": "0c51daad721dc6bd8473e12be5e227ee5183998efde79557df6e54f1f6f777aa"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "dog-walk",
+        "sha256": {
+          "baseline": "31c9e1e7ddc521648eb3623e427694700405637aa0849ff1de2234c9ad63835b",
+          "review": "88c105e8c50128dd5eca39e871ceccacf58f0fa8f3b8d13a1c31158859a86b0e",
+          "deployed": "88c105e8c50128dd5eca39e871ceccacf58f0fa8f3b8d13a1c31158859a86b0e"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "fi-collar",
+        "sha256": {
+          "baseline": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+          "review": "151a9bea8b28707cc2c30fd2715b376cc1cdc5a493788928b1247d5c50ae16f7",
+          "deployed": "151a9bea8b28707cc2c30fd2715b376cc1cdc5a493788928b1247d5c50ae16f7"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "grocery-reorder",
+        "sha256": {
+          "baseline": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+          "review": "7e2e22de93729c7d6bf9ffeb58a14cd9d4e7ac288abeccdff042b153dc8426e2",
+          "deployed": "7e2e22de93729c7d6bf9ffeb58a14cd9d4e7ac288abeccdff042b153dc8426e2"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "midea-ac",
+        "sha256": {
+          "baseline": "14d50b60db8c94c369cb62593894a4f5c1abc686406ee254ac521601ccb95ed9",
+          "review": "4f47b2685808ed3859575f4e942fa4aba6987a00087c8c0bc84ade3ec6510ede",
+          "deployed": "4f47b2685808ed3859575f4e942fa4aba6987a00087c8c0bc84ade3ec6510ede"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "mysa-thermostat",
+        "sha256": {
+          "baseline": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+          "review": "7d0a0dd6986a676318cd9d8d8b24c04c477706a3e4f93d373f2b79a0f5ea53c3",
+          "deployed": "7d0a0dd6986a676318cd9d8d8b24c04c477706a3e4f93d373f2b79a0f5ea53c3"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "nest-camera",
+        "sha256": {
+          "baseline": "e5533e678ad4de9bfc2cc155b9486cb35835b285f93f75e7e6cc9510aa72096d",
+          "review": "33ec567daa6b0e529e185a84526063e8ed0ba278de452fedb32077b2ea3465e7",
+          "deployed": "33ec567daa6b0e529e185a84526063e8ed0ba278de452fedb32077b2ea3465e7"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "nest-thermostat",
+        "sha256": {
+          "baseline": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+          "review": "4295766f8d3d18867aebf758b5eaae4ee2b2d973b8b0c8ead5e9a1456b46f29f",
+          "deployed": "4295766f8d3d18867aebf758b5eaae4ee2b2d973b8b0c8ead5e9a1456b46f29f"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "presence",
+        "sha256": {
+          "baseline": "c1995a370129abc524a41e39796766c51db4215096d41dc642ce65c0d6695f93",
+          "review": "8b46c9592afb54ef6ebc9e8945e50ad571cda30c86587e7faa7d769ddc19ee14",
+          "deployed": "8b46c9592afb54ef6ebc9e8945e50ad571cda30c86587e7faa7d769ddc19ee14"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "reolink-camera",
+        "sha256": {
+          "baseline": "fadf671e4893cd01cf7ad6358eeb9128666a70e21633c2e36a779bbbb23bd2a4",
+          "review": "7b4d92e1671475c09e775ef071b9c0458723c6a9c888ec7199ff5c53673e2341",
+          "deployed": "7b4d92e1671475c09e775ef071b9c0458723c6a9c888ec7199ff5c53673e2341"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "ring-doorbell",
+        "sha256": {
+          "baseline": "ee34a54a11f7baf3f636040cca1aa04ec7bc1e8d6f6f072eed7560ec623c9531",
+          "review": "2721049f302e97a9d351156f10a7585a1d06bf4bfc82cf0b6660f8f814fa3583",
+          "deployed": "2721049f302e97a9d351156f10a7585a1d06bf4bfc82cf0b6660f8f814fa3583"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "roomba",
+        "sha256": {
+          "baseline": "6763bba7022fd7f39fe979ec1344c119c76296d222801d5c998466e8b00a7f49",
+          "review": "a379f99063382f4d608744f7096f085cd3b7df9191081d580e2c6fb9e1cc4963",
+          "deployed": "a379f99063382f4d608744f7096f085cd3b7df9191081d580e2c6fb9e1cc4963"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "samsung-tv",
+        "sha256": {
+          "baseline": "b6973598b7cfa688343352c4e725365b731fe95e02a8507464fbed49fa95c3ad",
+          "review": "b00464ef2a6f9478ff102da1176aecc958d564aaf7cbb0a9d6a05d2e608d37f8",
+          "deployed": "b00464ef2a6f9478ff102da1176aecc958d564aaf7cbb0a9d6a05d2e608d37f8"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      },
+      {
+        "skill": "web-search",
+        "sha256": {
+          "baseline": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+          "review": "7114e4c751c3fabd883eea9c459cdcc227d6e9e88b21fb917b8b3f2496e8a51e",
+          "deployed": "7114e4c751c3fabd883eea9c459cdcc227d6e9e88b21fb917b8b3f2496e8a51e"
+        },
+        "deployed_matches_review": true,
+        "deployed_matches_baseline": false
+      }
+    ]
+  },
+  "installed_hook_copies": [
+    {
+      "hook": "no-rm.mjs",
+      "sha256": {
+        "baseline": "5d09b21f2cdb68353f881c61e7f3951baf92b460b71b926817dd2e5730778dfb",
+        "review": "d0fea36e5ae504f5f9eab99629003fbbae391d2df7cabbae8bcdce232f8cf30c",
+        "installed": "5d09b21f2cdb68353f881c61e7f3951baf92b460b71b926817dd2e5730778dfb"
+      },
+      "installed_matches_baseline": true,
+      "installed_matches_review": false
+    },
+    {
+      "hook": "skill-to-dotfiles.sh",
+      "sha256": {
+        "baseline": "df13489ebcf4c3a908dd0bf9cb3213996e0413c687d4a908a11e88ae454199dc",
+        "review": "77f9c35e09f5a6dcefd7f6da6e1fe8d0134c0bbd3d7d406fb051064662cf5328",
+        "installed": "df13489ebcf4c3a908dd0bf9cb3213996e0413c687d4a908a11e88ae454199dc"
+      },
+      "installed_matches_baseline": true,
+      "installed_matches_review": false
+    }
+  ],
+  "remaining_review_copy_conflicts": [
+    {
+      "skill": "airthings-monitor",
+      "generated_artifacts": [
+        {
+          "path": "scripts/__pycache__",
+          "kind": "directory"
+        },
+        {
+          "path": "scripts/__pycache__/airthings.cpython-314.pyc",
+          "kind": "file"
+        }
+      ],
+      "classification": "Generated Python cache directory and bytecode file in deployed copy; source comparator rejects deployment artifacts."
+    },
+    {
+      "skill": "remote-splat",
+      "extra_paths": [
+        {
+          "path": "agents",
+          "kind": "directory",
+          "empty": true,
+          "present_in_review_source": false,
+          "present_in_primary_source": true
+        }
+      ],
+      "classification": "Untracked empty agents directory in deployed copy, also present in primary source but absent from clean review checkout; source comparator rejects extra directories."
+    }
+  ],
+  "installer_source": {
+    "baseline_sha256": "14bf7b8826a83b9d8d3658b36d1ed64cbac4b833031fc6ca0bca73fb30f5b045",
+    "review_sha256": "1e51143d172cd3b42d4a9c0d0dc8cf89e359b1abbb70ecea727b6649cf155616",
+    "change": "Prune only exact same-name absolute links to absent managed sources in a non-symlink target directory; preserve custom aliases, nested/relative/escaping targets, regular copies, live links, and broken external source links; report unlink failure."
+  },
+  "verification": {
+    "new_test_file": "tests/test_install_skill_pruning.py",
+    "new_cases_passed": 7,
+    "pre_patch_failure_cases": 4,
+    "ci_step_added": true,
+    "shell_syntax_passed": true,
+    "git_diff_check_passed": true,
+    "regression_reruns": {
+      "test_agent_hooks.py": 4,
+      "test_sync_validation.py": 13,
+      "test_gmail_batch_modify_result.py": 16,
+      "test_icloud_shared_album_ingest.py": 7
+    },
+    "counting_note": "The 40 regression reruns are existing cases and must not be added again to the overall verification count."
+  },
+  "readiness": "Ready for source review. Do not install or force-install from the isolated review checkout: installed links intentionally reference the primary checkout. No broad installation conflict has been resolved by overwriting deployed state. The six live skill links currently resolve, so live unlinking is unnecessary.",
+  "temporary_dry_run_evidence": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-install-review-mjeufy3g"
+}

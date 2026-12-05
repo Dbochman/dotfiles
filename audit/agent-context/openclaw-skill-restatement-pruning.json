@@ -1,0 +1,1393 @@
+{
+  "schema_version": 1,
+  "scope": "Authorized narrow sweep of all core skill restatement records; no deployment/device/runtime changes.",
+  "baseline_git_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+  "reviewed_restatement_records": 148,
+  "edits": [
+    {
+      "path": "openclaw/skills/airthings-monitor/SKILL.md",
+      "source_line_span": {
+        "start": 12,
+        "end": 14
+      },
+      "claim_ids": [
+        "openclaw-skill-0003"
+      ],
+      "removed_text_sha256": "65c08c11ab5b20f2471b015c9b1d3562565c107c4dc99fa65f56384a650e81f4",
+      "baseline_file_sha256": "7df734d47724d18aa25e239e540fdf474a46f79f2d928582431aab6ee0bad1a3",
+      "pre_edit_sha256": "cf033ff158d3b602c2e1e51ef4f4d85dc6a5fd8ed293730ebeac7b6f3773cbb7",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/airthings-monitor/scripts/airthings_launch.py:32",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/midea-ac/SKILL.md",
+      "source_line_span": {
+        "start": 29,
+        "end": 30
+      },
+      "claim_ids": [
+        "openclaw-skill-0042"
+      ],
+      "removed_text_sha256": "5ebac9d03d25d37fd100cc9e1471a7df44b0bd0974e8d4fec478eeeb182698e5",
+      "baseline_file_sha256": "14d50b60db8c94c369cb62593894a4f5c1abc686406ee254ac521601ccb95ed9",
+      "pre_edit_sha256": "14d50b60db8c94c369cb62593894a4f5c1abc686406ee254ac521601ccb95ed9",
+      "action": "delete_span",
+      "reason": "Fahrenheit projection is in status_from_attributes. The energy-key omission wording is imprecise: code always emits keys with absent values as null; remove duplicate/imprecise output commentary.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/midea-ac/scripts/midea_ac.py:300",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "existing_behavioral_test",
+          "reference": "openclaw/tests/test_midea_ac.py:88",
+          "note": "Existing behavioral test inspected; not executed in this audit."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/midea-ac/SKILL.md",
+      "source_line_span": {
+        "start": 49,
+        "end": 51
+      },
+      "claim_ids": [
+        "openclaw-skill-0045",
+        "openclaw-skill-0046",
+        "openclaw-skill-0047"
+      ],
+      "removed_text_sha256": "811dc617deddfabcecb0a9641e86af195ceb1e8d244aeb023e0896881bf9daa4",
+      "baseline_file_sha256": "14d50b60db8c94c369cb62593894a4f5c1abc686406ee254ac521601ccb95ed9",
+      "pre_edit_sha256": "1cb03790db4401862f0d39860ae9337db52e8193430936ebaf876f9b939d2098",
+      "action": "delete_span",
+      "reason": "Argparse choices expose and enforce enums; command examples and side-effect/authorization warnings remain.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/midea-ac/scripts/midea_ac.py:26",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/midea-ac/scripts/midea_ac.py:28",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/midea-ac/scripts/midea_ac.py:37",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/nest-camera/SKILL.md",
+      "source_line_span": {
+        "start": 70,
+        "end": 70
+      },
+      "claim_ids": [
+        "openclaw-skill-0095"
+      ],
+      "removed_text_sha256": "056b306ff19f7d6ed58b7f5ea35f102e2e88cde879556b6fd2c1795f88611371",
+      "baseline_file_sha256": "e5533e678ad4de9bfc2cc155b9486cb35835b285f93f75e7e6cc9510aa72096d",
+      "pre_edit_sha256": "e5533e678ad4de9bfc2cc155b9486cb35835b285f93f75e7e6cc9510aa72096d",
+      "action": "remove_duplicate_clause_preserve_other_clauses",
+      "reason": "Expiration implemented by helper and existing behavioral sweep/reaper tests; retain all privacy and cleanup obligations.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/nest-camera-image:372",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "existing_behavioral_test",
+          "reference": "openclaw/tests/test_nest_camera_image.py:316",
+          "note": "Existing behavioral test inspected; not executed in this audit."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/nest-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 18,
+        "end": 18
+      },
+      "claim_ids": [
+        "openclaw-skill-0102"
+      ],
+      "removed_text_sha256": "e86b320dc0085a225fecc6e168e663a3d6c4da8a372233047fc78b0ca563c8e1",
+      "baseline_file_sha256": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+      "pre_edit_sha256": "c9e7f3bc98e3e4bd22f2646628263a04400dc538c5122843b180ca4c1f07e396",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/nest:1697",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/nest-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 72,
+        "end": 72
+      },
+      "claim_ids": [
+        "openclaw-skill-0113"
+      ],
+      "removed_text_sha256": "d92e7a4fdb978fab9550c1ecf0c5e14a03b5a4083234e47eab0c22b3415edff9",
+      "baseline_file_sha256": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+      "pre_edit_sha256": "6517e8095ecaacfce857c071f6350b03c1d417b93728c9f82d2cabdb05864358",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/nest:1082",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/nest:1697",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/nest-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 102,
+        "end": 102
+      },
+      "claim_ids": [
+        "openclaw-skill-0118"
+      ],
+      "removed_text_sha256": "8836c69be0b760ee7b081f63d5d158dcce96ece071fd3903024878019f9d7f0e",
+      "baseline_file_sha256": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+      "pre_edit_sha256": "bc21d0a610f69d59f28ac78379273640c53eb0593801848e4c733de27961301d",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/nest:539",
+          "note": "_c_to_f and status/mutation Fahrenheit conversion."
+        },
+        {
+          "kind": "existing_behavioral_test",
+          "reference": "openclaw/tests/test_nest_mutation_safety.py:397",
+          "note": "Existing behavioral test inspected; not executed in this audit."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/nest-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 105,
+        "end": 105
+      },
+      "claim_ids": [
+        "openclaw-skill-0121"
+      ],
+      "removed_text_sha256": "a98601662bb282a692fc2243fd6230b93c22e13a481544e5bac19d38fa331bef",
+      "baseline_file_sha256": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+      "pre_edit_sha256": "3437e53a4ddf6627149b5826fd06431becc90f8e1e135ffbe8d5f85c326f9c62",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/nest:1697",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/reachy-continuity/SKILL.md",
+      "source_line_span": {
+        "start": 14,
+        "end": 14
+      },
+      "claim_ids": [
+        "openclaw-skill-0250"
+      ],
+      "removed_text_sha256": "e9e11bd9cd2737915eab682ca496b3cf7dc1d38cd9b137ee22036ba29f9057c7",
+      "baseline_file_sha256": "6960e1aa6635ca43b644d4efb88703cfff3ab6ad808abcae9754bbc35273d118",
+      "pre_edit_sha256": "6960e1aa6635ca43b644d4efb88703cfff3ab6ad808abcae9754bbc35273d118",
+      "action": "delete_span",
+      "reason": "Plugin automatic injection duplicates code and description metadata; retain expiry limits and raw-transcript prohibition.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/plugins/reachy-continuity/src/index.ts:247",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "source_line_span": {
+        "start": 20,
+        "end": 20
+      },
+      "claim_ids": [
+        "openclaw-skill-0268"
+      ],
+      "removed_text_sha256": "a9e6d78d4a7a1da35f5f9466086d35251c1182b2c23dccd43cff9425742fb0cb",
+      "baseline_file_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "pre_edit_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "action": "delete_span",
+      "reason": "Fallback branch duplicates bin/websearch; unlimited/free qualifier is unverified vendor detail, removed without asserting it true.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/websearch:248",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "source_line_span": {
+        "start": 29,
+        "end": 29
+      },
+      "claim_ids": [
+        "openclaw-skill-0270"
+      ],
+      "removed_text_sha256": "10faf623aee17af165dfc8759ab836ec7a1ec9ad0c37e343f9c20e635df80542",
+      "baseline_file_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "pre_edit_sha256": "2f3958e0d8e83961a7cf82f94746b75ab0f316cf9f7978f07ec0542d37e0342e",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/websearch:284",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "source_line_span": {
+        "start": 60,
+        "end": 60
+      },
+      "claim_ids": [
+        "openclaw-skill-0276"
+      ],
+      "removed_text_sha256": "e188e584968658ce119d942b2ce74396714b180320aa73f8f9d9ca24c95e6d05",
+      "baseline_file_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "pre_edit_sha256": "cc5807f4df31cb6ab2d42299fcf3eaece35c1357d13caed79c10e78b142c2a4d",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/websearch:302",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "source_line_span": {
+        "start": 62,
+        "end": 68
+      },
+      "claim_ids": [
+        "openclaw-skill-0277"
+      ],
+      "removed_text_sha256": "85957bf52fb428ff3181f1c324497eec64405ececd7e473f00c95da0c2ad6045",
+      "baseline_file_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "pre_edit_sha256": "f7002b03594378a1b7e119c57287e04f7761eacb51bab8921f05b189d2b75737",
+      "action": "delete_span",
+      "reason": "Flags are duplicated by the existing Options examples and CLI parser; no invocation route is removed.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/websearch:330",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "source_line_span": {
+        "start": 78,
+        "end": 79
+      },
+      "claim_ids": [
+        "openclaw-skill-0279"
+      ],
+      "removed_text_sha256": "beabdacfb350f6142540f03879ee7280ccb91cfdba9fb43582f6bacbdf73daba",
+      "baseline_file_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "pre_edit_sha256": "aae44deb05c7bb9e6721b7e3db278d0582cbc8448157f600f989e301fd4d4320",
+      "action": "delete_span",
+      "reason": "Default/provider selection duplicates branch implementation and intro. Always-first/no-rate-limit wording is overbroad; authorization/cache-only boundary retained.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/websearch:248",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "source_line_span": {
+        "start": 84,
+        "end": 84
+      },
+      "claim_ids": [
+        "openclaw-skill-0284"
+      ],
+      "removed_text_sha256": "d1398743a1231e820296e7107bfc124ecfc3e59d1d02f9ac02423961e7ffc8ae",
+      "baseline_file_sha256": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+      "pre_edit_sha256": "19cfc8b89d82b98284f954e3d5fb11b3d84da841746c747aca2e1237fa6fd17f",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/websearch:27",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/8sleep/SKILL.md",
+      "source_line_span": {
+        "start": 47,
+        "end": 47
+      },
+      "claim_ids": [
+        "openclaw-skill-0326"
+      ],
+      "removed_text_sha256": "438ef7ca1cf295ac511b8246ac779539d2afd4e92aaed2076749ba0d5ecdc52e",
+      "baseline_file_sha256": "4365f88fd87840a9e1b035798cc4f26b4526f1da698f3bf79ee9aaa61fc6adbf",
+      "pre_edit_sha256": "4365f88fd87840a9e1b035798cc4f26b4526f1da698f3bf79ee9aaa61fc6adbf",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/8sleep/8sleep-api.py:626",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/8sleep/SKILL.md",
+      "source_line_span": {
+        "start": 133,
+        "end": 133
+      },
+      "claim_ids": [
+        "openclaw-skill-0339"
+      ],
+      "removed_text_sha256": "19bcd4433808ff1eb268559d6f44f6c17203bec0c3ed4d219a20ca6565d2872e",
+      "baseline_file_sha256": "4365f88fd87840a9e1b035798cc4f26b4526f1da698f3bf79ee9aaa61fc6adbf",
+      "pre_edit_sha256": "a1bcf8b617fa74fe023742880491cee0dbf4e1280e92409cde69a465dd1c9d98",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/8sleep/8sleep-api.py:821",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/8sleep/SKILL.md",
+      "source_line_span": {
+        "start": 160,
+        "end": 160
+      },
+      "claim_ids": [
+        "openclaw-skill-0345"
+      ],
+      "removed_text_sha256": "a4d1467223fd00d7d9926297d890fcc2bf7890cc0045da7f46a8ea39d3131c2d",
+      "baseline_file_sha256": "4365f88fd87840a9e1b035798cc4f26b4526f1da698f3bf79ee9aaa61fc6adbf",
+      "pre_edit_sha256": "58d3a8e08b9b5b7737fb6ab08c703056f091f51f6927e0d3dc413de7eb8103ba",
+      "action": "delete_span",
+      "reason": "Remove token-cache implementation and unmeasured rarity inference; retain troubleshooting wait advice.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/8sleep/8sleep-api.py:146",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/8sleep/8sleep-api.py:197",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/roomba/SKILL.md",
+      "source_line_span": {
+        "start": 58,
+        "end": 58
+      },
+      "claim_ids": [
+        "openclaw-skill-0396"
+      ],
+      "removed_text_sha256": "cdf413f0aa28540d97caaa4c50d5d30c37f1b6b5afb7f7a57787d0843aaf0169",
+      "baseline_file_sha256": "6763bba7022fd7f39fe979ec1344c119c76296d222801d5c998466e8b00a7f49",
+      "pre_edit_sha256": "6763bba7022fd7f39fe979ec1344c119c76296d222801d5c998466e8b00a7f49",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/roomba/roomba:103",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/roomba/SKILL.md",
+      "source_line_span": {
+        "start": 61,
+        "end": 61
+      },
+      "claim_ids": [
+        "openclaw-skill-0397"
+      ],
+      "removed_text_sha256": "7ef29aaf0aafa9b64a494a6022e57c3159e54b1174830abbd5899893bc1f2b87",
+      "baseline_file_sha256": "6763bba7022fd7f39fe979ec1344c119c76296d222801d5c998466e8b00a7f49",
+      "pre_edit_sha256": "423073a3b80270efe1520f665eca07d8cfe098de5f56a895ad04f504a1e51b60",
+      "action": "delete_span",
+      "reason": "Printed transport response duplicates subprocess result; retain external cloud/network assumptions and separate ambiguous-response caveat.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/roomba/roomba:180",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/crosstown-roomba/SKILL.md",
+      "source_line_span": {
+        "start": 19,
+        "end": 19
+      },
+      "claim_ids": [
+        "openclaw-skill-0411"
+      ],
+      "removed_text_sha256": "64eac2c20f1e940188657bf0c25de82809fd93c6b77bd6e62a7adb8d12fa70bc",
+      "baseline_file_sha256": "f0af0abcc90dcf9457108b60f06583c7f828fb8460e88e5d5053961661442e86",
+      "pre_edit_sha256": "f0af0abcc90dcf9457108b60f06583c7f828fb8460e88e5d5053961661442e86",
+      "action": "delete_span",
+      "reason": "Supported all target remains explicit in command examples and dispatcher.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/crosstown-roomba/crosstown-roomba:493",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/ring-doorbell/SKILL.md",
+      "source_line_span": {
+        "start": 83,
+        "end": 83
+      },
+      "claim_ids": [
+        "openclaw-skill-0446"
+      ],
+      "removed_text_sha256": "30e21a28a6f12afa2c6deafc706b3f34e186ebd4b9c9f12f6f837a324beaf028",
+      "baseline_file_sha256": "ee34a54a11f7baf3f636040cca1aa04ec7bc1e8d6f6f072eed7560ec623c9531",
+      "pre_edit_sha256": "ee34a54a11f7baf3f636040cca1aa04ec7bc1e8d6f6f072eed7560ec623c9531",
+      "action": "delete_span",
+      "reason": "Cached token refresh duplicates implementation; preserve cloud/account/initial-2FA prerequisites.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/ring-doorbell/ring-api.py:60",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/ring-doorbell/ring-api.py:69",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/reolink-camera/SKILL.md",
+      "source_line_span": {
+        "start": 11,
+        "end": 13
+      },
+      "claim_ids": [
+        "openclaw-skill-0453"
+      ],
+      "removed_text_sha256": "88c3035d16c81c4086a39ab2a4c1aee35802f112a3aabed28816c9b9b7d7ee58",
+      "baseline_file_sha256": "fadf671e4893cd01cf7ad6358eeb9128666a70e21633c2e36a779bbbb23bd2a4",
+      "pre_edit_sha256": "fadf671e4893cd01cf7ad6358eeb9128666a70e21633c2e36a779bbbb23bd2a4",
+      "action": "delete_span",
+      "reason": "Helper architecture duplicates code; preserve requested use and all later owner-routing/privacy boundaries.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/reolink-camera/reolink-camera:499",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/reolink-camera/reolink-camera:1698",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/reolink-camera/reolink-camera:1954",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/reolink-camera/reolink-camera:2254",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/fi-collar/SKILL.md",
+      "source_line_span": {
+        "start": 18,
+        "end": 18
+      },
+      "claim_ids": [
+        "openclaw-skill-0560"
+      ],
+      "removed_text_sha256": "8f08ffc2e2cf903526b78196e01f2069879d80e55659e789f9489aa842d4ebda",
+      "baseline_file_sha256": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+      "pre_edit_sha256": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/fi-collar/fi-api.py:147",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/fi-collar/SKILL.md",
+      "source_line_span": {
+        "start": 24,
+        "end": 24
+      },
+      "claim_ids": [
+        "openclaw-skill-0561"
+      ],
+      "removed_text_sha256": "65872dbb0b83a405b57ca2686123bb8b4126e7900debc466d723ef83f6f6f915",
+      "baseline_file_sha256": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+      "pre_edit_sha256": "15a79e2616bc9d593d33e13dedef1f3c2e935259aba52437d9e641941c35c4fc",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/fi-collar/fi-api.py:193",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/fi-collar/SKILL.md",
+      "source_line_span": {
+        "start": 30,
+        "end": 30
+      },
+      "claim_ids": [
+        "openclaw-skill-0562"
+      ],
+      "removed_text_sha256": "2da64619cc53d8109dbb405a722d5c5236d525204775249d42e31c0e7e402ae6",
+      "baseline_file_sha256": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+      "pre_edit_sha256": "3a5b11008b51795099af42b1069457d941f1b295cd8821f5d7680da98cd0a8bb",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/fi-collar/fi-api.py:305",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/fi-collar/SKILL.md",
+      "source_line_span": {
+        "start": 44,
+        "end": 62
+      },
+      "claim_ids": [
+        "openclaw-skill-0567"
+      ],
+      "removed_text_sha256": "40bd505ee6e30e0be759220bd16fd0a8f10212531196a4a022fddb7d7c6b4577",
+      "baseline_file_sha256": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+      "pre_edit_sha256": "3d76db6cc552581f2a3b45bc6b9587891759f7f16015888242720236572bb0a7",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/fi-collar/fi-api.py:193",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/fi-collar/SKILL.md",
+      "source_line_span": {
+        "start": 70,
+        "end": 70
+      },
+      "claim_ids": [
+        "openclaw-skill-0570"
+      ],
+      "removed_text_sha256": "a3557029b14dff07476efc492dd9836d5d95c18dbcbb0f18db9c4f5b82cbba43",
+      "baseline_file_sha256": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+      "pre_edit_sha256": "b15ff384619c44d2edebf58252ba3570c29eb973fe3e1904ee55d66fe7186a8a",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/fi-collar/fi-api.py:104",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/grocery-reorder/SKILL.md",
+      "source_line_span": {
+        "start": 43,
+        "end": 49
+      },
+      "claim_ids": [
+        "openclaw-skill-0595"
+      ],
+      "removed_text_sha256": "718c436e0e052b9b2e68deb8030dd1f9cdb8a23184b8e1b4980e6e253f0a5c2b",
+      "baseline_file_sha256": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+      "pre_edit_sha256": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:482",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/grocery-reorder/SKILL.md",
+      "source_line_span": {
+        "start": 53,
+        "end": 61
+      },
+      "claim_ids": [
+        "openclaw-skill-0597",
+        "openclaw-skill-0598"
+      ],
+      "removed_text_sha256": "ed6e9fd3f518b661f77e7e4d7010e403aaa02e0d6ebe3b91725854dae5cd120d",
+      "baseline_file_sha256": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+      "pre_edit_sha256": "c6922235bb502c7cc65e8c23abfd99074c65b2868fe43e3bcef8b7789ae913e2",
+      "action": "delete_span",
+      "reason": "Login/order/click/cart internals duplicate the managed implementation. Separate environment/account/MFA prerequisites and no-checkout restriction remain.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:231",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:170",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:348",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:384",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/grocery-reorder/SKILL.md",
+      "source_line_span": {
+        "start": 65,
+        "end": 66
+      },
+      "claim_ids": [
+        "openclaw-skill-0601"
+      ],
+      "removed_text_sha256": "5415382ff5c04f3dd126f5969d5167272996a7fa56765be74051bdf5bc764b21",
+      "baseline_file_sha256": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+      "pre_edit_sha256": "52d8f077bd91973bdca1f7f6fc6f62a6009bcadfdadea6d10d337e611add1c5a",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:118",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/grocery-reorder/SKILL.md",
+      "source_line_span": {
+        "start": 68,
+        "end": 68
+      },
+      "claim_ids": [
+        "openclaw-skill-0603"
+      ],
+      "removed_text_sha256": "c6522bb1a0eb267354e053a47db807c41f9c496e8a70ab2fc6edfce9c8ed61f9",
+      "baseline_file_sha256": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+      "pre_edit_sha256": "cd4a6c0fb514d3889cb168358d0c241a688c909b96a02c94502bb1d238a2c69c",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:384",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/grocery-reorder/SKILL.md",
+      "source_line_span": {
+        "start": 85,
+        "end": 85
+      },
+      "claim_ids": [
+        "openclaw-skill-0608"
+      ],
+      "removed_text_sha256": "5bc0113eed7001bc9dd2638383829d6a4ebe5420d38df8d10f2dac397c476f6a",
+      "baseline_file_sha256": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+      "pre_edit_sha256": "116684524550aee4b936921d503311c0403535419c943034857f0d0f12a31cb8",
+      "action": "delete_span",
+      "reason": "Retry loop constants duplicate get_orders; retain page-readiness troubleshooting judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/workspace/scripts/grocery-reorder.py:348",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 18,
+        "end": 40
+      },
+      "claim_ids": [
+        "openclaw-skill-0612"
+      ],
+      "removed_text_sha256": "284cf604b8c302858b06f3e10597bb8fd3563ba864d60cebdd5c8e6adf17f4fa",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "action": "delete_span",
+      "reason": "Example payload duplicates projected fields and contains sample values, not a behavioral requirement; invocation/read-only scope remain.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:75",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 47,
+        "end": 47
+      },
+      "claim_ids": [
+        "openclaw-skill-0615"
+      ],
+      "removed_text_sha256": "0fde5de45229bd096793252ff66db0fb649877281956ad1890fc9936e4b2eb93",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "c9f72b591c95a91c8a14a76ce9741fc77c89bdd5f7ab9bdd6277733d41d061f4",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 48,
+        "end": 48
+      },
+      "claim_ids": [
+        "openclaw-skill-0616"
+      ],
+      "removed_text_sha256": "10f4336c45eadc0188f75114bbaf0e54dbc4716f0dd564a54262b79dd4dfa7ac",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "ce0ddca43259d0cf5f29abb9bd6fdfa4be4ad274b23e4f8f2b93dee38f4c2282",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 51,
+        "end": 51
+      },
+      "claim_ids": [
+        "openclaw-skill-0619"
+      ],
+      "removed_text_sha256": "7efacaf6fa68b41788206ae3ee7b2e5b2935d6e28d93b482ef7c97dbf311b456",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "8bbb7ccf779f0b867f389001b70eb35ab83c41c32ce15d1f98cafbb5bce5c7cb",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 52,
+        "end": 52
+      },
+      "claim_ids": [
+        "openclaw-skill-0620"
+      ],
+      "removed_text_sha256": "1a000eed1f17d30c3d86227bc9a251d0fd1a9a59f09a5dab1f67f67f4fa45cfe",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "b1bf8e33baf6ac49edfcb0ab36a607235664c139f99e64c25fad1bd71d5470c1",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 53,
+        "end": 53
+      },
+      "claim_ids": [
+        "openclaw-skill-0621"
+      ],
+      "removed_text_sha256": "fc7a70743d59302f52d6398d85d9daff0c2c01954569bff6d2bbd5ad84392d24",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "15d4fa94a2bb9376623ac01966219bff9621018994dfe663e0b44226925f7c75",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 54,
+        "end": 54
+      },
+      "claim_ids": [
+        "openclaw-skill-0622"
+      ],
+      "removed_text_sha256": "473500cfd4f8774d41e13166d6f69c273514b3c5cd75198785c358e3669d6db5",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "66b28200bba6daecc69ca2da4343170fcb354112d6f15e4c50bf4a856050191e",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 55,
+        "end": 55
+      },
+      "claim_ids": [
+        "openclaw-skill-0623"
+      ],
+      "removed_text_sha256": "c1d8d2a76af9843f05e23b30388072fc3adba564f47407cae30142eb757ac751",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "6a19e45d42f9c39b8318d68d30c4bc5ca9eeb41108a177947f8b663a7fc4137a",
+      "action": "delete_span",
+      "reason": "Verified implementation/type restatement; preserve surrounding routing, invocation and judgment.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:105",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "source_line_span": {
+        "start": 74,
+        "end": 74
+      },
+      "claim_ids": [
+        "openclaw-skill-0628"
+      ],
+      "removed_text_sha256": "22dd421a0a69a37d4860cbcaa32f73010d72441933b5f5bcbedb82b433dd49f8",
+      "baseline_file_sha256": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+      "pre_edit_sha256": "4042ef2d4a655b80f6091dab0ddcb626bccaa9509a39e95db48f76cc36405113",
+      "action": "delete_span",
+      "reason": "Paired field keys and c_to_f code already expose both units; retain physical duty interpretation.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:29",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/mysa-status.py:143",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/bluetooth/SKILL.md",
+      "source_line_span": {
+        "start": 140,
+        "end": 144
+      },
+      "claim_ids": [
+        "openclaw-skill-0983"
+      ],
+      "removed_text_sha256": "2a38d90928faa03a453be487ba46ee738fecde213b9b52254f88b6a6113ce195",
+      "baseline_file_sha256": "858ecfdae38a2e653c8402c10ee20781eac901d5582999584a38a1fc6493a670",
+      "pre_edit_sha256": "858ecfdae38a2e653c8402c10ee20781eac901d5582999584a38a1fc6493a670",
+      "action": "delete_span",
+      "reason": "Implementation walkthrough duplicates tracked helper; retain GUI/TCC assumption and existing invocation/files reference.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/bt_op.command:1",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/crisismode/SKILL.md",
+      "source_line_span": {
+        "start": 10,
+        "end": 10
+      },
+      "claim_ids": [
+        "openclaw-skill-1141"
+      ],
+      "removed_text_sha256": "87fa07868ad78a49e55de52662007ce2e3f00655f86af6785b77229abe4553e2",
+      "baseline_file_sha256": "1c47a0f8f7520fd7297932abcc5356e346db2830546b996830b311181e3ab467",
+      "pre_edit_sha256": "1c47a0f8f7520fd7297932abcc5356e346db2830546b996830b311181e3ab467",
+      "action": "delete_span",
+      "reason": "Pinned wrapper configuration duplicates tracked launcher; retain diagnostic scope and separate host-coverage limits.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/crisismode:1",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/crisismode/SKILL.md",
+      "source_line_span": {
+        "start": 80,
+        "end": 82
+      },
+      "claim_ids": [
+        "openclaw-skill-1157"
+      ],
+      "removed_text_sha256": "7798ac5aecfedf7b044905ed8e32c5ffdb7a6e77f7529c5d594c0795c23433b5",
+      "baseline_file_sha256": "1c47a0f8f7520fd7297932abcc5356e346db2830546b996830b311181e3ab467",
+      "pre_edit_sha256": "774e816407ffdf2b97401f59541112a05b14d74225963b820b25262258ce129a",
+      "action": "delete_span",
+      "reason": "Pinned path/default/env behavior duplicates shell wrapper; keep external upstream-discovery assumption and tracked config pointer.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/crisismode:1",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/crisismode/crisismode.yaml",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/dog-walk/SKILL.md",
+      "source_line_span": {
+        "start": 171,
+        "end": 171
+      },
+      "claim_ids": [
+        "openclaw-skill-1224"
+      ],
+      "removed_text_sha256": "21eabee30fb26479a75127ccc1343031e9ebee20b4538592f82ab0aec8c25124",
+      "baseline_file_sha256": "31c9e1e7ddc521648eb3623e427694700405637aa0849ff1de2234c9ad63835b",
+      "pre_edit_sha256": "31c9e1e7ddc521648eb3623e427694700405637aa0849ff1de2234c9ad63835b",
+      "action": "delete_span",
+      "reason": "Manual start behavior duplicates wrapper; command route and automatic-authority gates retained.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/dog-walk-start:18",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/dog-walk/SKILL.md",
+      "source_line_span": {
+        "start": 204,
+        "end": 211
+      },
+      "claim_ids": [
+        "openclaw-skill-1232"
+      ],
+      "removed_text_sha256": "0599db405c94ed5c73827721e29703a4e660d6969e449fecc7f4ea232c4b9f6d",
+      "baseline_file_sha256": "31c9e1e7ddc521648eb3623e427694700405637aa0849ff1de2234c9ad63835b",
+      "pre_edit_sha256": "7618783fc352cda4a2f116173314b9d34a07586526656f84a397c2190d8d691f",
+      "action": "delete_span",
+      "reason": "Repository file inventory duplicates tracked tree and entrypoints; operational ownership and supported service commands remain elsewhere.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/skills/dog-walk/service-runtime.py:1",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/dog-walk-dashboard.py:1",
+          "note": "Inspected tracked source; not a live-system assertion."
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "openclaw/bin/roomba-dashboard.py:1",
+          "note": "Inspected tracked source; not a live-system assertion."
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/samsung-tv/SKILL.md",
+      "source_line_span": {
+        "start": 63,
+        "end": 64
+      },
+      "claim_ids": [
+        "openclaw-skill-1520"
+      ],
+      "removed_text_sha256": "cc475d2c06e784fa9261c035577d149270d06a13aeca6ddce30f74f7d8e55021",
+      "baseline_file_sha256": "b6973598b7cfa688343352c4e725365b731fe95e02a8507464fbed49fa95c3ad",
+      "pre_edit_sha256": "b6973598b7cfa688343352c4e725365b731fe95e02a8507464fbed49fa95c3ad",
+      "action": "remove_duplicate_clause_preserve_other_clauses",
+      "reason": "Remove cold-launch implementation already in helper and reference; exact title/episode resolution and reference route remain.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/samsung-tv-dev:324",
+          "note": "max_target, cold_payload_request and max_request"
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    },
+    {
+      "path": "openclaw/skills/samsung-tv/SKILL.md",
+      "source_line_span": {
+        "start": 295,
+        "end": 296
+      },
+      "claim_ids": [
+        "openclaw-skill-1570"
+      ],
+      "removed_text_sha256": "d2b8af5b6c0bc9020473d242371d1cf656d33d882e2b2c6998df7fccea37c060",
+      "baseline_file_sha256": "b6973598b7cfa688343352c4e725365b731fe95e02a8507464fbed49fa95c3ad",
+      "pre_edit_sha256": "0012a0741b08f1fc5190ca893e6ac5ccc4a573484aa1bce85b1d40a509ebca96",
+      "action": "delete_span",
+      "reason": "Field list duplicates helper result schema; retain physical playback-verification requirement.",
+      "evidence": [
+        {
+          "kind": "tracked_code",
+          "reference": "bin/samsung-tv-dev:514",
+          "note": "netflix_play"
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "bin/samsung-tv-dev:798",
+          "note": "youtube_play"
+        },
+        {
+          "kind": "tracked_code",
+          "reference": "bin/samsung-tv-spotify:75",
+          "note": "summarize_status"
+        }
+      ],
+      "verification": "Source correspondence reviewed; no device/runtime execution. Behavioral test results listed separately; code-restatement deletion itself adds no enforcement claim."
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "openclaw/skills/8sleep/SKILL.md",
+      "current_sha256": "562d19bfa7b7793be84507e771daceb09256940787b817ce1837d742186ca343"
+    },
+    {
+      "path": "openclaw/skills/airthings-monitor/SKILL.md",
+      "current_sha256": "681b082e35ac779cc26fa483c7818f7a0f5ad3029ba66e96d00ba35e0a78d75b"
+    },
+    {
+      "path": "openclaw/skills/bluetooth/SKILL.md",
+      "current_sha256": "a035e05adec9c1e2329c6d7185610348a99e92d734ea31fb66a147feaa73a7f5"
+    },
+    {
+      "path": "openclaw/skills/crisismode/SKILL.md",
+      "current_sha256": "5e77426bac0531e1a4be5c586449bb33670b6cff3cb68acbeff7d2d28e48a514"
+    },
+    {
+      "path": "openclaw/skills/crosstown-roomba/SKILL.md",
+      "current_sha256": "0c51daad721dc6bd8473e12be5e227ee5183998efde79557df6e54f1f6f777aa"
+    },
+    {
+      "path": "openclaw/skills/dog-walk/SKILL.md",
+      "current_sha256": "88c105e8c50128dd5eca39e871ceccacf58f0fa8f3b8d13a1c31158859a86b0e"
+    },
+    {
+      "path": "openclaw/skills/fi-collar/SKILL.md",
+      "current_sha256": "151a9bea8b28707cc2c30fd2715b376cc1cdc5a493788928b1247d5c50ae16f7"
+    },
+    {
+      "path": "openclaw/skills/grocery-reorder/SKILL.md",
+      "current_sha256": "7e2e22de93729c7d6bf9ffeb58a14cd9d4e7ac288abeccdff042b153dc8426e2"
+    },
+    {
+      "path": "openclaw/skills/midea-ac/SKILL.md",
+      "current_sha256": "4f47b2685808ed3859575f4e942fa4aba6987a00087c8c0bc84ade3ec6510ede"
+    },
+    {
+      "path": "openclaw/skills/mysa-thermostat/SKILL.md",
+      "current_sha256": "7d0a0dd6986a676318cd9d8d8b24c04c477706a3e4f93d373f2b79a0f5ea53c3"
+    },
+    {
+      "path": "openclaw/skills/nest-camera/SKILL.md",
+      "current_sha256": "33ec567daa6b0e529e185a84526063e8ed0ba278de452fedb32077b2ea3465e7"
+    },
+    {
+      "path": "openclaw/skills/nest-thermostat/SKILL.md",
+      "current_sha256": "4295766f8d3d18867aebf758b5eaae4ee2b2d973b8b0c8ead5e9a1456b46f29f"
+    },
+    {
+      "path": "openclaw/skills/reachy-continuity/SKILL.md",
+      "current_sha256": "73ea79d5546a197a63c15afd1febfea9e204c7d6c9b69186d8a557d7ff0b4dcb"
+    },
+    {
+      "path": "openclaw/skills/reolink-camera/SKILL.md",
+      "current_sha256": "7b4d92e1671475c09e775ef071b9c0458723c6a9c888ec7199ff5c53673e2341"
+    },
+    {
+      "path": "openclaw/skills/ring-doorbell/SKILL.md",
+      "current_sha256": "2721049f302e97a9d351156f10a7585a1d06bf4bfc82cf0b6660f8f814fa3583"
+    },
+    {
+      "path": "openclaw/skills/roomba/SKILL.md",
+      "current_sha256": "a379f99063382f4d608744f7096f085cd3b7df9191081d580e2c6fb9e1cc4963"
+    },
+    {
+      "path": "openclaw/skills/samsung-tv/SKILL.md",
+      "current_sha256": "b00464ef2a6f9478ff102da1176aecc958d564aaf7cbb0a9d6a05d2e608d37f8"
+    },
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "current_sha256": "7114e4c751c3fabd883eea9c459cdcc227d6e9e88b21fb917b8b3f2496e8a51e"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "no_runtime_or_device_access": true,
+    "test_runs": [
+      {
+        "command": "python3 -m unittest discover -s openclaw/tests -p test_midea_ac.py",
+        "passed": 12,
+        "failed": 0,
+        "safety": "Temporary binding config, mocked transport/discovery; module import defines functions without live calls.",
+        "relevant_methods": [
+          "MideaACTest.test_status_projection_is_safe_and_fahrenheit",
+          "MideaACTest.test_control_values_and_verification",
+          "MideaACTest.test_cli_rejects_temperature_outside_safe_range_before_network"
+        ]
+      },
+      {
+        "command": "python3 -m unittest discover -s openclaw/tests -p test_nest_camera_image.py",
+        "passed": 13,
+        "failed": 0,
+        "safety": "Temporary media directories, fake Nest executable, mocked detached reaper; no real camera.",
+        "relevant_methods": [
+          "NestCameraImageTests.test_sweep_removes_only_old_owned_filename_shapes",
+          "NestCameraImageTests.test_reaper_is_detached_sanitized_and_uses_fixed_default_ttl"
+        ],
+        "behavioral_passed": 11,
+        "metadata_only_passed": 2,
+        "ci_command": "PYTHONPATH=openclaw/tests python3 -m unittest test_nest_camera_image.NestCameraImageTests",
+        "ci_class_note": "Parent separated the two existing prose-presence checks into NestCameraSkillMetadataTests after the recorded 13-test run; no test method or privacy prose removed."
+      },
+      {
+        "command": "python3 -m unittest discover -s openclaw/tests -p test_skill_catalog.py",
+        "passed": 6,
+        "failed": 0,
+        "safety": "Static Markdown/frontmatter and local canonical validator only.",
+        "relevant_methods": [
+          "SkillCatalogTests.test_discoverable_skills_pass_canonical_validation",
+          "SkillCatalogTests.test_skill_name_matches_directory"
+        ],
+        "classification": "Six catalogue metadata/structure tests, not behavioral safety tests."
+      }
+    ],
+    "limitations": [
+      "Behavioral tests verify specific existing helper contracts; they do not establish every external/provider fact or causal impact of each deleted paragraph.",
+      "Other deletions remove verified source/type duplication without claiming new behavioral enforcement.",
+      "Parent owns CI wiring and blinded ablation."
+    ],
+    "checks": [
+      "All source-deletion records contain tracked-code evidence and existing evidence paths resolve.",
+      "All 19 edited skill frontmatter blocks match baseline byte-for-byte.",
+      "All edited skill files have no trailing whitespace; source reviewed after pruning."
+    ]
+  },
+  "retention_note": "Minimum invocation examples retained when they identify exact callable route/target not established by standalone help; auth, privacy, side effects and physical/provider assumptions preserved.",
+  "combined_skill_change_summary": {
+    "files": 19,
+    "baseline_bytes": 137522,
+    "current_bytes": 129780,
+    "bytes_removed_net": 7742,
+    "paths": [
+      "openclaw/skills/8sleep/SKILL.md",
+      "openclaw/skills/airthings-monitor/SKILL.md",
+      "openclaw/skills/bluetooth/SKILL.md",
+      "openclaw/skills/crisismode/SKILL.md",
+      "openclaw/skills/crosstown-roomba/SKILL.md",
+      "openclaw/skills/dog-walk/SKILL.md",
+      "openclaw/skills/fi-collar/SKILL.md",
+      "openclaw/skills/grocery-reorder/SKILL.md",
+      "openclaw/skills/midea-ac/SKILL.md",
+      "openclaw/skills/mysa-thermostat/SKILL.md",
+      "openclaw/skills/nest-camera/SKILL.md",
+      "openclaw/skills/nest-thermostat/SKILL.md",
+      "openclaw/skills/presence/SKILL.md",
+      "openclaw/skills/reachy-continuity/SKILL.md",
+      "openclaw/skills/reolink-camera/SKILL.md",
+      "openclaw/skills/ring-doorbell/SKILL.md",
+      "openclaw/skills/roomba/SKILL.md",
+      "openclaw/skills/samsung-tv/SKILL.md",
+      "openclaw/skills/web-search/SKILL.md"
+    ],
+    "includes_prior_batch": true
+  }
+}

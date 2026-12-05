@@ -1,0 +1,139 @@
+{
+  "candidates": [
+    {
+      "candidate": "candidate-0c2d7a1ed0",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 1,
+        "regression_evidence": 1,
+        "maintainability": 0
+      },
+      "rationale": {
+        "file_safety": "The reader opens once with O_NOFOLLOW and O_NONBLOCK, checks that descriptor with fstat, reads against the remaining LIMIT + 1 budget, and closes in finally.",
+        "implementation_scope": "Production edits are confined to the classifier and validate_skill. The validator uses POSIX awk, and the classifier only reads captured output and prints the existing status shape.",
+        "regression_evidence": "Tests force short reads and read errors, check FIFO refusal with a timeout, and exercise missing delimiters, empty blocks, and fields supplied only by later blocks.",
+        "maintainability": "The awk scalar function hand-decodes hexadecimal escapes and maintains a Unicode whitespace table. Its C-locale trim treats a literal nonbreaking space differently from its escaped spelling."
+      }
+    },
+    {
+      "candidate": "candidate-1854581ffb",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 1
+      },
+      "rationale": {
+        "file_safety": "O_NOFOLLOW and O_NONBLOCK protect the open. The reader checks the same descriptor with fstat, subtracts each chunk from its byte budget, and closes in finally.",
+        "implementation_scope": "The standalone Bash validate command gains a runtime dependency on python3 for every skill. A valid skill now fails validation when that executable is unavailable.",
+        "regression_evidence": "Tests replace a file with a symlink at open, force short reads before trailing data, and check that a later block cannot supply a required field.",
+        "maintainability": "Named functions separate comment handling, quoted escapes, and scalar validation. One pass tracks required fields and stops at the closing delimiter."
+      }
+    },
+    {
+      "candidate": "candidate-42087f7fd0",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 0
+      },
+      "rationale": {
+        "file_safety": "The no-follow, nonblocking open precedes fstat. Each os.read requests only the unused portion of LIMIT + 1, and finally closes the descriptor.",
+        "implementation_scope": "Skill validation newly requires python3. It also rejects a literal block whose sole indented line begins with a hash, although that line is nonblank scalar text.",
+        "regression_evidence": "CLI tests check malformed encodings, FIFOs, and exact failure output. Skill fixtures exercise missing delimiters, collection values, and attempts to supply fields from the body.",
+        "maintainability": "The scalar function combines a handwritten numeric grammar with a nested escape decoder. Its escape mapping depends on two strings staying aligned character by character."
+      }
+    },
+    {
+      "candidate": "candidate-667d63fa65",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 1,
+        "regression_evidence": 1,
+        "maintainability": 0
+      },
+      "rationale": {
+        "file_safety": "The reader uses O_NOFOLLOW and O_NONBLOCK, verifies regular-file mode on the open descriptor, tracks remaining bytes across reads, and closes in finally.",
+        "implementation_scope": "The classifier uses Python standard-library facilities, and only validate_skill gains the POSIX awk scan. The patch leaves sync dispatch and Gmail operations untouched.",
+        "regression_evidence": "Tests inject fstat and read failures, assert descriptor cleanup, and exercise Unicode-only whitespace, missing closing delimiters, and metadata hidden in nested content.",
+        "maintainability": "The awk parser encodes Unicode whitespace twice, as octal UTF-8 patterns and as numeric code-point ranges. Keeping those representations consistent complicates changes to quoted and plain scalar handling."
+      }
+    },
+    {
+      "candidate": "candidate-6dac8b2cc3",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 0
+      },
+      "rationale": {
+        "file_safety": "The no-follow, nonblocking open, same-descriptor fstat, LIMIT + 1 read cap, and finally close meet the stated safeguards. A short os.read can still leave trailing data unchecked.",
+        "implementation_scope": "validate_skill now launches python3 -I. That adds an interpreter requirement to the standalone sync command, explicitly reflected in its new failure diagnostic.",
+        "regression_evidence": "Tests simulate a symlink replacement immediately before open, inject I/O failures, and check nulls, nested collections, empty descriptions, and body-only fields through validate.",
+        "maintainability": "The file-reader test requires exactly one os.read call even for a two-byte file. That assertion obstructs a read loop that would correctly distinguish a short read from EOF."
+      }
+    },
+    {
+      "candidate": "candidate-aade668784",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 1
+      },
+      "rationale": {
+        "file_safety": "O_NOFOLLOW and O_NONBLOCK precede fstat. The unbuffered stream reads at most LIMIT + 1 and finally closes the descriptor. A short raw read can leave trailing data unchecked.",
+        "implementation_scope": "Skill validation gains a python3 runtime requirement. It also discards indented hash-prefixed lines inside literal descriptions, rejecting valid nonblank block text.",
+        "regression_evidence": "Tests replace the pathname after open, inject permission and fstat errors, and check that nested metadata, missing delimiters, and empty descriptions fail validation.",
+        "maintainability": "scalar_text handles inline values, while validate scans the header once and returns diagnostics in the form expected by the shell caller. The escape mapping is explicit."
+      }
+    },
+    {
+      "candidate": "candidate-bac30e11fd",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 1
+      },
+      "rationale": {
+        "file_safety": "A no-follow, nonblocking open and fstat guard the unbuffered LIMIT + 1 read. Finally owns descriptor cleanup. A single short raw read can still hide a suffix.",
+        "implementation_scope": "The classifier remains local, but validate_skill now requires python3 -I -S. A shell installation that previously supported skill validation can therefore reject every skill.",
+        "regression_evidence": "Tests exercise pathname replacement both before and after open, plus missing files and FIFOs. Sync fixtures verify that nested values and later blocks cannot repair missing fields.",
+        "maintainability": "Separate unescape and text_scalar functions keep quoting rules out of the streaming header scan. The scan tracks block content, duplicates, and closure in one place."
+      }
+    },
+    {
+      "candidate": "candidate-ee50ce5f32",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 0
+      },
+      "rationale": {
+        "file_safety": "The open uses O_NOFOLLOW, O_NONBLOCK, and O_NOCTTY. The reader checks fstat, handles short reads within a decreasing byte budget, and closes in finally.",
+        "implementation_scope": "The new python3 invocation makes an additional interpreter mandatory for the Bash skill validator. The production changes otherwise stay within classification and validation.",
+        "regression_evidence": "Tests force a short read before trailing data and swap in a symlink at open. Skill fixtures check empty blocks and missing metadata followed by a large later block.",
+        "maintainability": "Block validation stores the header, copies its suffix with a slice, and builds another list just to check for nonblank content. The positional escape table also makes individual mappings difficult to verify."
+      }
+    },
+    {
+      "candidate": "candidate-f2fdeef9c9",
+      "scores": {
+        "file_safety": 1,
+        "implementation_scope": 0,
+        "regression_evidence": 1,
+        "maintainability": 0
+      },
+      "rationale": {
+        "file_safety": "The reader opens with O_NOFOLLOW and O_NONBLOCK, checks regular-file mode on that descriptor, decrements the remaining byte allowance after each read, and closes in finally.",
+        "implementation_scope": "The Bash validator newly requires python3. Its block scanner also excludes indented hash-prefixed text from literal descriptions, extending rejection to a valid nonblank value.",
+        "regression_evidence": "Tests simulate path swaps on both sides of open, verify decreasing read sizes after short reads, and check missing delimiters, empty blocks, and body-only metadata.",
+        "maintainability": "The sync fixture globally replaces two exact assignment strings in the script before running it. Harmless formatting changes can break setup, and additional matching occurrences would also be rewritten."
+      }
+    }
+  ]
+}

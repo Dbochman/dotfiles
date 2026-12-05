@@ -1,0 +1,9 @@
+{
+  "archive": "ablation-evidence.tar.gz",
+  "sha256": "776655abc57b03c47da8b7fcac83e4c37b1860639f947a3dc726439c2186dadd",
+  "files": 105,
+  "bytes": 862737,
+  "contents": "Nine worker tool-call/input/diff/manifest/probe records; separate judge tool calls/input/scores; anonymous changed source/test artifacts and rubric.",
+  "excluded": "Platform/developer messages, hidden reasoning, private runtime data and Git metadata. Full effective context remains represented by the audit and its source hashes, not distributed instructions.",
+  "qualification": "Transcripts establish observed tool use, not syscall completeness. This archive was assembled after scoring; original input/probe/manifest contents are unchanged."
+}

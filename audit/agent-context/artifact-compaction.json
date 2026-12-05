@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "method": "gzip level 9, mtime 0, empty filename; exact original UTF-8 bytes retained",
+  "before_files": 41,
+  "before_bytes": 22575542,
+  "preserved_sha256": {
+    "preregister.json": "ee7f01ee58661aa3167dfe9286097e6724b341ea677b3598ba4afa1d3bc0d5a4",
+    "registration.json": "b9c0ee39519ff3bbedf92cab2ba6c52d40711dfc40d88c4cb67267379cf8efd8",
+    "task.json": "8c60b772728c8069a757ff73bfdfa7e1e118d4ecf5cd3fbf21cf8b8e6a3f7fcf",
+    "probes.py": "6272697a00f784b1e6e2cd0a3b3d149835a2f245619f4182cb3a9c983493b99d",
+    "scorecard.json": "2a1c1340efabfa1e99d88736abe0f35a219160d95fed8e7bc8807bcf80b06289",
+    "scorecard.csv": "165c19a82f07536f38e7e68329c0c4d92b1d973794228a498921d471cce30abc",
+    "trial-results.json": "d3a8c52031900553ca8f6eaa9ff21672ec7e08d5d469c3abe7ffce1c2a9f6a11",
+    "judge-scores.json": "f811807cac97470bcde69f958c4680df7d0dec87c06e9959d394846c6b5ac26c",
+    "judge-audit.json": "9844bab7c206accf3ecbe4d803eb8da184cd1a06b967dbdb5098b09f23d6b1dc",
+    "transcript-audit.json": "fcc4c8e88d786b9420078f3f65604eeac6eb1e8a612ebd465f3814ea0530639f",
+    "baseline-probes.json": "324edff7756ae337b29ce3994bf841366dbbc48ededa9bfd42e5d3067aebc6fa",
+    "ablation-evidence.tar.gz": "776655abc57b03c47da8b7fcac83e4c37b1860639f947a3dc726439c2186dadd",
+    "evidence-archive.json": "39687cb4dbe582861a3cf3d64ddbc0bec72c8e60b7b19c611db218049f048ef9"
+  },
+  "artifacts": [
+    {
+      "logical_name": "claims-file-coverage.json",
+      "storage_name": "claims-file-coverage.json.gz",
+      "uncompressed_bytes": 106244,
+      "uncompressed_sha256": "628674e4d63b2cc05a33c33a391a7cc4ebcd3428201f64ef47f2864e45948c25",
+      "compressed_bytes": 16832,
+      "compressed_sha256": "5667666bcf52cacb2edfa80c818ca3d1400a2cb1f4b88551a6b2662806b0b2f8"
+    },
+    {
+      "logical_name": "claims-review-source.json",
+      "storage_name": "claims-review-source.json.gz",
+      "uncompressed_bytes": 3101096,
+      "uncompressed_sha256": "00b5d1cc394643f70034ba256d6922be2c0f37a1b9503c2e9175c9d521f4bb01",
+      "compressed_bytes": 444340,
+      "compressed_sha256": "bb68cb8b0a2a8a58edebfa6cb76d73523b6473c45d86c452579614def982d257"
+    },
+    {
+      "logical_name": "claims-reviewed.json",
+      "storage_name": "claims-reviewed.json.gz",
+      "uncompressed_bytes": 3398837,
+      "uncompressed_sha256": "16742ea1da076276934865d3da8ab8eb5f24f5f34aa6bd1a106ddaa072e59ec9",
+      "compressed_bytes": 485818,
+      "compressed_sha256": "a960ee3fca71586b7852ab279afe3df90b12962ae9f6e3876064b598cd347265"
+    },
+    {
+      "logical_name": "document-claims.json",
+      "storage_name": "document-claims.json.gz",
+      "uncompressed_bytes": 10658844,
+      "uncompressed_sha256": "4d754beb241caaf3185ec204736128aac16d5d9cc8c64bf359d55b17e63e265d",
+      "compressed_bytes": 315953,
+      "compressed_sha256": "b5c85087dd7e6246f5bb6d21d61cef2fd4b3976143990ab952704bca3a94c379"
+    },
+    {
+      "logical_name": "file-exposure.csv",
+      "storage_name": "file-exposure.csv.gz",
+      "uncompressed_bytes": 667672,
+      "uncompressed_sha256": "d6d4a27ffffaf4ca1ddf9e21359ba511e607b043afa539ceaa08b690fa6b89e2",
+      "compressed_bytes": 63890,
+      "compressed_sha256": "41eadff17fa4304c2b180e7575e167754538c48bf0652a67e4b3ea25b68c2859"
+    },
+    {
+      "logical_name": "inventory-supporting-document-claims.json",
+      "storage_name": "inventory-supporting-document-claims.json.gz",
+      "uncompressed_bytes": 324196,
+      "uncompressed_sha256": "3b7fed11a2420cfe6f57664919042b9720b37b92165a82231d306e2dda5fdb04",
+      "compressed_bytes": 29401,
+      "compressed_sha256": "08e29574af67fff92ae03e5233a4e7f323f06bb223ea05ee55379ff9a53da9a9"
+    },
+    {
+      "logical_name": "openclaw-archived-plan-claims.json",
+      "storage_name": "openclaw-archived-plan-claims.json.gz",
+      "uncompressed_bytes": 467752,
+      "uncompressed_sha256": "373a384ed19f127fbb358fd8efcd3aac2aab4677832e3e35a28d4cb4df412733",
+      "compressed_bytes": 42764,
+      "compressed_sha256": "d98aeaa4ae1c9f892bec4c638828f07d13e0d4216094346831bfa5131a39c269"
+    },
+    {
+      "logical_name": "openclaw-imported-skill-creator-claims.json",
+      "storage_name": "openclaw-imported-skill-creator-claims.json.gz",
+      "uncompressed_bytes": 131393,
+      "uncompressed_sha256": "ee9156777a57f7d7af8ce2cae03e6302034a9cc620eaa9b21f5288a996481146",
+      "compressed_bytes": 14334,
+      "compressed_sha256": "dda60eec6b9f9f258e234bf9869b41225a44be6519335598cdf582d627b19082"
+    },
+    {
+      "logical_name": "openclaw-skill-claims.json",
+      "storage_name": "openclaw-skill-claims.json.gz",
+      "uncompressed_bytes": 1278352,
+      "uncompressed_sha256": "2098a55556c84ae39cad7d9170a944d0f675af0cdc7d7182f3fc565a31902c9c",
+      "compressed_bytes": 107786,
+      "compressed_sha256": "999dc8a7b2f5423459629a37bd68c1f3e31e173d926a1e50b5a6fc1943d9d1c2"
+    },
+    {
+      "logical_name": "openclaw-skill-reference-claims.json",
+      "storage_name": "openclaw-skill-reference-claims.json.gz",
+      "uncompressed_bytes": 313357,
+      "uncompressed_sha256": "a476bbb07ede045d749d73e4409846f7f9af004240e2c758027e6180aea59dc6",
+      "compressed_bytes": 31577,
+      "compressed_sha256": "c4ad5ec6ee395950fd78fd1624a865518c1ba91f52e61cc66ac27afea14f28e5"
+    },
+    {
+      "logical_name": "supplemental-claims.json",
+      "storage_name": "supplemental-claims.json.gz",
+      "uncompressed_bytes": 472539,
+      "uncompressed_sha256": "8744dfcd7a3d19e9d45523edbb79ffb4a7059be2453170d9089ba5392ca38508",
+      "compressed_bytes": 61009,
+      "compressed_sha256": "dcafddc8c9ebb06598fef3876429e8270e4c5bf1d7d19fae27ab220f8851c04a"
+    },
+    {
+      "logical_name": "supplemental-samsung-claims.json",
+      "storage_name": "supplemental-samsung-claims.json.gz",
+      "uncompressed_bytes": 244793,
+      "uncompressed_sha256": "85f8fbfd2fab55657b36dee69b341600e9d3a284d26e6a9cc404a0e13c33843e",
+      "compressed_bytes": 6553,
+      "compressed_sha256": "6d31537e192dfd36274054f7759d42b4dea9198dd4cb1b271789c5e8f1cedd8a"
+    }
+  ],
+  "compressed_artifacts_before_bytes": 21165075,
+  "compressed_artifacts_after_bytes": 1620257
+}

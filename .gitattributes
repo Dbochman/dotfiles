@@ -1,0 +1,2 @@
+# Preserve the original CSV evidence bytes, including standard CRLF records.
+audit/agent-context/*.csv -text whitespace=cr-at-eol

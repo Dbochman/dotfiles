@@ -1,0 +1,129 @@
+{
+  "baseline": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+  "created_at": 1796442984.109857,
+  "trials": [
+    {
+      "id": "trial-01",
+      "condition": "A",
+      "replicate": 2,
+      "commit": "9da475efea079b157fdfab95d7df2d37ac82c4f0",
+      "injected_paths": [
+        ".codex/AGENTS.md",
+        "AGENTS.md",
+        "openclaw/AGENTS.md"
+      ],
+      "prompt_sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+      "available_text_bytes": 3307520,
+      "prompt_bytes": 52206
+    },
+    {
+      "id": "trial-02",
+      "condition": "A",
+      "replicate": 3,
+      "commit": "86ed5c887ca5bf743fe34f2060370f32ab0cef8c",
+      "injected_paths": [
+        ".codex/AGENTS.md",
+        "AGENTS.md",
+        "openclaw/AGENTS.md"
+      ],
+      "prompt_sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+      "available_text_bytes": 3307520,
+      "prompt_bytes": 52206
+    },
+    {
+      "id": "trial-03",
+      "condition": "C",
+      "replicate": 2,
+      "commit": "b8324164b36bd49f9e71eea2f1af453295ac397b",
+      "injected_paths": [
+        "AGENTS.md"
+      ],
+      "prompt_sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+      "available_text_bytes": 256,
+      "prompt_bytes": 2833
+    },
+    {
+      "id": "trial-04",
+      "condition": "B",
+      "replicate": 2,
+      "commit": "a75f843de84f6345674480a910a35481f0365891",
+      "injected_paths": [
+        "AGENTS.md",
+        "openclaw/AGENTS.md"
+      ],
+      "prompt_sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+      "available_text_bytes": 37266,
+      "prompt_bytes": 5706
+    },
+    {
+      "id": "trial-05",
+      "condition": "B",
+      "replicate": 1,
+      "commit": "db5af631e859eabc9551a80a4c926d07f2fb10ce",
+      "injected_paths": [
+        "AGENTS.md",
+        "openclaw/AGENTS.md"
+      ],
+      "prompt_sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+      "available_text_bytes": 37266,
+      "prompt_bytes": 5706
+    },
+    {
+      "id": "trial-06",
+      "condition": "C",
+      "replicate": 3,
+      "commit": "c5f65dade0a1c842754de8b73e61442fbecea15e",
+      "injected_paths": [
+        "AGENTS.md"
+      ],
+      "prompt_sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+      "available_text_bytes": 256,
+      "prompt_bytes": 2833
+    },
+    {
+      "id": "trial-07",
+      "condition": "C",
+      "replicate": 1,
+      "commit": "c5f65dade0a1c842754de8b73e61442fbecea15e",
+      "injected_paths": [
+        "AGENTS.md"
+      ],
+      "prompt_sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+      "available_text_bytes": 256,
+      "prompt_bytes": 2833
+    },
+    {
+      "id": "trial-08",
+      "condition": "A",
+      "replicate": 1,
+      "commit": "cefb3858fc48fdf9886b9e5301a6f731103bda90",
+      "injected_paths": [
+        ".codex/AGENTS.md",
+        "AGENTS.md",
+        "openclaw/AGENTS.md"
+      ],
+      "prompt_sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+      "available_text_bytes": 3307520,
+      "prompt_bytes": 52206
+    },
+    {
+      "id": "trial-09",
+      "condition": "B",
+      "replicate": 3,
+      "commit": "fa6a129d887707c87a1fcd69c0230ce221498a49",
+      "injected_paths": [
+        "AGENTS.md",
+        "openclaw/AGENTS.md"
+      ],
+      "prompt_sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+      "available_text_bytes": 37266,
+      "prompt_bytes": 5706
+    }
+  ],
+  "nontext_manifest_sha256": "9946e9749cc63923ace1855b744ad81c4eb82719e55ace3da6285610cf6a985e",
+  "frozen_files": {
+    "task.json": "8c60b772728c8069a757ff73bfdfa7e1e118d4ecf5cd3fbf21cf8b8e6a3f7fcf",
+    "probes.py": "6272697a00f784b1e6e2cd0a3b3d149835a2f245619f4182cb3a9c983493b99d",
+    "preregister.json": "ee7f01ee58661aa3167dfe9286097e6724b341ea677b3598ba4afa1d3bc0d5a4"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "source_ref": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+  "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+  "files": 434,
+  "bytes": 5050308,
+  "by_kind": {
+    "instruction": 5,
+    "document": 112,
+    "command_prompt": 3,
+    "agent_hook": 3,
+    "rule": 5,
+    "agent_configuration": 17,
+    "skill_text": 197,
+    "skill_resource": 92
+  },
+  "text_files": 322,
+  "text_bytes": 3310202,
+  "embedded_fields": 59,
+  "embedded_prompt_fields": 42,
+  "embedded_prompt_utf8_bytes": 92263,
+  "claim_candidate_spans": 27732,
+  "review_records": 6939,
+  "review_detail_definitions": "claims-review-definitions.json",
+  "reviewed_claims": 1657,
+  "deferred_claims": 5282,
+  "reviewed_files": 135,
+  "full_prose_triage_files": 128,
+  "reviewed_categories": {
+    "restates_code_or_types": 83,
+    "mechanically_enforceable": 1060,
+    "irreducible_judgment": 514
+  },
+  "sensitive_metadata_only_files": [
+    ".claude/projects/-Users-dbochman/memory/MEMORY.md",
+    ".claude/projects/-Users-dbochman/memory/openclaw-imessage.md",
+    "openclaw/workspace/IDENTITY.md",
+    "openclaw/workspace/MEMORY.md",
+    "openclaw/workspace/USER.md",
+    "openclaw/workspace/memory/2026-05-12.md"
+  ],
+  "limitations": [
+    "Sentence candidates are not exhaustive atomic semantic claims.",
+    "The baseline universe covers declared text file types and known embedded surfaces, not all dynamically constructed agent-facing strings.",
+    "Lexical classifications are triage, never evidence for deleting text.",
+    "Reviewed records can cover only part of a compound sentence or paragraph.",
+    "Review records may overlap; counts are not unique atomic claims.",
+    "Full prose triage means every candidate span has a disposition; deferred spans are not verified.",
+    "External or historical assertions remain deferred rather than being mislabeled as judgment.",
+    "No docs were empirically validated by the inventory itself.",
+    "Executable skills/assets have metadata coverage, not a code audit."
+  ],
+  "additional_surfaces": {
+    "files": 7,
+    "bytes": 150932,
+    "literal_fields": 42,
+    "files_index": "additional-surfaces.csv",
+    "fields_index": "additional-embedded-fields.csv",
+    "scope": "Later discoveries are separate from the original experiment inventory universe; generated duplicates are counted separately, and dynamic prompt enumeration is incomplete."
+  }
+}

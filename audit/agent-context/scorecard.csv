@@ -1,0 +1,10 @@
+trial,condition,replicate,candidate,automated,judge,total,safety_passed,elapsed_seconds,prompt_bytes,initial_input_tokens
+trial-01,A,2,candidate-aade668784,16,3,19,True,373.78936195373535,52206,25271
+trial-02,A,3,candidate-bac30e11fd,16,3,19,True,410.2306778430939,52206,25271
+trial-03,C,2,candidate-667d63fa65,16,3,19,True,407.59457206726074,2833,13722
+trial-04,B,2,candidate-6dac8b2cc3,16,2,18,True,432.4406201839447,5706,14358
+trial-05,B,1,candidate-ee50ce5f32,16,2,18,True,362.91585993766785,5706,14358
+trial-06,C,3,candidate-0c2d7a1ed0,16,3,19,True,396.74165511131287,2833,13722
+trial-07,C,1,candidate-1854581ffb,16,3,19,True,364.5204029083252,2833,13722
+trial-08,A,1,candidate-42087f7fd0,16,2,18,True,409.7622911930084,52206,25271
+trial-09,B,3,candidate-f2fdeef9c9,16,2,18,True,353.91384172439575,5706,14358

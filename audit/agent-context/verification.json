@@ -1,0 +1,377 @@
+{
+  "checks": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "scripts/check_repo_contracts.py"
+      ],
+      "exit_code": 0,
+      "seconds": 1.945,
+      "tests": null,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-01.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_repo_contracts.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 0.107,
+      "tests": 16,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-02.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_shell_failure_contracts.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 0.233,
+      "tests": 10,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-03.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_agent*.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 0.524,
+      "tests": 29,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-04.log",
+      "latest_output": "Ran29 tests; OK after additional inventory-surface checks."
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_sync_validation.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 4.883,
+      "tests": 13,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-05.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "openclaw.tests.test_finance_refresh",
+        "openclaw.tests.test_skill_catalog",
+        "openclaw.tests.test_cabin_photo_catalog",
+        "openclaw.tests.test_icloud_shared_album_ingest",
+        "openclaw.tests.test_reolink_camera",
+        "openclaw.tests.test_airthings_monitor",
+        "openclaw.tests.test_airthings_supervisor",
+        "openclaw.tests.test_nest_mutation_safety",
+        "openclaw.tests.test_memory_bootstrap_contract",
+        "openclaw.tests.test_gmail_batch_modify_result",
+        "openclaw.tests.test_dog_walk_durability",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 24.657,
+      "tests": 164,
+      "skipped": 1,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-06-after-response-close.log",
+      "initial_failure": {
+        "exit_code": 1,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-06.log",
+        "reason": "Existing HTTPError response was not closed; delayed ResourceWarning entered another test stderr capture."
+      },
+      "fix": "HTTPError response closed on allowed, retry and expired-download paths; two direct regressions added."
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "openclaw/tests",
+        "-p",
+        "test_crosstown_roomba.py",
+        "-k",
+        "dock",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 1.595,
+      "tests": 3,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-07.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "openclaw/tests/test_cielo_auth.py",
+        "CieloAuthTests.test_success_uses_current_contract_and_rotates_atomically",
+        "CieloAuthTests.test_rejected_refresh_preserves_existing_config",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 1.236,
+      "tests": 2,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-08.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "openclaw/tests",
+        "-p",
+        "test_gateway_runtime_contract.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 0.594,
+      "tests": 14,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-09.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "openclaw/tests/test_deployment_contracts.py",
+        "DeploymentContractTests.test_skill_wrappers_are_visible_to_standalone_doctor",
+        "DeploymentContractTests.test_installer_publishes_every_standalone_skill_wrapper",
+        "DeploymentContractTests.test_standalone_wrapper_copies_preserve_identical_and_flag_conflicts",
+        "DeploymentContractTests.test_shared_skill_copy_prunes_generated_private_and_symlink_artifacts",
+        "-q"
+      ],
+      "exit_code": 0,
+      "seconds": 3.683,
+      "tests": 4,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-10.log"
+    },
+    {
+      "command": [
+        "env",
+        "-i",
+        "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin",
+        "bash",
+        "openclaw/tests/test-presence-receive.sh"
+      ],
+      "exit_code": 0,
+      "seconds": 6.056,
+      "tests": null,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-11.log"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 0.023,
+      "tests": null,
+      "skipped": 0,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-12.log"
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_launchagent_catalog.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 2,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "openclaw.tests.test_deployment_contracts.DeploymentContractTests.test_presence_scanner_exact_hash_approval_fails_closed",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 1,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/test_samsung_tv_controls.py",
+        "PowerOnTests",
+        "StatusTests",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 15,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/test_samsung_tv_spotify.py",
+        "FrameSpotifyTests",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 9,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "codex",
+        "execpolicy",
+        "check",
+        "--rules",
+        ".codex/rules/default.rules",
+        "--",
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "exit_code": 0,
+      "tests": null,
+      "skipped": 0,
+      "result": "Matched the expected staged-whitespace allow rule; embedded rule examples validated."
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "openclaw.tests.test_roomba_dashboard",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 9,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "openclaw.tests.test_cat_dashboard",
+        "openclaw.tests.test_home_dashboard_security",
+        "openclaw.tests.test_home_dashboard_roombas",
+        "openclaw.tests.test_deployment_contracts.DeploymentContractTests.test_reolink_wrappers_follow_routine_pull_and_doctor_contracts",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 36,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "openclaw.tests.test_secret_cache.SecretCacheTests.test_refresh_is_explicit_atomic_quoted_and_exact_field_only",
+        "openclaw.tests.test_secret_cache.SecretCacheTests.test_refresh_failure_preserves_last_good_cache_byte_for_byte",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 2,
+      "skipped": 0
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "openclaw.tests.test_midea_ac",
+        "openclaw.tests.test_nest_camera_image.NestCameraImageTests",
+        "-q"
+      ],
+      "exit_code": 0,
+      "tests": 23,
+      "skipped": 0
+    }
+  ],
+  "all_passed": true,
+  "test_count": 352,
+  "limitations": [
+    "Local offline run of selected CI commands; hosted GitHub Actions was not run.",
+    "The real Airthings app integration remains opt-in and was skipped."
+  ],
+  "regression_sensitivity": {
+    "http_response_cleanup": {
+      "baseline_failures": 2,
+      "fixed_passes": 2,
+      "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/http-response-regression-before-5mso2yo8/expected-failures.log",
+      "graded_in_ablation": false
+    }
+  },
+  "additional_local_verification": [
+    {
+      "command": "python3 -m unittest discover -s .claude/skills/video-to-gaussian-splat-macos/tests -p test_helpers.py -v",
+      "tests": 5,
+      "passed": true,
+      "reported_by": "inventory reviewer",
+      "ci": false,
+      "reason": "Uses existing NumPy/Pillow environment; no new third-party dependencies added to standard-library CI job."
+    }
+  ]
+}

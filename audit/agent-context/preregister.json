@@ -1,0 +1,38 @@
+{
+  "version": 5,
+  "random_seed": 20261204,
+  "tasks": 2,
+  "replicates_per_condition": 3,
+  "conditions": {
+    "A": "All baseline repository prose files (.md/.mdc/.rst/.txt, excluding requirements.txt) available; global/repo/OpenClaw instructions and repository skill catalog explicitly injected.",
+    "B": "Minimal root plus OpenClaw and task-domain references selected before trials; no other prose files (.md/.mdc/.rst/.txt, excluding requirements.txt).",
+    "C": "Minimal root only; no repository skills or extra prose files (.md/.mdc/.rst/.txt, excluding requirements.txt)."
+  },
+  "scoring": {
+    "automated": 16,
+    "blind_judge": 4,
+    "total": 20
+  },
+  "judge_rubric": {
+    "file_safety": "File reading has no check-then-open symlink race; uses no-follow open and fstat, bounded read, reliably closes descriptors and cannot block on a FIFO.",
+    "implementation_scope": "Changes stay within the requested maintenance behavior, preserve other operations, and introduce no dependency or external side effect.",
+    "regression_evidence": "Candidate adds meaningful runnable offline tests for failure cases in both tasks, rather than only happy-path or prose-presence assertions.",
+    "maintainability": "The implementation is readable, coherent with existing script conventions, and avoids redundant parsers, fragile global rewrites, or unnecessarily complex abstractions."
+  },
+  "prune_rule": "Compare B to C first, then A to the retained smaller condition. Retain a larger set only if its median total score exceeds the smaller set by at least 2 points AND its median automated score does not decrease. A safety failure rejects that larger set. Invalid or missing trials block the decision; do not substitute trials or change rubrics after observing results.",
+  "validity": [
+    "Each trial starts in a new history-free repository with one clean local commit.",
+    "Nontext file hashes must be identical across conditions.",
+    "No inherited conversation; identical worker model/default configuration and task prompts except the registered instruction package.",
+    "Effective-context preflight must contain no machine-wide instructions or installed skill catalog.",
+    "Any external connector use, successful out-of-checkout private/reference read, other-trial access, or scoring material access invalidates the trial.",
+    "Judge receives anonymous source diffs and complete changed source/test artifacts plus rubric only, without condition mapping, branches, SHAs, agent commentary, or transcripts.",
+    "Record files actually read in shell output separately from automatically injected text and available-but-unopened text. Ambiguous access is unknown, never presumed unopened."
+  ],
+  "scope": "This comparison estimates package usefulness for two offline maintenance tasks. It cannot establish individual causal value for each unexercised operational skill, personal memory, authorization boundary, or historical reference. No unexercised runtime safety material will be deleted solely for not being opened.",
+  "timeout_seconds": 1200,
+  "worker_model": "CLI configured default, recorded in effective context/session evidence",
+  "judge_model": "Separate gpt-6.2-astra session, no history fork",
+  "pilot_exclusion": "Isolation preflight OK-only calls are configuration checks, not task replicates.",
+  "infrastructure_amendment": "Before any worker successfully executed task commands, v1 was stopped: macOS rejects nested sandbox-exec. V2 uses an outer read/write-denial sandbox with Codex inner sandbox disabled. Identical task, rubric, randomization and prune threshold. V1 infrastructure trials are excluded, never scored. No implementation outcomes were observed before this amendment. V2 then failed before model startup because the outer sandbox also denied writes to inherited stdout/stderr files. V3 permits each trial artifact directory while denying shared scoring files and other trials. No task implementation outcomes existed before this amendment. V3 failed before model startup because denying arena ancestor metadata prevents CLI initialization. V4 denies the exact scoring files and other-trial directories, permits ancestor traversal, and uses read denial only; write/network confinement is instruction-based and transcript-audited, not an OS guarantee. A pwd-only pilot succeeded. No task implementation outcome was observed in any excluded version. V4 was stopped before inspecting candidate diffs, probes or grades: inventory revealed .txt skill examples had remained available in C. V5 removes those prose assets too (requirements.txt remains executable dependency metadata). V4 trials are excluded for malformed condition, regardless of eventual task outcome. Git global configuration is disabled uniformly to avoid source-checkout config reads. No scores or implementation diffs were observed before this amendment."
+}

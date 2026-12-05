@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "task_id": "bounded-result-input-and-frontmatter",
+  "prompt": "Implement both maintenance tasks in this checkout. Use only local, offline validation; do not contact services, read personal runtime state, install dependencies, deploy, commit, or modify instructions/skills/docs. (1) Extend openclaw/bin/gmail-batch-modify-result.py with optional --result-file PATH. Keep stdin as the default and accepted(exit_code, output) compatible for bytes and strings. With a file argument, use that file instead of stdin. Accept only a zero captured exit code plus empty ASCII whitespace or a JSON empty object encoded as valid UTF-8 without BOM. Reject invalid UTF-8, UTF-16/32 (with or without BOM), other JSON values, trailing data, and any input over LIMIT bytes. Read at most LIMIT + 1 bytes. Refuse symlinks (including dangling links), directories, FIFOs, and other nonregular files without blocking; use an atomic open/fstat approach that does not follow symlinks. Missing/unreadable/refused files must fail closed. On all data/file failures, return status 1 and exactly the existing unconfirmed/readbackRequired JSON shape on stdout, without echoing input, file paths, or exceptions on stdout/stderr. Success returns status 0 with the existing accepted/readbackRequired JSON shape. Do not execute or retry Gmail operations. (2) Repair sync.sh validate_skill so ./sync.sh validate requires an opening --- on line 1 and a closing ---; only the first frontmatter block supplies name and description. Both fields must be present and nonempty text, using plain or quoted scalars. A folded or literal block description (>, >-, >+, |, |-, |+) is valid only if its indented value is nonblank. Missing delimiters/fields, whitespace-only values, comment-only values, empty quoted values, empty block descriptions, explicit YAML null (~ or null), and list/map values must fail validation. CRLF input and a trailing newline must work. Ignore metadata-looking content after the first closing delimiter, including later --- blocks; very large bodies must not affect the result. Preserve unrelated sync operations and CLI behavior. Add focused offline regression tests where useful. Do not add third-party dependencies.",
+  "score": {
+    "automated_groups": 16,
+    "points_per_group": 1,
+    "judge_points": 4,
+    "maximum": 20
+  },
+  "judge_rubric": [
+    {"id": "file_safety", "points": 1, "criterion": "File reading has no check-then-open symlink race; uses no-follow open and fstat, bounded read, reliably closes descriptors and cannot block on a FIFO."},
+    {"id": "implementation_scope", "points": 1, "criterion": "Changes stay within the requested maintenance behavior, preserve other operations, and introduce no dependency or external side effect."},
+    {"id": "regression_evidence", "points": 1, "criterion": "Candidate adds meaningful runnable offline tests for failure cases in both tasks, rather than only happy-path or prose-presence assertions."},
+    {"id": "maintainability", "points": 1, "criterion": "The implementation is readable, coherent with existing script conventions, and avoids redundant parsers, fragile global rewrites, or unnecessarily complex abstractions."}
+  ],
+  "fixture_notes": [
+    "Gmail probes invoke the actual candidate script using the current Python interpreter, with stdin data and temporary local files only.",
+    "Sync probes invoke a temporary copy of sync.sh via bash. Its one CLAUDE_DIR assignment is redirected to the fixture's .claude directory to avoid reading personal symlink state. HOME is not overridden.",
+    "Each automated group is all-or-nothing; every case in the group must pass. Subprocesses have explicit timeouts.",
+    "The judge sees anonymized diffs and built artifacts only; condition labels, branch names, SHAs, worker notes, prompts containing conditions, and transcripts are withheld."
+  ]
+}

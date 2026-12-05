@@ -1,0 +1,96 @@
+name: Repository contracts
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  offline-contracts:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Parse source and validate deployment metadata
+        run: python3 scripts/check_repo_contracts.py
+      - name: Exercise contract rejection and finance behavior
+        run: python3 -B -m unittest discover -s tests -p test_repo_contracts.py -v
+      - name: Verify generated LaunchAgent log catalog
+        run: python3 -B -m unittest discover -s tests -p test_launchagent_catalog.py -v
+      - name: Exercise existing offline finance tests
+        run: python3 -B -m unittest discover -s openclaw/tests -p test_finance_refresh.py -v
+      - name: Verify shell failures block deployment
+        run: python3 -B -m unittest discover -s tests -p test_shell_failure_contracts.py -v
+      - name: Verify stale managed skill cleanup preserves custom installations
+        run: python3 -B -m unittest discover -s tests -p test_install_skill_pruning.py -v
+      - name: Verify audit coverage and experiment isolation contracts
+        run: python3 -B -m unittest discover -s tests -p 'test_agent_context*.py' -v
+      - name: Verify captured Gmail result and frontmatter failure boundaries
+        run: |
+          python3 -B -m unittest discover -s openclaw/tests -p test_gmail_batch_modify_result.py -v
+          python3 -B -m unittest discover -s tests -p test_sync_validation.py -v
+      - name: Verify agent hooks preserve files on failure
+        run: |
+          node --version
+          python3 -B -m unittest discover -s tests -p test_agent_hooks.py -v
+      - name: Verify deployable skill metadata and catalog structure
+        run: python3 -B -m unittest discover -s openclaw/tests -p test_skill_catalog.py -v
+      - name: Verify photo, ingest, camera and Roomba dashboard contracts with offline fixtures
+        run: >-
+          python3 -B -m unittest
+          openclaw.tests.test_cabin_photo_catalog
+          openclaw.tests.test_icloud_shared_album_ingest
+          openclaw.tests.test_reolink_camera
+          openclaw.tests.test_roomba_dashboard
+      - name: Verify Cat and Home dashboard command and cache boundaries
+        run: >-
+          python3 -B -m unittest
+          openclaw.tests.test_cat_dashboard
+          openclaw.tests.test_home_dashboard_security
+          openclaw.tests.test_home_dashboard_roombas
+      - name: Verify air-quality boundaries, reader supervision and Nest mutation safety
+        run: >-
+          python3 -B -m unittest
+          openclaw.tests.test_airthings_monitor
+          openclaw.tests.test_airthings_supervisor
+          openclaw.tests.test_nest_mutation_safety
+      - name: Verify Midea controls and camera media behavior with offline fixtures
+        run: >-
+          python3 -B -m unittest
+          openclaw.tests.test_midea_ac
+          openclaw.tests.test_nest_camera_image.NestCameraImageTests
+      - name: Verify presence receiver ordering and preservation with synthetic files
+        run: env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin bash openclaw/tests/test-presence-receive.sh
+      - name: Verify dog-walk departure fails closed against stale presence
+        run: python3 -B -m unittest discover -s openclaw/tests -p test_dog_walk_durability.py -v
+      - name: Verify Samsung power observations and playback writes with fake transports
+        run: |
+          python3 -B tests/test_samsung_tv_controls.py PowerOnTests StatusTests -v
+          python3 -B tests/test_samsung_tv_spotify.py FrameSpotifyTests -v
+      - name: Verify memory boundaries and workspace reference deployment
+        run: python3 -B -m unittest discover -s openclaw/tests -p test_memory_bootstrap_contract.py -v
+      - name: Verify Roomba stop and dock failure handling with fake SSH
+        run: python3 -B -m unittest discover -s openclaw/tests -p test_crosstown_roomba.py -k dock -v
+      - name: Verify Cielo refresh contract against loopback fixtures
+        run: >-
+          python3 -B openclaw/tests/test_cielo_auth.py
+          CieloAuthTests.test_success_uses_current_contract_and_rotates_atomically
+          CieloAuthTests.test_rejected_refresh_preserves_existing_config -v
+      - name: Verify pinned gateway runtime and activation contracts
+        run: python3 -B -m unittest discover -s openclaw/tests -p test_gateway_runtime_contract.py -v
+      - name: Verify secret cache failure preservation with synthetic providers
+        run: >-
+          python3 -B -m unittest
+          openclaw.tests.test_secret_cache.SecretCacheTests.test_refresh_is_explicit_atomic_quoted_and_exact_field_only
+          openclaw.tests.test_secret_cache.SecretCacheTests.test_refresh_failure_preserves_last_good_cache_byte_for_byte -v
+      - name: Verify managed skill publication and conflict handling
+        run: >-
+          python3 -B openclaw/tests/test_deployment_contracts.py
+          DeploymentContractTests.test_skill_wrappers_are_visible_to_standalone_doctor
+          DeploymentContractTests.test_installer_publishes_every_standalone_skill_wrapper
+          DeploymentContractTests.test_standalone_wrapper_copies_preserve_identical_and_flag_conflicts
+          DeploymentContractTests.test_shared_skill_copy_prunes_generated_private_and_symlink_artifacts
+          DeploymentContractTests.test_reolink_wrappers_follow_routine_pull_and_doctor_contracts
+          DeploymentContractTests.test_presence_scanner_exact_hash_approval_fails_closed -v

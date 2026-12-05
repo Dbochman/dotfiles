@@ -1,0 +1,134 @@
+{
+  "baseline_git_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+  "scope": "Explicitly authorized implementation-restatement pruning in two skill files and one contradicted cross-skill clause; tracked source and isolated offline tests only.",
+  "changes": [
+    {
+      "path": "openclaw/skills/airthings-monitor/SKILL.md",
+      "baseline_sha256": "7df734d47724d18aa25e239e540fdf474a46f79f2d928582431aab6ee0bad1a3",
+      "baseline_spans": [
+        {
+          "start": 14,
+          "end": 17,
+          "summary": "Watchdog ownership, deadline, reconciliation and last-good cache implementation."
+        },
+        {
+          "start": 28,
+          "end": 33,
+          "summary": "CO2, VOC and humidity band constants."
+        }
+      ],
+      "retained": "Routing metadata, authorization/operations boundaries and environmental/medical judgment; grammatical antecedent adjustment only.",
+      "current_sha256": "681b082e35ac779cc26fa483c7818f7a0f5ad3029ba66e96d00ba35e0a78d75b"
+    },
+    {
+      "path": "openclaw/skills/nest-thermostat/SKILL.md",
+      "baseline_sha256": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+      "baseline_spans": [
+        {
+          "start": 49,
+          "end": 53,
+          "summary": "Read-only dry run, exact inventory, all-target preflight, readback, no rollback implementation."
+        },
+        {
+          "start": 91,
+          "end": 96,
+          "summary": "Exact/unique substring room resolution and rejection implementation."
+        }
+      ],
+      "retained": "Routing metadata, command discovery, authorization, recovery and ambiguity judgment.",
+      "current_sha256": "4295766f8d3d18867aebf758b5eaae4ee2b2d973b8b0c8ead5e9a1456b46f29f"
+    },
+    {
+      "path": "openclaw/skills/presence/SKILL.md",
+      "baseline_sha256": "c1995a370129abc524a41e39796766c51db4215096d41dc642ce65c0d6695f93",
+      "baseline_spans": [
+        {
+          "start": 392,
+          "end": 392,
+          "summary": "Removed only the false clause saying dog-walk no longer uses presence as a departure gate."
+        }
+      ],
+      "retained": "Related-skill routing pointer. No replacement prose.",
+      "production_evidence": [
+        "openclaw/skills/dog-walk/dog-walk-automation.py:9",
+        "openclaw/skills/dog-walk/service-runtime.py:2119",
+        "openclaw/skills/dog-walk/service-runtime.py:2786"
+      ],
+      "verification": "Guard tests use fake complete/incomplete observations and command spies; all three departure branches use the production guard.",
+      "current_sha256": "8b46c9592afb54ef6ebc9e8945e50ad571cda30c86587e7faa7d769ddc19ee14"
+    }
+  ],
+  "tests": [
+    {
+      "command": "python3 -m unittest discover -s openclaw/tests -p test_airthings_monitor.py",
+      "baseline": {
+        "passed": 7
+      },
+      "after_boundary_test_added": {
+        "passed": 8
+      },
+      "added_test": "AirthingsNormalizationTests.test_air_quality_classification_at_published_boundaries",
+      "evidence": "16 concrete boundary inputs verify semantic output classes."
+    },
+    {
+      "command": "python3 -m unittest discover -s openclaw/tests -p test_nest_mutation_safety.py",
+      "baseline": {
+        "passed": 24
+      },
+      "isolation": "Existing fake curl transport, disposable home/cache and fixtures; no network/device calls."
+    },
+    {
+      "command": "python3 /tmp/openclaw-skill-audit/run_supervisor_offline.py",
+      "baseline": {
+        "passed": 12
+      },
+      "isolation": "AST-excludes real Launch Services integration test before import, including its runtime app existence probe. Uses fixture-owned temporary child processes only.",
+      "excluded_test": "SupervisorTests.test_real_launch_services_stopped_reader_is_cleaned"
+    },
+    {
+      "command": "python3 -m unittest discover -s openclaw/tests -p test_airthings_supervisor.py",
+      "after_live_opt_in_guard": {
+        "ran": 13,
+        "passed": 12,
+        "skipped": 1
+      },
+      "isolation": "Parent added AIRTHINGS_RUN_LIVE_APP_TEST == 1 as first short-circuited requirement before the real application path probe. Default suite does not inspect runtime app path or invoke real Launch Services.",
+      "excluded_test": "SupervisorTests.test_real_launch_services_stopped_reader_is_cleaned"
+    },
+    {
+      "command": "python3 -m unittest discover -s openclaw/tests -p test_dog_walk_durability.py",
+      "baseline": {
+        "passed": 10
+      },
+      "isolation": "Fake provider imports, temporary home/routes and mocked network observation/device adapter; no live services or device commands."
+    },
+    {
+      "command": "python3 -m unittest discover -s openclaw/tests -p test_skill_catalog.py",
+      "after_initial_pruning": {
+        "passed": 6
+      },
+      "scope": "Catalog integrity only; not behavioral authorization enforcement."
+    }
+  ],
+  "ablation_status": "Parent owns separate blinded ablation; no inference of ablation success from these tests.",
+  "not_pruned": [
+    {
+      "path": "openclaw/skills/web-search/SKILL.md",
+      "baseline_spans": [
+        {
+          "start": 80,
+          "end": 83
+        }
+      ],
+      "reason": "Root bin/websearch cache miss calls op, contradicting no-runtime-op policy. The same policy explicitly covers all unattended child processes in 1password; preserve policy and report enforcement gap rather than deleting an authorization boundary.",
+      "production_evidence": [
+        "bin/websearch:82",
+        "bin/websearch:96"
+      ],
+      "policy_evidence": [
+        "openclaw/skills/1password/SKILL.md:41"
+      ]
+    }
+  ],
+  "subsequent_restatement_sweep": "audit/agent-context/openclaw-skill-restatement-pruning.json; current hashes include that later authorized deletion sweep."
+}

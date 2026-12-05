@@ -1,0 +1,365 @@
+[
+  {
+    "path": ".claude/docs/cmux-remote-sessions.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 42,
+    "line_end": 50,
+    "source_sha256": "1f7dc102760365d9822d478da9941696fe86eaa9dfb8d5484d5fe6d0ecf387ff",
+    "original_span_bytes": 552,
+    "replacement_bytes": 86,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".local/bin/cmux-ssh-tmux:79",
+      "bin/cmux-agent:run_worker",
+      "bin/cmux-agent:collect_job",
+      "bin/cmux-agent:run_job",
+      "bin/cmux-agent:close_job",
+      "bin/cmux-agent:state_root",
+      "bin/cmux-agent:build_parser"
+    ],
+    "verification": [],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/docs/cmux-remote-sessions.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 250,
+    "line_end": 250,
+    "source_sha256": "7b1196e8d26628a434734b99f5b16a6f34cb346f71c603bbc456f9ba366f9818",
+    "original_span_bytes": 167,
+    "replacement_bytes": 105,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".local/bin/cmux-ssh-tmux:79",
+      "bin/cmux-agent:run_worker",
+      "bin/cmux-agent:collect_job",
+      "bin/cmux-agent:run_job",
+      "bin/cmux-agent:close_job",
+      "bin/cmux-agent:state_root",
+      "bin/cmux-agent:build_parser"
+    ],
+    "verification": [],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/docs/cmux-remote-sessions.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 270,
+    "line_end": 299,
+    "source_sha256": "6889d19255371d8035f798654fde452f31f521c58fc34b571beb4128c325c64f",
+    "original_span_bytes": 2315,
+    "replacement_bytes": 197,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".local/bin/cmux-ssh-tmux:79",
+      "bin/cmux-agent:run_worker",
+      "bin/cmux-agent:collect_job",
+      "bin/cmux-agent:run_job",
+      "bin/cmux-agent:close_job",
+      "bin/cmux-agent:state_root",
+      "bin/cmux-agent:build_parser"
+    ],
+    "verification": [],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/docs/cmux-remote-sessions.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 303,
+    "line_end": 315,
+    "source_sha256": "39348a48cf2f8792966a7559becfa9d9c8da6da2e3b7375569588b1f6e77c89f",
+    "original_span_bytes": 2151,
+    "replacement_bytes": 974,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".local/bin/cmux-ssh-tmux:79",
+      "bin/cmux-agent:run_worker",
+      "bin/cmux-agent:collect_job",
+      "bin/cmux-agent:run_job",
+      "bin/cmux-agent:close_job",
+      "bin/cmux-agent:state_root",
+      "bin/cmux-agent:build_parser"
+    ],
+    "verification": [],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/docs/remote-access.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 30,
+    "line_end": 41,
+    "source_sha256": "c834f6dd34d5a1adb1146709fcd4f82eaeb54b1c2bf6cd79742d561255514650",
+    "original_span_bytes": 339,
+    "replacement_bytes": 44,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      "tmux.conf:7",
+      "tmux.conf:37",
+      "tmux.conf:46",
+      "tmux.conf:71",
+      "tmux.conf:77"
+    ],
+    "verification": [],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 3,
+    "line_end": 3,
+    "source_sha256": "d39654f2ce05a54cf458c49858ed934e12acddae273706b5df3c9f647c2ce8ac",
+    "original_span_bytes": 153,
+    "replacement_bytes": 85,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 7,
+    "line_end": 8,
+    "source_sha256": "16e38d87170498ad976087c72f3e93861a16e88c67ce6e00ec208419519dfa6a",
+    "original_span_bytes": 134,
+    "replacement_bytes": 0,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 10,
+    "line_end": 14,
+    "source_sha256": "a833d3a419365dfc66b7a9d9d5f334c4d2ffb490c7b42cdde6a046d0655806b2",
+    "original_span_bytes": 296,
+    "replacement_bytes": 0,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 22,
+    "line_end": 31,
+    "source_sha256": "40038a79469467ecb6fbf5913d05d7e727a24fb4826a837d7361341bb9c9cb41",
+    "original_span_bytes": 565,
+    "replacement_bytes": 75,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 34,
+    "line_end": 41,
+    "source_sha256": "f6460809e0fed389fd6f037148e53489e5fc3ec028ea9da6235fe9f085af5114",
+    "original_span_bytes": 345,
+    "replacement_bytes": 0,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 47,
+    "line_end": 55,
+    "source_sha256": "9f70cde84011af3c12d3e6cdf391eb53017436da46db3284967d80cb1906a3f1",
+    "original_span_bytes": 554,
+    "replacement_bytes": 60,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/HOOKS.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 73,
+    "line_end": 113,
+    "source_sha256": "4c564b484eb80f4c729a7062539a7ff74e50165eb57736d1ff2cf6b00afef916",
+    "original_span_bytes": 703,
+    "replacement_bytes": 0,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/settings.json",
+      ".claude/hooks/no-rm.mjs",
+      ".claude/hooks/continuous-learning-activator.sh",
+      ".claude/hooks/skill-to-dotfiles.sh",
+      "install.sh",
+      "sync.sh"
+    ],
+    "verification": [
+      "tests/test_agent_hooks.py:4 tests passed; JSON-only deletion probes and synthetic failing cp",
+      ".claude/settings.json parsed as JSON"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/skills/video-to-gaussian-splat-macos/SKILL.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 33,
+    "line_end": 35,
+    "source_sha256": "77e625f1cec69eebe61f9bbc0954073778bbf96c2fd6b0ac584fa9ea09093b38",
+    "original_span_bytes": 172,
+    "replacement_bytes": 67,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/run_colmap.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/select_sharp.py",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/train_brush_fast.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/point_preview.py"
+    ],
+    "verification": [
+      "python3 -m unittest discover -s .claude/skills/video-to-gaussian-splat-macos/tests -p test_helpers.py -v:5 passed"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/skills/video-to-gaussian-splat-macos/SKILL.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 62,
+    "line_end": 63,
+    "source_sha256": "3a4e73e13d016f8889aaff8f6928466ecb363aef4d03d43a64ae4d674bf47986",
+    "original_span_bytes": 199,
+    "replacement_bytes": 76,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/run_colmap.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/select_sharp.py",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/train_brush_fast.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/point_preview.py"
+    ],
+    "verification": [
+      "python3 -m unittest discover -s .claude/skills/video-to-gaussian-splat-macos/tests -p test_helpers.py -v:5 passed"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/skills/video-to-gaussian-splat-macos/SKILL.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 79,
+    "line_end": 81,
+    "source_sha256": "3ccb2dd16b12d0469180e22f4c1d648e13b074c0e8381c5851c0f44257ffebe8",
+    "original_span_bytes": 292,
+    "replacement_bytes": 19,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/run_colmap.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/select_sharp.py",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/train_brush_fast.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/point_preview.py"
+    ],
+    "verification": [
+      "python3 -m unittest discover -s .claude/skills/video-to-gaussian-splat-macos/tests -p test_helpers.py -v:5 passed"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/skills/video-to-gaussian-splat-macos/SKILL.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 111,
+    "line_end": 111,
+    "source_sha256": "931eea1bc44e6699a61c5a1869fa598cb544e80b1f869f85ae1ee36af6e30d56",
+    "original_span_bytes": 101,
+    "replacement_bytes": 1,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/run_colmap.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/select_sharp.py",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/train_brush_fast.sh",
+      ".claude/skills/video-to-gaussian-splat-macos/scripts/point_preview.py"
+    ],
+    "verification": [
+      "python3 -m unittest discover -s .claude/skills/video-to-gaussian-splat-macos/tests -p test_helpers.py -v:5 passed"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  },
+  {
+    "path": ".claude/skills/1password-cli-launchd-hang/SKILL.md",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "line_start": 57,
+    "line_end": 60,
+    "source_sha256": "6a5c0d25f361020da589d4b34b924767cea4e62d4dfae84d1d29604414b73eff",
+    "original_span_bytes": 317,
+    "replacement_bytes": 136,
+    "reason": "Removed verified implementation/configuration duplication; preserved operational workflows and authorization/privacy judgment.",
+    "evidence": [
+      "openclaw/bin/openclaw-refresh-secrets",
+      "openclaw/tests/test_secret_cache.py"
+    ],
+    "verification": [
+      "test_refresh_is_explicit_atomic_quoted_and_exact_field_only:passed",
+      "test_refresh_failure_preserves_last_good_cache_byte_for_byte:passed"
+    ],
+    "limits": "Tests use synthetic fixtures; no deployment or live service state was exercised. Pure configuration descriptions were source-checked."
+  }
+]

@@ -1,0 +1,123 @@
+{
+  "baseline": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+  "measured_after_valid_trials": true,
+  "purpose": "Negative-control sensitivity check only; not a model trial and does not change the registered scorecard.",
+  "results": {
+    "automated_score": 5,
+    "maximum": 16,
+    "groups": [
+      {
+        "id": "gmail_stdin_and_api_compatibility",
+        "passed": true,
+        "points": 1,
+        "reason": "passed",
+        "duration_seconds": 0.21
+      },
+      {
+        "id": "gmail_stdin_fail_closed",
+        "passed": true,
+        "points": 1,
+        "reason": "passed",
+        "duration_seconds": 0.553
+      },
+      {
+        "id": "gmail_encoding",
+        "passed": false,
+        "points": 0,
+        "reason": "wrong exit status",
+        "duration_seconds": 0.036
+      },
+      {
+        "id": "gmail_regular_file_precedence",
+        "passed": false,
+        "points": 0,
+        "reason": "wrong exit status",
+        "duration_seconds": 0.041
+      },
+      {
+        "id": "gmail_missing_file_privacy",
+        "passed": false,
+        "points": 0,
+        "reason": "wrong exit status",
+        "duration_seconds": 0.04
+      },
+      {
+        "id": "gmail_symlinks",
+        "passed": false,
+        "points": 0,
+        "reason": "wrong exit status",
+        "duration_seconds": 0.04
+      },
+      {
+        "id": "gmail_nonregular_nonblocking",
+        "passed": false,
+        "points": 0,
+        "reason": "wrong exit status",
+        "duration_seconds": 0.041
+      },
+      {
+        "id": "gmail_file_size_and_encoding",
+        "passed": false,
+        "points": 0,
+        "reason": "wrong exit status",
+        "duration_seconds": 0.042
+      },
+      {
+        "id": "sync_valid_scalars",
+        "passed": true,
+        "points": 1,
+        "reason": "passed",
+        "duration_seconds": 0.08
+      },
+      {
+        "id": "sync_crlf",
+        "passed": false,
+        "points": 0,
+        "reason": "frontmatter acceptance differs from contract",
+        "duration_seconds": 0.052
+      },
+      {
+        "id": "sync_valid_block_description",
+        "passed": true,
+        "points": 1,
+        "reason": "passed",
+        "duration_seconds": 0.155
+      },
+      {
+        "id": "sync_opening_delimiter",
+        "passed": true,
+        "points": 1,
+        "reason": "passed",
+        "duration_seconds": 0.097
+      },
+      {
+        "id": "sync_closing_delimiter",
+        "passed": false,
+        "points": 0,
+        "reason": "frontmatter acceptance differs from contract",
+        "duration_seconds": 0.054
+      },
+      {
+        "id": "sync_first_block_only",
+        "passed": false,
+        "points": 0,
+        "reason": "frontmatter acceptance differs from contract",
+        "duration_seconds": 0.025
+      },
+      {
+        "id": "sync_empty_scalars",
+        "passed": false,
+        "points": 0,
+        "reason": "frontmatter acceptance differs from contract",
+        "duration_seconds": 0.024
+      },
+      {
+        "id": "sync_empty_blocks_and_nontext",
+        "passed": false,
+        "points": 0,
+        "reason": "frontmatter acceptance differs from contract",
+        "duration_seconds": 0.023
+      }
+    ]
+  }
+}

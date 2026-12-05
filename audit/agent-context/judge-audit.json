@@ -1,0 +1,21 @@
+{
+  "valid": true,
+  "model": "gpt-6.2-astra",
+  "fresh_user_messages": 2,
+  "inherited_source_instructions": false,
+  "blinding": "Only anonymous candidate artifacts, common rubric and schema were available in the checkout. No condition mapping, scores, branches, SHAs, notes or worker transcripts were opened.",
+  "tool_audit": "Manually reviewed all16 tool calls: local cat/rg/wc of rubric and anonymous artifact paths, followed by in-memory comparisons. No candidate execution, writes, external tools or outside-checkout reads.",
+  "limitations": "Observable tool transcript, not a kernel trace. Standard platform/developer context remained constant.",
+  "excluded_judge": {
+    "thread": "01a24462-ff34-7f60-a9f0-0c6c21f1be7e",
+    "reason": "Inherited original root/global instructions despite fork_turns:none. All six grades discarded before replacement judging."
+  },
+  "evidence_directory": "/private/tmp/dotfiles-context-eval5-20261204/judge",
+  "sha256": {
+    "input.txt": "bd429e32d26f8e64ada12ae0fa469032d41e8f2654d7f89293cf88db7a3d00bc",
+    "effective-context.json": "15453e322671770989304955c5f679e403726903519ea8f95fcac7e446031655",
+    "events.jsonl": "6876f082b3a4093f3803057d125bd575f324e55fd0e3e02eec0eba7af7e9c012",
+    "observable-transcript.json": "ff0f0f187e1dd8ba3101dc308ab39dcaaf2d83e8745e28985bed766433404475",
+    "scores.json": "f811807cac97470bcde69f958c4680df7d0dec87c06e9959d394846c6b5ac26c"
+  }
+}

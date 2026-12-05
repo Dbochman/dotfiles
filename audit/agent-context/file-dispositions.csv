@@ -1,0 +1,435 @@
+path,kind,baseline_bytes,current_bytes,net_bytes_removed,action,sensitive_metadata_only,review_records_not_unique_atomic_claims,category_counts,body_injected,body_visible_in_tool_output,header_visible_in_tool_output,process_frontmatter_read,content_scan_requested,test_read_without_body_output,retention_empirically_established_individually
+.claude/CLAUDE.md,instruction,95,95,0,unchanged_size,False,2,"{""irreducible_judgment"": 2}",False,False,False,False,False,False,False
+.claude/HOOKS.md,document,4084,1554,2530,reduced,False,51,"{""None"": 36, ""mechanically_enforceable"": 5, ""restates_code_or_types"": 10}",False,False,False,False,False,False,False
+.claude/commands/rams.md,command_prompt,3595,3595,0,unchanged_size,False,38,"{""None"": 22, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 14}",False,False,False,False,False,False,False
+.claude/commands/ui-skills.md,command_prompt,3339,3339,0,unchanged_size,False,48,"{""None"": 1, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 42}",False,False,False,False,False,False,False
+.claude/commands/web-interface-guidelines.md,command_prompt,6835,6835,0,unchanged_size,False,102,"{""None"": 2, ""irreducible_judgment"": 17, ""mechanically_enforceable"": 83}",False,False,False,False,False,False,False
+.claude/docs/cmux-remote-sessions.md,document,24339,20516,3823,reduced,False,223,"{""None"": 199, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 17}",False,False,False,False,False,False,False
+.claude/docs/remote-access.md,document,3544,3249,295,reduced,False,46,"{""None"": 37, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 7}",False,False,False,False,False,False,False
+.claude/hooks/continuous-learning-activator.sh,agent_hook,1812,1812,0,unchanged_size,False,4,"{""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+.claude/hooks/no-rm.mjs,agent_hook,2908,3327,-419,expanded,False,1,"{""irreducible_judgment"": 1}",False,False,False,False,False,False,False
+.claude/hooks/skill-to-dotfiles.sh,agent_hook,1261,1388,-127,expanded,False,0,{},False,False,False,False,False,False,False
+.claude/plans/financial-dashboard.md,document,2815,2815,0,unchanged_size,False,35,"{""None"": 35}",False,False,False,False,False,False,False
+.claude/preferences.md,document,1832,1832,0,unchanged_size,False,27,"{""None"": 12, ""irreducible_judgment"": 14, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+.claude/projects/-Users-dbochman/memory/MEMORY.md,document,7136,7136,0,unchanged_size,True,0,{},False,False,False,False,False,False,False
+.claude/projects/-Users-dbochman/memory/openclaw-imessage.md,document,2101,2101,0,unchanged_size,True,0,{},False,False,False,False,False,False,False
+.claude/rules/delegator/delegation-format.md,rule,5522,5522,0,unchanged_size,False,10,"{""None"": 8, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+.claude/rules/delegator/model-selection.md,rule,3818,3818,0,unchanged_size,False,77,"{""None"": 66, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+.claude/rules/delegator/orchestration.md,rule,7308,7308,0,unchanged_size,False,81,"{""None"": 72, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+.claude/rules/delegator/triggers.md,rule,5037,5037,0,unchanged_size,False,77,"{""None"": 73, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+.claude/settings.json,agent_configuration,2096,2096,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/1password-cli-launchd-hang/SKILL.md,skill_text,2571,2390,181,reduced,False,25,"{""None"": 15, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 7, ""restates_code_or_types"": 2}",False,False,True,True,True,True,False
+.claude/skills/apfs-full-disk-unlink-trick/SKILL.md,skill_text,4446,4446,0,unchanged_size,False,28,"{""None"": 25, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 1}",False,False,True,True,True,True,False
+.claude/skills/bash-set-e-cmdsub-silent-abort/SKILL.md,skill_text,6494,0,6494,deleted,False,40,"{""None"": 31, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 7}",False,False,True,True,True,True,False
+.claude/skills/cabin-photo-ingest/SKILL.md,skill_text,15493,15493,0,unchanged_size,False,86,"{""None"": 72, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 11}",False,False,True,True,True,True,False
+.claude/skills/chrome-remote-debugging-setup/SKILL.md,skill_text,3005,3005,0,unchanged_size,False,21,"{""None"": 18, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2}",False,False,True,True,True,True,False
+.claude/skills/ci-analytics-pollution/SKILL.md,skill_text,3959,3959,0,unchanged_size,False,36,"{""None"": 30, ""mechanically_enforceable"": 6}",False,False,True,True,True,True,False
+.claude/skills/cielo-home-api-reverse-engineering/SKILL.md,skill_text,4062,0,4062,deleted,False,49,"{""None"": 44, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 2}",False,False,True,True,True,True,False
+.claude/skills/cloudflare-workers-subrequest-limit/SKILL.md,skill_text,4181,4181,0,unchanged_size,False,25,"{""None"": 19, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 5}",False,False,True,True,True,True,False
+.claude/skills/cloudflare-workers-utf8-github-api/SKILL.md,skill_text,3382,3382,0,unchanged_size,False,23,"{""None"": 17, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 5}",False,False,True,True,True,True,False
+.claude/skills/cmux-ssh-tmux-sleep-durability/SKILL.md,skill_text,9153,9153,0,unchanged_size,False,71,"{""None"": 63, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2, ""restates_code_or_types"": 4}",False,False,True,True,True,True,False
+.claude/skills/cmux-ssh-tmux-sleep-durability/agents/openai.yaml,agent_configuration,265,265,0,unchanged_size,False,1,"{""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+.claude/skills/codex-custom-model-provider/SKILL.md,skill_text,3791,3791,0,unchanged_size,False,33,"{""None"": 29, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,True,True,True,True,False
+.claude/skills/coinbase-cdp-ed25519-auth/SKILL.md,skill_text,3468,3468,0,unchanged_size,False,29,"{""None"": 22, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 5}",False,False,True,True,True,True,False
+.claude/skills/coinbase-cdp-ed25519-auth/agents/openai.yaml,agent_configuration,257,257,0,unchanged_size,False,1,"{""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+.claude/skills/colmap-cpu-matching-too-slow/SKILL.md,skill_text,4774,4774,0,unchanged_size,False,29,"{""None"": 24, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 4}",False,False,True,True,True,True,False
+.claude/skills/continuous-learning/LICENSE,skill_resource,1068,1068,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/continuous-learning/README.md,skill_text,5576,5576,0,unchanged_size,False,48,"{""None"": 44, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/SKILL.md,skill_text,12965,12965,0,unchanged_size,False,124,"{""None"": 117, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 3}",False,True,True,True,True,True,False
+.claude/skills/continuous-learning/WARP.md,skill_text,1762,1762,0,unchanged_size,False,18,"{""None"": 12, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/examples/nextjs-server-side-error-debugging/SKILL.md,skill_text,3833,3833,0,unchanged_size,False,40,"{""None"": 37, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/examples/prisma-connection-pool-exhaustion/SKILL.md,skill_text,4489,4489,0,unchanged_size,False,39,"{""None"": 36, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/examples/typescript-circular-dependency/SKILL.md,skill_text,5417,5417,0,unchanged_size,False,40,"{""None"": 36, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/resources/research-references.md,skill_text,7708,7708,0,unchanged_size,False,70,"{""None"": 70}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/resources/skill-template.md,skill_text,2144,2144,0,unchanged_size,False,36,"{""None"": 29, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+.claude/skills/continuous-learning/scripts/continuous-learning-activator.sh,skill_resource,1812,1812,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/dispatching-codex-on-mini/SKILL.md,skill_text,9915,9915,0,unchanged_size,False,91,"{""None"": 85, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 2}",False,False,True,True,True,True,False
+.claude/skills/dispatching-codex-on-mini/task-template.md,skill_text,4144,4144,0,unchanged_size,False,63,"{""None"": 43, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 17}",False,False,False,False,False,False,False
+.claude/skills/dnd-kit-drag-event-gotchas/SKILL.md,skill_text,3048,3048,0,unchanged_size,False,24,"{""None"": 17, ""mechanically_enforceable"": 7}",False,False,True,True,True,True,False
+.claude/skills/err-trap-log-without-exit/SKILL.md,skill_text,8837,0,8837,deleted,False,54,"{""None"": 42, ""mechanically_enforceable"": 10, ""restates_code_or_types"": 2}",False,False,True,True,True,True,False
+.claude/skills/exploring-oci-infrastructure/SKILL.md,skill_text,5175,5175,0,unchanged_size,False,39,"{""None"": 36, ""mechanically_enforceable"": 3}",False,False,True,True,True,True,False
+.claude/skills/fix-clawbody-openclaw-compatibility/SKILL.md,skill_text,10933,10933,0,unchanged_size,False,90,"{""None"": 82, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 6}",False,False,True,True,True,True,False
+.claude/skills/fix-clawbody-openclaw-compatibility/agents/openai.yaml,agent_configuration,254,254,0,unchanged_size,False,1,"{""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+.claude/skills/git-pre-push-hook-ssh-timeout/SKILL.md,skill_text,2530,2530,0,unchanged_size,False,25,"{""None"": 19, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 3}",False,False,True,True,True,True,False
+.claude/skills/github-actions-cancel-on-pr-merge/SKILL.md,skill_text,3209,3209,0,unchanged_size,False,27,"{""None"": 21, ""mechanically_enforceable"": 6}",False,False,True,True,True,True,False
+.claude/skills/github-pages-spa-redirect-prerender/SKILL.md,skill_text,3120,3120,0,unchanged_size,False,25,"{""None"": 21, ""mechanically_enforceable"": 4}",False,False,True,True,True,True,False
+.claude/skills/gray-matter-date-gotchas/SKILL.md,skill_text,3234,3234,0,unchanged_size,False,25,"{""None"": 19, ""mechanically_enforceable"": 6}",False,False,True,True,True,True,False
+.claude/skills/homebrew-cellar-versioned-path-breakage/SKILL.md,skill_text,7348,7348,0,unchanged_size,False,41,"{""None"": 36, ""mechanically_enforceable"": 5}",False,False,False,True,True,True,False
+.claude/skills/homebrew-python-native-wheels/SKILL.md,skill_text,5287,5287,0,unchanged_size,False,37,"{""None"": 31, ""mechanically_enforceable"": 6}",False,False,True,True,True,True,False
+.claude/skills/humanizer/README.md,skill_text,5406,5406,0,unchanged_size,False,57,"{""None"": 47, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+.claude/skills/humanizer/SKILL.md,skill_text,17473,17473,0,unchanged_size,False,178,"{""None"": 171, ""irreducible_judgment"": 7}",False,False,False,True,True,True,False
+.claude/skills/humanizer/WARP.md,skill_text,2123,2123,0,unchanged_size,False,22,"{""None"": 17, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+.claude/skills/imperva-waf-bypass/SKILL.md,skill_text,3603,3603,0,unchanged_size,False,26,"{""None"": 23, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/irobot-mqtt-dock-requires-stop/SKILL.md,skill_text,1975,0,1975,deleted,False,22,"{""None"": 17, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 2}",False,False,True,True,True,True,False
+.claude/skills/launchagent-wrong-host-deployment/SKILL.md,skill_text,7280,7280,0,unchanged_size,False,45,"{""None"": 41, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/launchd-log-rotation-fd-rebind/SKILL.md,skill_text,5255,5255,0,unchanged_size,False,30,"{""None"": 24, ""mechanically_enforceable"": 6}",False,False,True,True,True,True,False
+.claude/skills/macos-applescript-tcc-hang/SKILL.md,skill_text,5186,5186,0,unchanged_size,False,36,"{""None"": 34, ""irreducible_judgment"": 2}",False,False,False,True,True,True,False
+.claude/skills/macos-openrsync-vs-gnu-rsync/SKILL.md,skill_text,6898,6898,0,unchanged_size,False,51,"{""None"": 48, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/macos-tahoe-fda-headless-binary/SKILL.md,skill_text,6800,6800,0,unchanged_size,False,58,"{""None"": 58}",False,False,False,True,True,True,False
+.claude/skills/managing-calendar/SKILL.md,skill_text,5329,5329,0,unchanged_size,False,46,"{""None"": 41, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 4}",False,False,False,True,True,True,False
+.claude/skills/managing-calendar/examples/schedule-example.txt,skill_text,10666,10666,0,unchanged_size,False,193,"{""None"": 175, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 16}",False,False,False,False,False,False,False
+.claude/skills/managing-calendar/examples/schedule-meeting.sh,skill_resource,2154,2154,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/managing-calendar/workflows/calendar-review.md,skill_text,14583,14583,0,unchanged_size,False,100,"{""None"": 74, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 15}",False,False,False,False,False,False,False
+.claude/skills/managing-calendar/workflows/category-prioritization.md,skill_text,5978,5978,0,unchanged_size,False,48,"{""None"": 32, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 10}",False,False,False,False,False,False,False
+.claude/skills/managing-calendar/workflows/focus-time.md,skill_text,8439,8439,0,unchanged_size,False,81,"{""None"": 55, ""irreducible_judgment"": 16, ""mechanically_enforceable"": 10}",False,False,False,False,False,False,False
+.claude/skills/managing-calendar/workflows/open-loops-review.md,skill_text,5449,5449,0,unchanged_size,False,35,"{""None"": 23, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+.claude/skills/managing-calendar/workflows/schedule-meeting.md,skill_text,12681,12681,0,unchanged_size,False,151,"{""None"": 110, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 35}",False,False,False,False,False,False,False
+.claude/skills/managing-confluence/SKILL.md,skill_text,5080,5080,0,unchanged_size,False,52,"{""None"": 47, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/managing-confluence/examples/create-from-markdown.sh,skill_resource,2324,2324,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/managing-confluence/examples/export-page.sh,skill_resource,1990,1990,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/managing-confluence/examples/search-and-list.sh,skill_resource,2783,2783,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/managing-confluence/workflows/create-documentation.md,skill_text,13901,13901,0,unchanged_size,False,69,"{""None"": 51, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 14}",False,False,False,False,False,False,False
+.claude/skills/managing-confluence/workflows/manage-page-lifecycle.md,skill_text,16080,16080,0,unchanged_size,False,43,"{""None"": 21, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 15}",False,False,False,False,False,False,False
+.claude/skills/managing-confluence/workflows/search-and-export.md,skill_text,14784,14784,0,unchanged_size,False,46,"{""None"": 24, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 17}",False,False,False,False,False,False,False
+.claude/skills/managing-navigator-customers/SKILL.md,skill_text,4791,4791,0,unchanged_size,False,43,"{""None"": 39, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/managing-outlook-email/SKILL.md,skill_text,4575,4575,0,unchanged_size,False,44,"{""None"": 40, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/managing-outlook-email/examples/search-emails.sh,skill_resource,1881,1881,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/examples/triage-example.txt,skill_text,8754,8754,0,unchanged_size,False,148,"{""None"": 138, ""mechanically_enforceable"": 10}",False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/examples/triage-inbox.sh,skill_resource,1804,1804,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/workflows/email-triage.md,skill_text,11932,11932,0,unchanged_size,False,112,"{""None"": 83, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 22}",False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/workflows/evidence-review.md,skill_text,9028,9028,0,unchanged_size,False,72,"{""None"": 51, ""irreducible_judgment"": 12, ""mechanically_enforceable"": 9}",False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/workflows/open-loops-review.md,skill_text,5449,5449,0,unchanged_size,False,35,"{""None"": 23, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/workflows/priority-review.md,skill_text,7580,7580,0,unchanged_size,False,67,"{""None"": 46, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 14}",False,False,False,False,False,False,False
+.claude/skills/managing-outlook-email/workflows/search-emails.md,skill_text,18525,18525,0,unchanged_size,False,186,"{""None"": 142, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 38}",False,False,False,False,False,False,False
+.claude/skills/merge-and-doc/SKILL.md,skill_text,3340,3340,0,unchanged_size,False,46,"{""None"": 40, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 4}",False,False,False,True,True,True,False
+.claude/skills/openai-codex-cli-github-actions/SKILL.md,skill_text,3989,3989,0,unchanged_size,False,34,"{""None"": 31, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/openai-codex-cli-usage/SKILL.md,skill_text,4831,4831,0,unchanged_size,False,29,"{""None"": 26, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/openclaw-browser-cdp-crash/SKILL.md,skill_text,5082,5082,0,unchanged_size,False,38,"{""None"": 33, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 4}",False,False,False,True,True,True,False
+.claude/skills/openclaw-cron-double-delivery/SKILL.md,skill_text,5287,5287,0,unchanged_size,False,48,"{""None"": 42, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 5}",False,False,False,True,True,True,False
+.claude/skills/openclaw-cron-ghost-jobs/SKILL.md,skill_text,3015,3015,0,unchanged_size,False,27,"{""None"": 18, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 6}",False,False,False,True,True,True,False
+.claude/skills/openclaw-cron-job-creation/SKILL.md,skill_text,6497,6497,0,unchanged_size,False,45,"{""None"": 36, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 6, ""restates_code_or_types"": 1}",False,False,False,True,True,True,False
+.claude/skills/openclaw-imessage-ack-reaction/SKILL.md,skill_text,2523,2523,0,unchanged_size,False,25,"{""None"": 21, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/openclaw-post-upgrade-scope-fix/SKILL.md,skill_text,3843,3843,0,unchanged_size,False,26,"{""None"": 22, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/openclaw-skill-bins-path-mismatch/SKILL.md,skill_text,2950,0,2950,deleted,False,23,"{""None"": 17, ""restates_code_or_types"": 6}",False,False,False,True,True,True,False
+.claude/skills/openclaw-stale-session-and-identity-mismatch/SKILL.md,skill_text,5135,5135,0,unchanged_size,False,37,"{""None"": 35, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 1}",False,False,False,True,True,True,False
+.claude/skills/openclaw-upgrade-plist-overwrite/SKILL.md,skill_text,4981,4712,269,reduced,False,39,"{""None"": 30, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 4, ""restates_code_or_types"": 4}",False,False,False,True,True,True,False
+.claude/skills/pinchtab-0.11-upgrade-gotchas/SKILL.md,skill_text,6404,6404,0,unchanged_size,False,29,"{""None"": 26, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 1}",False,False,False,True,True,True,False
+.claude/skills/pinchtab-cdp-token-capture/SKILL.md,skill_text,8605,8605,0,unchanged_size,False,43,"{""None"": 37, ""mechanically_enforceable"": 6}",False,False,False,True,True,True,False
+.claude/skills/pinchtab-react-click-fix/SKILL.md,skill_text,3538,3538,0,unchanged_size,False,21,"{""None"": 15, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 4}",False,False,False,True,True,True,False
+.claude/skills/playwright-device-trust-bootstrap/SKILL.md,skill_text,15562,15562,0,unchanged_size,False,116,"{""None"": 108, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 5}",False,False,False,True,True,True,False
+.claude/skills/playwright-email-mfa-flow/SKILL.md,skill_text,12550,12550,0,unchanged_size,False,58,"{""None"": 51, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 6}",False,False,False,True,True,True,False
+.claude/skills/playwright-microsoft-b2c-automation/SKILL.md,skill_text,9222,8962,260,reduced,False,49,"{""None"": 43, ""mechanically_enforceable"": 6}",False,False,False,True,True,True,False
+.claude/skills/playwright-post-login-interstitial/SKILL.md,skill_text,7951,7951,0,unchanged_size,False,40,"{""None"": 35, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 4}",False,False,False,True,True,True,False
+.claude/skills/polling-loop-finalization-escape/SKILL.md,skill_text,3226,3226,0,unchanged_size,False,16,"{""None"": 10, ""mechanically_enforceable"": 6}",False,False,False,True,True,True,False
+.claude/skills/polling-loop-phantom-transition-on-pause-exit/SKILL.md,skill_text,8615,8615,0,unchanged_size,False,68,"{""None"": 60, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 7}",False,False,False,True,True,True,False
+.claude/skills/python-stderr-dedup-via-dup2/SKILL.md,skill_text,7760,7760,0,unchanged_size,False,32,"{""None"": 27, ""mechanically_enforceable"": 5}",False,False,False,True,True,True,False
+.claude/skills/querying-distribution-lists/SKILL.md,skill_text,3270,3270,0,unchanged_size,False,37,"{""None"": 33, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/querying-distribution-lists/workflows/audit-group.md,skill_text,1423,1423,0,unchanged_size,False,4,"{""None"": 1, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+.claude/skills/querying-distribution-lists/workflows/verify-membership.md,skill_text,1415,1415,0,unchanged_size,False,12,"{""None"": 3, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 8}",False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/SKILL.md,skill_text,4936,4936,0,unchanged_size,False,54,"{""None"": 50, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/querying-helios-directory/examples/lookup-user.sh,skill_resource,2248,2248,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/examples/org-chart.sh,skill_resource,3338,3338,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/examples/team-export.sh,skill_resource,3947,3947,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/workflows/explore-org.md,skill_text,14274,14274,0,unchanged_size,False,41,"{""None"": 28, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 9}",False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/workflows/group-membership.md,skill_text,15697,15697,0,unchanged_size,False,42,"{""None"": 29, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 9}",False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/workflows/lookup-user.md,skill_text,9591,9591,0,unchanged_size,False,45,"{""None"": 34, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+.claude/skills/querying-helios-directory/workflows/team-analysis.md,skill_text,15024,15024,0,unchanged_size,False,40,"{""None"": 29, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+.claude/skills/react-router-setsearchparams-gotcha/SKILL.md,skill_text,3314,3314,0,unchanged_size,False,23,"{""None"": 17, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 4}",False,False,False,True,True,True,False
+.claude/skills/reading-meeting-transcripts/SKILL.md,skill_text,4780,4780,0,unchanged_size,False,47,"{""None"": 43, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/reading-meeting-transcripts/examples/read-transcript.sh,skill_resource,1990,1990,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/reading-meeting-transcripts/workflows/meeting-analytics.md,skill_text,8430,8430,0,unchanged_size,False,61,"{""None"": 42, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 13}",False,False,False,False,False,False,False
+.claude/skills/reading-meeting-transcripts/workflows/timeline-synthesis.md,skill_text,8455,8455,0,unchanged_size,False,56,"{""None"": 37, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 15}",False,False,False,False,False,False,False
+.claude/skills/reading-meeting-transcripts/workflows/tone-analysis.md,skill_text,9447,9447,0,unchanged_size,False,60,"{""None"": 38, ""irreducible_judgment"": 14, ""mechanically_enforceable"": 8}",False,False,False,False,False,False,False
+.claude/skills/reading-meeting-transcripts/workflows/transcript-workflow.md,skill_text,10507,10507,0,unchanged_size,False,50,"{""None"": 39, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 8}",False,False,False,False,False,False,False
+.claude/skills/samsung-frame-tv-ws-popup/SKILL.md,skill_text,3548,3548,0,unchanged_size,False,30,"{""None"": 26, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/self-deploying-script-skips-self/SKILL.md,skill_text,9826,9826,0,unchanged_size,False,73,"{""None"": 62, ""mechanically_enforceable"": 10, ""restates_code_or_types"": 1}",False,False,False,True,True,True,False
+.claude/skills/tailscale-macos-localapi-stale-port/SKILL.md,skill_text,7947,7947,0,unchanged_size,False,57,"{""None"": 53, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,True,True,True,False
+.claude/skills/tailscale-taildrop-receiver-jam/SKILL.md,skill_text,6405,0,6405,deleted,False,38,"{""None"": 32, ""mechanically_enforceable"": 6}",False,False,False,True,True,True,False
+.claude/skills/tracking-gpu-capacity/SKILL.md,skill_text,4780,4780,0,unchanged_size,False,42,"{""None"": 38, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3}",False,False,False,True,True,True,False
+.claude/skills/utf8-double-encoding-fix/SKILL.md,skill_text,4790,4790,0,unchanged_size,False,43,"{""None"": 37, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 5}",False,False,False,True,True,True,False
+.claude/skills/video-to-gaussian-splat-macos/SKILL.md,skill_text,8793,8192,601,reduced,False,63,"{""None"": 50, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 10}",False,False,False,True,True,True,False
+.claude/skills/video-to-gaussian-splat-macos/scripts/point_preview.py,skill_resource,5439,5439,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/video-to-gaussian-splat-macos/scripts/publish_to_supersplat.py,skill_resource,4134,4134,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/video-to-gaussian-splat-macos/scripts/run_colmap.sh,skill_resource,2283,2283,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/video-to-gaussian-splat-macos/scripts/select_sharp.py,skill_resource,2207,2207,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/video-to-gaussian-splat-macos/scripts/train_brush_fast.sh,skill_resource,1564,1564,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/video-to-gaussian-splat-macos/tests/test_helpers.py,skill_resource,5527,5527,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.claude/skills/web-auth-check-by-title-not-url/SKILL.md,skill_text,8036,8036,0,unchanged_size,False,49,"{""None"": 43, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 5}",False,False,False,True,True,True,False
+.codex/AGENTS.md,instruction,7010,7010,0,unchanged_size,False,85,"{""None"": 7, ""irreducible_judgment"": 57, ""mechanically_enforceable"": 21}",True,False,False,False,False,False,False
+.codex/config.toml,agent_configuration,267,267,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.codex/profiles/groq-gpt.config.toml,agent_configuration,184,184,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.codex/profiles/groq-kimi.config.toml,agent_configuration,197,197,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+.codex/rules/default.rules,rule,2633,2633,0,unchanged_size,False,1,"{""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+AGENTS.md,instruction,3372,256,3116,reduced,False,46,"{""None"": 7, ""irreducible_judgment"": 12, ""mechanically_enforceable"": 17, ""restates_code_or_types"": 10}",True,True,False,False,False,False,False
+README.md,document,6561,5250,1311,reduced,False,69,"{""None"": 2, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 50, ""restates_code_or_types"": 12}",False,True,False,False,False,False,False
+docs/claude-browser-scraping-guide.md,document,8156,8156,0,unchanged_size,False,58,"{""None"": 30, ""irreducible_judgment"": 12, ""mechanically_enforceable"": 16}",False,False,False,False,False,False,False
+docs/samsung-tv-developer-control.md,document,101813,100801,1012,reduced,False,255,"{""None"": 228, ""irreducible_judgment"": 14, ""mechanically_enforceable"": 9, ""restates_code_or_types"": 4}",False,False,False,False,False,False,False
+docs/samsung-tv-privacy-catalogue.md,document,43203,43203,0,unchanged_size,False,157,"{""None"": 144, ""irreducible_judgment"": 13}",False,False,False,False,False,False,False
+docs/setup-1password.md,document,1776,1776,0,unchanged_size,False,5,"{""None"": 4, ""irreducible_judgment"": 1}",False,False,False,False,False,False,False
+docs/setup-devcontainer-ssh.md,document,1402,950,452,reduced,False,7,"{""None"": 2, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+docs/setup-plugins.md,document,1006,602,404,reduced,False,5,"{""None"": 2, ""irreducible_judgment"": 1, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+docs/setup-remote-inference.md,document,8057,6480,1577,reduced,False,56,"{""None"": 30, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 16, ""restates_code_or_types"": 7}",False,False,False,False,False,False,False
+docs/ssh-host-access.md,document,28818,26822,1996,reduced,False,164,"{""None"": 85, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 54, ""restates_code_or_types"": 14}",False,False,False,False,False,False,False
+docs/tailscale-security.md,document,9218,9218,0,unchanged_size,False,40,"{""None"": 27, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 8}",False,False,False,False,False,False,False
+lib/pycharm-trust/README.md,document,3799,3799,0,unchanged_size,False,35,"{""None"": 24, ""irreducible_judgment"": 11}",False,False,False,False,False,False,False
+openclaw/AGENTS.md,instruction,2151,1761,390,reduced,False,31,"{""None"": 3, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 17, ""restates_code_or_types"": 3}",True,True,False,False,False,False,False
+openclaw/BOA-SESSION-DURABILITY-HANDOFF.md,document,8205,8205,0,unchanged_size,False,11,"{""None"": 5, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/CABIN-AUDIO.md,document,5376,5376,0,unchanged_size,False,9,"{""None"": 5, ""irreducible_judgment"": 4}",False,False,False,False,False,False,False
+openclaw/CABIN-MAGAZINE.md,document,4907,4658,249,reduced,False,9,"{""None"": 4, ""irreducible_judgment"": 2, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/CABIN-PHOTO-CATALOG.md,document,5852,4805,1047,reduced,False,12,"{""irreducible_judgment"": 1, ""mechanically_enforceable"": 6, ""restates_code_or_types"": 5}",False,False,False,False,False,False,False
+openclaw/CAT-DASHBOARD.md,document,9756,9334,422,reduced,False,10,"{""irreducible_judgment"": 2, ""mechanically_enforceable"": 7, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/CRON-JOBS.md,document,72766,72766,0,unchanged_size,False,164,"{""None"": 41, ""irreducible_judgment"": 13, ""mechanically_enforceable"": 110}",False,False,False,False,False,False,False
+openclaw/DASHBOARDS.md,document,53702,53702,0,unchanged_size,False,308,"{""None"": 45, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 261}",False,False,False,False,False,False,False
+openclaw/DOG-WALK-DASHBOARD.md,document,17821,17012,809,reduced,False,159,"{""None"": 1, ""irreducible_judgment"": 13, ""mechanically_enforceable"": 144, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/DOG-WALK-DETECTION.md,document,33246,32971,275,reduced,False,225,"{""None"": 35, ""irreducible_judgment"": 10, ""mechanically_enforceable"": 178, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/DOG-WALK-MIGRATION.md,document,8205,8205,0,unchanged_size,False,72,"{""None"": 68, ""irreducible_judgment"": 4}",False,False,False,False,False,False,False
+openclaw/FINANCIAL-DASHBOARD.md,document,56793,56793,0,unchanged_size,False,169,"{""None"": 14, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 146}",False,False,False,False,False,False,False
+openclaw/FORECAST-DASHBOARD.md,document,29261,29261,0,unchanged_size,False,199,"{""None"": 1, ""irreducible_judgment"": 10, ""mechanically_enforceable"": 188}",False,False,False,False,False,False,False
+openclaw/GOOGLE-OAUTH-MAINTENANCE.md,document,6288,6288,0,unchanged_size,False,5,"{""None"": 3, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/HOME-CONTROL-PLANE-DASHBOARD.md,document,10211,9448,763,reduced,False,8,"{""None"": 1, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/HOME-EVENTS.md,document,65325,65325,0,unchanged_size,False,130,"{""None"": 24, ""irreducible_judgment"": 15, ""mechanically_enforceable"": 91}",False,False,False,False,False,False,False
+openclaw/HOME-STATE-DATA.md,document,8654,8654,0,unchanged_size,False,51,"{""irreducible_judgment"": 19, ""mechanically_enforceable"": 32}",False,False,False,False,False,False,False
+openclaw/ICLOUD-SHARED-ALBUM-INGEST.md,document,4463,2127,2336,reduced,False,10,"{""irreducible_judgment"": 3, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 4}",False,False,False,False,False,False,False
+openclaw/LAUNCHAGENTS.md,document,82310,82310,0,unchanged_size,False,204,"{""None"": 40, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 159}",False,False,False,False,False,False,False
+openclaw/MIDEA-AC.md,document,2991,2991,0,unchanged_size,False,4,"{""None"": 1, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/NEST-CLIMATE-DASHBOARD.md,document,33599,33599,0,unchanged_size,False,227,"{""None"": 27, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 199}",False,False,False,False,False,False,False
+openclaw/NEST-EVENTS.md,document,27912,27912,0,unchanged_size,False,91,"{""None"": 12, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 73}",False,False,False,False,False,False,False
+openclaw/NEST-OAUTH.md,document,10282,10282,0,unchanged_size,False,6,"{""None"": 2, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/OLA-FEEDBACK.md,document,9363,9363,0,unchanged_size,False,67,"{""None"": 41, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 20}",False,False,False,False,False,False,False
+openclaw/OLA.md,document,3517,3517,0,unchanged_size,False,4,"{""None"": 2, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/REACHY.md,document,24541,24541,0,unchanged_size,False,135,"{""None"": 21, ""irreducible_judgment"": 22, ""mechanically_enforceable"": 92}",False,False,False,False,False,False,False
+openclaw/REOLINK-CAMERA.md,document,10714,8653,2061,reduced,False,25,"{""None"": 5, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 6, ""restates_code_or_types"": 6}",False,False,False,False,False,False,False
+openclaw/RESY-NOTIFY.md,document,7483,7483,0,unchanged_size,False,10,"{""None"": 4, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/ROOMBA-DASHBOARD.md,document,4305,3568,737,reduced,False,7,"{""None"": 1, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/SKILL-AUTHORING.md,document,4961,4766,195,reduced,False,20,"{""irreducible_judgment"": 5, ""mechanically_enforceable"": 13, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/USAGE-DASHBOARD.md,document,24308,24308,0,unchanged_size,False,146,"{""None"": 61, ""mechanically_enforceable"": 85}",False,False,False,False,False,False,False
+openclaw/VACANCY-AUTOMATION.md,document,20919,20919,0,unchanged_size,False,100,"{""None"": 5, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 92}",False,False,False,False,False,False,False
+openclaw/bin/README.md,document,66040,65585,455,reduced,False,533,"{""None"": 44, ""irreducible_judgment"": 45, ""mechanically_enforceable"": 440, ""restates_code_or_types"": 4}",False,True,False,False,False,False,False
+openclaw/bluetooth/README.md,document,23005,23005,0,unchanged_size,False,219,"{""None"": 115, ""irreducible_judgment"": 27, ""mechanically_enforceable"": 77}",False,False,False,False,False,False,False
+openclaw/crisismode/IMPLEMENTATION.md,document,5022,5022,0,unchanged_size,False,54,"{""None"": 10, ""irreducible_judgment"": 21, ""mechanically_enforceable"": 23}",False,False,False,False,False,False,False
+openclaw/cron/archive/retired-booking-scopes-2026-10-10.json,agent_configuration,10391,10391,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/cron/archive/retired-one-shots-2026-10-10.json,agent_configuration,32085,32085,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/cron/jobs.json,agent_configuration,83201,83201,0,unchanged_size,False,0,{},False,False,False,False,False,True,False
+openclaw/cron/restaurant-booking-scopes.json,agent_configuration,8247,8247,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/desktop-compute/README.md,document,5377,5377,0,unchanged_size,False,42,"{""None"": 15, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 20}",False,False,False,False,False,False,False
+openclaw/logs/README.md,document,11182,7513,3669,reduced,False,89,"{""None"": 12, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 43, ""restates_code_or_types"": 29}",False,False,False,False,False,False,False
+openclaw/openclaw.json,agent_configuration,9165,9165,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/plans/README.md,document,5312,5312,0,unchanged_size,False,42,"{""None"": 41, ""irreducible_judgment"": 1}",False,False,False,False,False,False,False
+openclaw/plans/archive/8sleep-morning-briefing.md,document,1649,1649,0,unchanged_size,False,15,"{""None"": 11, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+openclaw/plans/archive/api-key-migration.md,document,4126,4126,0,unchanged_size,False,35,"{""None"": 29, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+openclaw/plans/archive/bluebubbles-implementation-current-state.md,document,8820,8820,0,unchanged_size,False,104,"{""None"": 69, ""mechanically_enforceable"": 35}",False,False,False,False,False,False,False
+openclaw/plans/archive/bluebubbles-private-api.md,document,4014,4014,0,unchanged_size,False,51,"{""None"": 37, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+openclaw/plans/archive/cabin-8sleep-onboarding.md,document,7274,7274,0,unchanged_size,False,40,"{""None"": 18, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 15}",False,False,False,False,False,False,False
+openclaw/plans/archive/cli-path-standardization.md,document,10983,10983,0,unchanged_size,False,106,"{""None"": 43, ""irreducible_judgment"": 10, ""mechanically_enforceable"": 53}",False,False,False,False,False,False,False
+openclaw/plans/archive/crosstown-8sleep.md,document,4930,4930,0,unchanged_size,False,59,"{""None"": 47, ""mechanically_enforceable"": 9, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/plans/archive/crosstown-roomba-10-max.md,document,2485,2485,0,unchanged_size,False,24,"{""None"": 20, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/plans/archive/dog-walk-listener-hardening.md,document,17994,17994,0,unchanged_size,False,207,"{""None"": 42, ""irreducible_judgment"": 35, ""mechanically_enforceable"": 130}",False,False,False,False,False,False,False
+openclaw/plans/archive/fi-collar-presence.md,document,5433,5433,0,unchanged_size,False,32,"{""None"": 21, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 10}",False,False,False,False,False,False,False
+openclaw/plans/archive/financial-dashboard-scraping.md,document,8289,8289,0,unchanged_size,False,63,"{""None"": 41, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 21}",False,False,False,False,False,False,False
+openclaw/plans/archive/gog-cutover.md,document,5207,5207,0,unchanged_size,False,54,"{""None"": 49, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/plans/archive/logs-consolidation.md,document,8535,8535,0,unchanged_size,False,69,"{""None"": 17, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 49}",False,False,False,False,False,False,False
+openclaw/plans/archive/mysa.md,document,4387,4387,0,unchanged_size,False,50,"{""None"": 16, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 29}",False,False,False,False,False,False,False
+openclaw/plans/archive/openclaw-2026-6-native-imessage-migration.md,document,36618,36618,0,unchanged_size,False,358,"{""None"": 209, ""irreducible_judgment"": 51, ""mechanically_enforceable"": 98}",False,False,False,False,False,False,False
+openclaw/plans/archive/openclaw-upgrade-2026.4.md,document,11899,11899,0,unchanged_size,False,70,"{""None"": 65, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+openclaw/plans/archive/openclaw-workspace-state.md,document,13342,13342,0,unchanged_size,False,137,"{""None"": 123, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 12}",False,False,False,False,False,False,False
+openclaw/plans/archive/petlibro.md,document,5364,5364,0,unchanged_size,False,68,"{""None"": 30, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 25, ""restates_code_or_types"": 4}",False,False,False,False,False,False,False
+openclaw/plans/archive/plist-consolidation.md,document,5610,5610,0,unchanged_size,False,62,"{""None"": 32, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 29}",False,False,False,False,False,False,False
+openclaw/plans/archive/skills-symlink-fix.md,document,4306,4306,0,unchanged_size,False,16,"{""None"": 13, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/plans/archive/system-hardening-2026-04.md,document,13584,13584,0,unchanged_size,False,131,"{""None"": 44, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 85}",False,False,False,False,False,False,False
+openclaw/plans/archive/weekly-upgrade.md,document,3544,3544,0,unchanged_size,False,38,"{""None"": 18, ""mechanically_enforceable"": 20}",False,False,False,False,False,False,False
+openclaw/plans/browser-attach-mode.md,document,1112,1112,0,unchanged_size,False,9,"{""None"": 2, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+openclaw/plans/cabin-air-quality-notifications.md,document,10877,10877,0,unchanged_size,False,28,"{""None"": 3, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 20}",False,False,False,False,False,False,False
+openclaw/plans/cabin-starlink-presence-enrollment.md,document,50255,50255,0,unchanged_size,False,230,"{""None"": 26, ""irreducible_judgment"": 29, ""mechanically_enforceable"": 175}",False,False,False,False,False,False,False
+openclaw/plans/camera-dashboard.md,document,23440,23440,0,unchanged_size,False,220,"{""None"": 1, ""irreducible_judgment"": 23, ""mechanically_enforceable"": 196}",False,False,False,False,False,False,False
+openclaw/plans/cat-feeder-vacancy-automation.md,document,29430,29430,0,unchanged_size,False,200,"{""None"": 2, ""irreducible_judgment"": 20, ""mechanically_enforceable"": 178}",False,False,False,False,False,False,False
+openclaw/plans/crosstown-strict-presence-canary.md,document,16131,15780,351,reduced,False,62,"{""None"": 18, ""irreducible_judgment"": 20, ""mechanically_enforceable"": 20, ""restates_code_or_types"": 4}",False,False,False,False,False,False,False
+openclaw/plans/dashboard-home-state.md,document,6686,6686,0,unchanged_size,False,57,"{""None"": 7, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 48}",False,False,False,False,False,False,False
+openclaw/plans/dependency-maintenance.md,document,158676,158676,0,unchanged_size,False,480,"{""None"": 398, ""irreducible_judgment"": 39, ""mechanically_enforceable"": 43}",False,False,False,False,False,False,False
+openclaw/plans/dog-walk-route-visualization.md,document,4955,4955,0,unchanged_size,False,78,"{""None"": 21, ""irreducible_judgment"": 18, ""mechanically_enforceable"": 39}",False,False,False,False,False,False,False
+openclaw/plans/event-bus-promotion-plan.md,document,38531,38531,0,unchanged_size,False,200,"{""None"": 116, ""irreducible_judgment"": 41, ""mechanically_enforceable"": 43}",False,False,False,False,False,False,False
+openclaw/plans/fi-gps-dog-walk-integration.md,document,19883,19883,0,unchanged_size,False,166,"{""None"": 44, ""irreducible_judgment"": 15, ""mechanically_enforceable"": 107}",False,False,False,False,False,False,False
+openclaw/plans/financial-dashboard-scraping.md,document,24099,24099,0,unchanged_size,False,154,"{""None"": 76, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 77}",False,False,False,False,False,False,False
+openclaw/plans/grocery-auth-improvement.md,document,3780,3780,0,unchanged_size,False,38,"{""None"": 21, ""irreducible_judgment"": 17}",False,False,False,False,False,False,False
+openclaw/plans/gws-0.22-migration.md,document,10005,10005,0,unchanged_size,False,82,"{""None"": 41, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 33}",False,False,False,False,False,False,False
+openclaw/plans/home-events-bus.md,document,40525,40525,0,unchanged_size,False,363,"{""None"": 20, ""irreducible_judgment"": 74, ""mechanically_enforceable"": 269}",False,False,False,False,False,False,False
+openclaw/plans/home-events-future-sources.md,document,59103,59103,0,unchanged_size,False,378,"{""None"": 17, ""irreducible_judgment"": 107, ""mechanically_enforceable"": 254}",False,False,False,False,False,False,False
+openclaw/plans/maintenance-repairs-2026-10.md,document,30869,30869,0,unchanged_size,False,42,"{""None"": 37, ""irreducible_judgment"": 5}",False,False,False,False,False,False,False
+openclaw/plans/nest-agent-oauth-migration.md,document,13806,13806,0,unchanged_size,False,60,"{""None"": 14, ""irreducible_judgment"": 14, ""mechanically_enforceable"": 32}",False,False,False,False,False,False,False
+openclaw/plans/node24-openclaw-stable-upgrade.md,document,52420,52420,0,unchanged_size,False,272,"{""None"": 37, ""irreducible_judgment"": 25, ""mechanically_enforceable"": 210}",False,False,False,False,False,False,False
+openclaw/plans/node24-phase-a-cutover.md,document,37274,37274,0,unchanged_size,False,105,"{""None"": 44, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 54}",False,False,False,False,False,False,False
+openclaw/plans/node24-phase-b-cutover.md,document,10453,10453,0,unchanged_size,False,41,"{""None"": 25, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 8}",False,False,False,False,False,False,False
+openclaw/plans/post-upgrade-review-2026-10-11.md,document,7263,7263,0,unchanged_size,False,30,"{""None"": 27, ""irreducible_judgment"": 3}",False,False,False,False,False,False,False
+openclaw/plans/ring-listener-dashboard-metrics.md,document,34694,34694,0,unchanged_size,False,218,"{""None"": 16, ""irreducible_judgment"": 18, ""mechanically_enforceable"": 184}",False,False,False,False,False,False,False
+openclaw/plans/workspace-mcp-migration.md,document,10816,10816,0,unchanged_size,False,30,"{""None"": 13, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 9}",False,False,False,False,False,False,False
+openclaw/prompts/world-cup-2026-briefing.md,document,2921,2921,0,unchanged_size,False,31,"{""None"": 6, ""irreducible_judgment"": 16, ""mechanically_enforceable"": 9}",False,False,False,False,False,False,False
+openclaw/rest980/README.md,document,1472,1472,0,unchanged_size,False,12,"{""None"": 3, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+openclaw/scripts/irobot-capture/FINDINGS.md,document,10077,10077,0,unchanged_size,False,102,"{""None"": 85, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+openclaw/skills/1password/SKILL.md,skill_text,8492,8492,0,unchanged_size,False,28,"{""None"": 3, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 15, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/8sleep/8sleep,skill_resource,10340,10340,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/8sleep/8sleep-api.py,skill_resource,46180,46180,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/8sleep/SKILL.md,skill_text,6592,6359,233,reduced,False,30,"{""None"": 8, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 5, ""restates_code_or_types"": 11}",False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/SKILL.md,skill_text,2958,2179,779,reduced,False,22,"{""None"": 2, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 10, ""restates_code_or_types"": 6}",False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/agents/openai.yaml,agent_configuration,195,195,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/macos/Info.plist,skill_resource,910,910,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/pyproject.toml,skill_resource,357,357,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/scripts/airthings.py,skill_resource,21683,21683,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/scripts/airthings_history_import.py,skill_resource,17910,17910,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/scripts/airthings_launch.py,skill_resource,12027,12027,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/scripts/airthings_snapshot.py,skill_resource,12130,12130,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/scripts/install_macos_reader.sh,skill_resource,2518,2518,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airthings-monitor/uv.lock,skill_resource,61145,61145,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/airvalent-monitor/SKILL.md,skill_text,1930,1930,0,unchanged_size,False,14,"{""None"": 2, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 6, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/amazon-shopping/SKILL.md,skill_text,5734,5734,0,unchanged_size,False,23,"{""None"": 6, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+openclaw/skills/applescript/SKILL.md,skill_text,1988,1988,0,unchanged_size,False,12,"{""None"": 8, ""irreducible_judgment"": 4}",False,False,False,False,False,False,False
+openclaw/skills/august-lock/SKILL.md,skill_text,6853,6853,0,unchanged_size,False,28,"{""None"": 4, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 12, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/skills/august-lock/august,skill_resource,11712,11712,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/august-lock/august-approval.py,skill_resource,14181,14181,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/august-lock/august-cmd.js,skill_resource,14888,14888,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/bluetooth/SKILL.md,skill_text,7248,7000,248,reduced,False,28,"{""None"": 22, ""irreducible_judgment"": 5, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/bluetooth/references/cabin-airplay.md,skill_text,6586,6586,0,unchanged_size,False,28,"{""None"": 11, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+openclaw/skills/cabin-magazine/SKILL.md,skill_text,7058,7058,0,unchanged_size,False,27,"{""None"": 8, ""irreducible_judgment"": 12, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+openclaw/skills/cabin-magazine/references/data-and-editing.md,skill_text,4139,4139,0,unchanged_size,False,14,"{""None"": 1, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+openclaw/skills/cabin-magazine/references/illustrations.md,skill_text,4144,4144,0,unchanged_size,False,16,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 9}",False,False,False,False,False,False,False
+openclaw/skills/cabin-routines/SKILL.md,skill_text,5881,5881,0,unchanged_size,False,42,"{""None"": 1, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 32}",False,False,False,False,False,False,False
+openclaw/skills/cielo-ac/SKILL.md,skill_text,6551,6551,0,unchanged_size,False,39,"{""None"": 27, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/crisismode/SKILL.md,skill_text,5285,5021,264,reduced,False,24,"{""None"": 14, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/skills/crosstown-network/SKILL.md,skill_text,7177,7177,0,unchanged_size,False,31,"{""None"": 24, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/skills/crosstown-roomba/SKILL.md,skill_text,7177,7143,34,reduced,False,24,"{""None"": 6, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 8, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/skills/crosstown-roomba/crosstown-roomba,skill_resource,13484,13484,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/crosstown-roomba/roomba-cmd.js,skill_resource,9855,9855,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/crosstown-roomba/roomba-json.py,skill_resource,4490,4490,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/crosstown-routines/SKILL.md,skill_text,6301,6301,0,unchanged_size,False,45,"{""irreducible_judgment"": 8, ""mechanically_enforceable"": 37}",False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/SKILL.md,skill_text,4577,4577,0,unchanged_size,False,19,"{""irreducible_judgment"": 8, ""mechanically_enforceable"": 9, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/agents/openai.yaml,agent_configuration,233,233,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/desktop-compute,skill_resource,285,285,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/references/host-and-recovery.md,skill_text,1638,1638,0,unchanged_size,False,9,"{""None"": 3, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/references/workflow.md,skill_text,3503,3503,0,unchanged_size,False,12,"{""None"": 1, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 8, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/scripts/desktop_compute.py,skill_resource,18616,18616,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/desktop-compute/scripts/job_canary.sh,skill_resource,463,463,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/dog-walk/SKILL.md,skill_text,14212,13754,458,reduced,False,40,"{""None"": 11, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 23, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/skills/dog-walk/dog-walk-automation-wrapper.sh,skill_resource,830,830,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/dog-walk/dog-walk-automation.py,skill_resource,860,860,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/dog-walk/ring-event-listener-wrapper.sh,skill_resource,837,837,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/dog-walk/ring-event-listener.py,skill_resource,863,863,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/dog-walk/service-runtime.py,skill_resource,151131,151131,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/echonest/SKILL.md,skill_text,9039,9039,0,unchanged_size,False,48,"{""None"": 44, ""irreducible_judgment"": 4}",False,False,False,False,False,False,False
+openclaw/skills/fi-collar/SKILL.md,skill_text,2786,1944,842,reduced,False,16,"{""None"": 5, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2, ""restates_code_or_types"": 8}",False,False,False,False,False,False,False
+openclaw/skills/fi-collar/fi-api.py,skill_resource,14187,14187,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/findmy-locate/SKILL.md,skill_text,4595,4595,0,unchanged_size,False,17,"{""None"": 1, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 7, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/findmy-locate/findmy-locate.sh,skill_resource,10212,10212,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/google-speakers/SKILL.md,skill_text,1914,1914,0,unchanged_size,False,17,"{""None"": 12, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/skills/grocery-reorder/SKILL.md,skill_text,4664,3304,1360,reduced,False,19,"{""None"": 3, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 12}",False,False,False,False,False,False,False
+openclaw/skills/gws-calendar-agenda/SKILL.md,skill_text,1462,1462,0,unchanged_size,False,10,"{""None"": 3, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/skills/gws-calendar-insert/SKILL.md,skill_text,1820,1820,0,unchanged_size,False,10,"{""None"": 2, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/gws-calendar/SKILL.md,skill_text,7135,7135,0,unchanged_size,False,39,"{""None"": 30, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/skills/gws-calendar/references/gws-cli.md,skill_text,1383,1383,0,unchanged_size,False,11,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+openclaw/skills/gws-drive-upload/SKILL.md,skill_text,1422,1422,0,unchanged_size,False,8,"{""None"": 1, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/gws-drive/SKILL.md,skill_text,8668,8668,0,unchanged_size,False,36,"{""None"": 30, ""irreducible_judgment"": 6}",False,False,False,False,False,False,False
+openclaw/skills/gws-drive/references/gws-cli.md,skill_text,1416,1416,0,unchanged_size,False,11,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+openclaw/skills/gws-gmail-send/SKILL.md,skill_text,1389,1389,0,unchanged_size,False,8,"{""None"": 1, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/skills/gws-gmail-triage/SKILL.md,skill_text,1312,1312,0,unchanged_size,False,8,"{""None"": 2, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/skills/gws-gmail/SKILL.md,skill_text,13148,13148,0,unchanged_size,False,58,"{""None"": 34, ""irreducible_judgment"": 19, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+openclaw/skills/gws-gmail/references/gws-cli.md,skill_text,1419,1419,0,unchanged_size,False,11,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+openclaw/skills/gws-tasks/SKILL.md,skill_text,1895,1895,0,unchanged_size,False,13,"{""None"": 4, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/skills/gws-tasks/references/gws-cli.md,skill_text,1316,1316,0,unchanged_size,False,11,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+openclaw/skills/home-events/SKILL.md,skill_text,5883,5883,0,unchanged_size,False,26,"{""irreducible_judgment"": 12, ""mechanically_enforceable"": 11, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/skills/hue-lights/SKILL.md,skill_text,4795,4795,0,unchanged_size,False,27,"{""None"": 7, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 11}",False,False,False,False,False,False,False
+openclaw/skills/litter-robot/SKILL.md,skill_text,2959,2959,0,unchanged_size,False,14,"{""None"": 3, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 7, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/skills/litter-robot/litter-robot,skill_resource,5913,5913,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/litter-robot/litter-robot-api.py,skill_resource,30077,30077,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/litter-robot/litter-robot-enroll,skill_resource,649,649,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/litter-robot/pyproject.toml,skill_resource,269,269,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/litter-robot/uv.lock,skill_resource,222638,222638,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/midea-ac/SKILL.md,skill_text,3275,3022,253,reduced,False,19,"{""None"": 1, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 8, ""restates_code_or_types"": 7}",False,False,False,False,False,False,False
+openclaw/skills/midea-ac/agents/openai.yaml,agent_configuration,191,191,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/midea-ac/midea-ac,skill_resource,742,742,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/midea-ac/pyproject.toml,skill_resource,315,315,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/midea-ac/scripts/midea_ac.py,skill_resource,27258,27258,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/midea-ac/uv.lock,skill_resource,170431,170431,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/mysa-thermostat/SKILL.md,skill_text,2688,1918,770,reduced,False,20,"{""None"": 3, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 1, ""restates_code_or_types"": 13}",False,False,False,False,False,False,False
+openclaw/skills/nest-camera/SKILL.md,skill_text,4224,4185,39,reduced,False,19,"{""None"": 1, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 12, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/nest-thermostat/DASHBOARD.md,skill_text,9159,9159,0,unchanged_size,False,34,"{""None"": 4, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 19, ""restates_code_or_types"": 10}",False,False,False,False,False,False,False
+openclaw/skills/nest-thermostat/SKILL.md,skill_text,6685,5546,1139,reduced,False,32,"{""None"": 4, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 15, ""restates_code_or_types"": 10}",False,False,False,False,False,False,False
+openclaw/skills/opentable/SKILL.md,skill_text,10621,10621,0,unchanged_size,False,23,"{""None"": 3, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 12, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/skills/opentable/opentable-book,skill_resource,104,104,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/peekaboo/SKILL.md,skill_text,8762,8762,0,unchanged_size,False,32,"{""None"": 22, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/skills/peekaboo/peekaboo,skill_resource,49,49,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/petlibro/SKILL.md,skill_text,9337,9337,0,unchanged_size,False,23,"{""None"": 5, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 11}",False,False,False,False,False,False,False
+openclaw/skills/petlibro/petlibro,skill_resource,9660,9660,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/petlibro/petlibro-api.py,skill_resource,48994,48994,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/places/SKILL.md,skill_text,4236,4236,0,unchanged_size,False,14,"{""None"": 12, ""irreducible_judgment"": 2}",False,False,False,False,False,False,False
+openclaw/skills/plant-bloom-watch/SKILL.md,skill_text,5436,5436,0,unchanged_size,False,14,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+openclaw/skills/plant-bloom-watch/scripts/bloom_state.py,skill_resource,5618,5618,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/plant-tracker/SKILL.md,skill_text,6662,6662,0,unchanged_size,False,29,"{""None"": 8, ""irreducible_judgment"": 13, ""mechanically_enforceable"": 8}",False,False,False,False,False,False,False
+openclaw/skills/plant-tracker/agents/openai.yaml,agent_configuration,217,217,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/plant-tracker/scripts/plant_tracker.py,skill_resource,40422,40422,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/presence/SKILL.md,skill_text,21306,21261,45,reduced,False,52,"{""None"": 20, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 21}",False,False,False,False,False,False,False
+openclaw/skills/reachy-continuity/SKILL.md,skill_text,3116,2998,118,reduced,False,19,"{""None"": 1, ""irreducible_judgment"": 10, ""mechanically_enforceable"": 6, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/skills/reachy-control/SKILL.md,skill_text,5378,5378,0,unchanged_size,False,23,"{""None"": 7, ""irreducible_judgment"": 11, ""mechanically_enforceable"": 4, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/reachy-control/agents/openai.yaml,agent_configuration,225,225,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/reachy-control/reachyctl,skill_resource,2338,2338,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/reachy-control/references/presets.md,skill_text,2066,2066,0,unchanged_size,False,13,"{""irreducible_judgment"": 1, ""mechanically_enforceable"": 12}",False,False,False,False,False,False,False
+openclaw/skills/reachy-control/scripts/reachy_media.py,skill_resource,6246,6246,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/recipe-create-gmail-filter/SKILL.md,skill_text,1927,1927,0,unchanged_size,False,12,"{""None"": 3, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/skills/recipe-create-vacation-responder/SKILL.md,skill_text,1838,1838,0,unchanged_size,False,13,"{""None"": 3, ""irreducible_judgment"": 7, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/recipe-find-free-time/SKILL.md,skill_text,1768,1768,0,unchanged_size,False,11,"{""None"": 2, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/recipe-label-and-archive-emails/SKILL.md,skill_text,1615,1615,0,unchanged_size,False,10,"{""None"": 3, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/recipe-save-email-attachments/SKILL.md,skill_text,2074,2074,0,unchanged_size,False,13,"{""None"": 4, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 5}",False,False,False,False,False,False,False
+openclaw/skills/red-apple-events/SKILL.md,skill_text,5092,5092,0,unchanged_size,False,29,"{""None"": 19, ""irreducible_judgment"": 4, ""mechanically_enforceable"": 6}",False,False,False,False,False,False,False
+openclaw/skills/reminders/SKILL.md,skill_text,2463,2463,0,unchanged_size,False,11,"{""None"": 10, ""irreducible_judgment"": 1}",False,False,False,False,False,False,False
+openclaw/skills/remote-splat/SKILL.md,skill_text,6030,6030,0,unchanged_size,False,19,"{""irreducible_judgment"": 7, ""mechanically_enforceable"": 12}",False,False,False,False,False,False,False
+openclaw/skills/remote-splat/references/host-and-toolchain.md,skill_text,4196,4196,0,unchanged_size,False,23,"{""None"": 11, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 7}",False,False,False,False,False,False,False
+openclaw/skills/remote-splat/references/video-preparation.md,skill_text,7734,7734,0,unchanged_size,False,27,"{""None"": 1, ""irreducible_judgment"": 8, ""mechanically_enforceable"": 18}",False,False,False,False,False,False,False
+openclaw/skills/remote-splat/references/workflow.md,skill_text,9499,9499,0,unchanged_size,False,29,"{""None"": 1, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 19}",False,False,False,False,False,False,False
+openclaw/skills/remote-splat/remote-splat,skill_resource,289,289,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/compute_canary.sh,skill_resource,6821,6821,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/remote_splat.py,skill_resource,58333,58333,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/video_prep.py,skill_resource,23796,23796,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/windows_io.ps1,skill_resource,2583,2583,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/windows_phase_runner.ps1,skill_resource,987,987,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/windows_process_runner.ps1,skill_resource,5989,5989,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/remote-splat/scripts/workflow_runner.py,skill_resource,38652,38652,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/reolink-camera/SKILL.md,skill_text,8915,8795,120,reduced,False,31,"{""None"": 3, ""irreducible_judgment"": 10, ""mechanically_enforceable"": 14, ""restates_code_or_types"": 4}",False,False,False,False,False,False,False
+openclaw/skills/reolink-camera/reolink-camera,skill_resource,116469,116469,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/restaurant-book/SKILL.md,skill_text,3407,3407,0,unchanged_size,False,15,"{""None"": 2, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 10}",False,False,False,False,False,False,False
+openclaw/skills/restaurant-book/restaurant-book,skill_resource,88,88,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/restaurant-snipe/SKILL.md,skill_text,8757,8757,0,unchanged_size,False,22,"{""irreducible_judgment"": 7, ""mechanically_enforceable"": 15}",False,False,False,False,False,False,False
+openclaw/skills/restaurant-snipe/restaurant-snipe,skill_resource,374,374,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/restaurant-snipe/scripts/restaurant_snipe.py,skill_resource,60041,60041,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/resy/SKILL.md,skill_text,3869,3869,0,unchanged_size,False,17,"{""irreducible_judgment"": 8, ""mechanically_enforceable"": 8, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/resy/resy-read,skill_resource,1028,1028,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/ring-doorbell/SKILL.md,skill_text,4276,4235,41,reduced,False,19,"{""None"": 5, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 6}",False,False,False,False,False,False,False
+openclaw/skills/ring-doorbell/ring,skill_resource,7406,7406,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/ring-doorbell/ring-api.py,skill_resource,19091,19091,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/roomba/SKILL.md,skill_text,4379,4211,168,reduced,False,18,"{""None"": 5, ""irreducible_judgment"": 6, ""mechanically_enforceable"": 3, ""restates_code_or_types"": 4}",False,False,False,False,False,False,False
+openclaw/skills/roomba/requirements.txt,skill_text,49,49,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/roomba/roomba,skill_resource,7973,7973,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/sag/SKILL.md,skill_text,2129,2129,0,unchanged_size,False,14,"{""None"": 11, ""irreducible_judgment"": 1, ""restates_code_or_types"": 2}",False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/SKILL.md,skill_text,25053,24889,164,reduced,False,91,"{""None"": 21, ""irreducible_judgment"": 34, ""mechanically_enforceable"": 23, ""restates_code_or_types"": 13}",False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/patches/spogo-0.10.3-explicit-device.patch,skill_resource,8021,8021,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/references/apps.md,skill_text,21161,21161,0,unchanged_size,False,72,"{""None"": 36, ""irreducible_judgment"": 22, ""mechanically_enforceable"": 5, ""restates_code_or_types"": 9}",False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/references/content.md,skill_text,14623,14623,0,unchanged_size,False,55,"{""None"": 25, ""irreducible_judgment"": 17, ""mechanically_enforceable"": 6, ""restates_code_or_types"": 7}",False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/references/lookup.md,skill_text,9799,9799,0,unchanged_size,False,30,"{""None"": 7, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 11, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/scripts/build_spogo_targeted.py,skill_resource,3051,3051,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/samsung-tv/scripts/content_lookup.py,skill_resource,12606,12606,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/shortcuts/SKILL.md,skill_text,1179,1179,0,unchanged_size,False,13,"{""None"": 10, ""irreducible_judgment"": 3}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/SKILL.md,skill_text,12215,12215,0,unchanged_size,False,52,"{""None"": 7, ""irreducible_judgment"": 23, ""mechanically_enforceable"": 16, ""restates_code_or_types"": 6}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/agents/analyzer.md,skill_text,10376,10376,0,unchanged_size,False,24,"{""irreducible_judgment"": 11, ""mechanically_enforceable"": 13}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/agents/comparator.md,skill_text,7287,7287,0,unchanged_size,False,19,"{""irreducible_judgment"": 5, ""mechanically_enforceable"": 14}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/agents/grader.md,skill_text,9049,9049,0,unchanged_size,False,20,"{""irreducible_judgment"": 7, ""mechanically_enforceable"": 13}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/assets/eval_review.html,skill_resource,7058,7058,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/eval-viewer/generate_review.py,skill_resource,16450,16450,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/eval-viewer/viewer.html,skill_resource,44998,44998,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/references/schemas.md,skill_text,12061,12061,0,unchanged_size,False,36,"{""None"": 1, ""mechanically_enforceable"": 32, ""restates_code_or_types"": 3}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/__init__.py,skill_resource,0,0,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/aggregate_benchmark.py,skill_resource,14386,14386,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/generate_report.py,skill_resource,12847,12847,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/improve_description.py,skill_resource,9561,9561,0,unchanged_size,False,8,"{""None"": 2, ""irreducible_judgment"": 3, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/package_skill.py,skill_resource,4234,4234,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/quick_validate.py,skill_resource,4219,4219,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/run_eval.py,skill_resource,11464,11464,0,unchanged_size,False,2,"{""mechanically_enforceable"": 1, ""restates_code_or_types"": 1}",False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/run_loop.py,skill_resource,13669,13669,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/skill-creator/scripts/utils.py,skill_resource,1661,1661,0,unchanged_size,False,0,{},False,False,False,False,False,False,False
+openclaw/skills/spotify-speakers/SKILL.md,skill_text,6800,6800,0,unchanged_size,False,31,"{""None"": 19, ""irreducible_judgment"": 9, ""mechanically_enforceable"": 3}",False,False,False,False,False,False,False
+openclaw/skills/summarize/SKILL.md,skill_text,2845,2845,0,unchanged_size,False,21,"{""None"": 19, ""irreducible_judgment"": 2}",False,False,False,False,False,False,False
+openclaw/skills/web-search/SKILL.md,skill_text,2683,2016,667,reduced,False,18,"{""None"": 4, ""irreducible_judgment"": 1, ""mechanically_enforceable"": 2, ""restates_code_or_types"": 11}",False,False,False,False,False,False,False
+openclaw/templates/skill/SKILL.md,skill_text,1015,1015,0,unchanged_size,False,5,"{""None"": 1, ""irreducible_judgment"": 2, ""mechanically_enforceable"": 2}",False,False,False,False,False,False,False
+openclaw/workspace/AGENTS.md,instruction,7386,6997,389,reduced,False,116,"{""None"": 31, ""irreducible_judgment"": 55, ""mechanically_enforceable"": 30}",False,False,False,False,False,False,False
+openclaw/workspace/HEARTBEAT.md,document,469,469,0,unchanged_size,False,5,"{""None"": 1, ""mechanically_enforceable"": 4}",False,False,False,False,False,False,False
+openclaw/workspace/IDENTITY.md,document,722,722,0,unchanged_size,True,0,{},False,False,False,False,False,False,False
+openclaw/workspace/MEMORY.md,document,11978,11978,0,unchanged_size,True,0,{},False,False,False,False,False,False,False
+openclaw/workspace/OPERATIONS.md,document,36945,36945,0,unchanged_size,False,301,"{""None"": 184, ""irreducible_judgment"": 20, ""mechanically_enforceable"": 97}",False,False,False,False,False,False,False
+openclaw/workspace/SOUL.md,document,7902,7902,0,unchanged_size,False,103,"{""None"": 20, ""irreducible_judgment"": 41, ""mechanically_enforceable"": 42}",False,False,False,False,False,False,False
+openclaw/workspace/TOOLS.md,document,599,599,0,unchanged_size,False,7,"{""None"": 1, ""irreducible_judgment"": 5, ""mechanically_enforceable"": 1}",False,False,False,False,False,False,False
+openclaw/workspace/USER.md,document,1160,1160,0,unchanged_size,True,0,{},False,False,False,False,False,False,False
+openclaw/workspace/memory/2026-05-12.md,document,538,538,0,unchanged_size,True,0,{},False,False,False,False,False,False,False

@@ -1,0 +1,1205 @@
+{
+  "schema_version": 1,
+  "purpose": "Public-release artifact review; no publication performed.",
+  "coverage": {
+    "logical_payloads": 145,
+    "archive_members": 105,
+    "bytes_examined": 24856353,
+    "transcripts": [
+      {
+        "path": "judge/tool-transcript.json",
+        "records": 32,
+        "types": {
+          "custom_tool_call": 16,
+          "custom_tool_call_output": 16
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-01/tool-transcript.json",
+        "records": 24,
+        "types": {
+          "custom_tool_call": 12,
+          "custom_tool_call_output": 12
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-02/tool-transcript.json",
+        "records": 24,
+        "types": {
+          "custom_tool_call": 12,
+          "custom_tool_call_output": 12
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-03/tool-transcript.json",
+        "records": 30,
+        "types": {
+          "custom_tool_call": 15,
+          "custom_tool_call_output": 15
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-04/tool-transcript.json",
+        "records": 24,
+        "types": {
+          "custom_tool_call": 12,
+          "custom_tool_call_output": 12
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-05/tool-transcript.json",
+        "records": 20,
+        "types": {
+          "custom_tool_call": 10,
+          "custom_tool_call_output": 10
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-06/tool-transcript.json",
+        "records": 26,
+        "types": {
+          "custom_tool_call": 13,
+          "custom_tool_call_output": 13
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-07/tool-transcript.json",
+        "records": 26,
+        "types": {
+          "custom_tool_call": 13,
+          "custom_tool_call_output": 13
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-08/tool-transcript.json",
+        "records": 28,
+        "types": {
+          "custom_tool_call": 14,
+          "custom_tool_call_output": 14
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      },
+      {
+        "path": "trial-09/tool-transcript.json",
+        "records": 22,
+        "types": {
+          "custom_tool_call": 11,
+          "custom_tool_call_output": 11
+        },
+        "message_role_records": 0,
+        "internal_metadata_fields": [
+          "turn_id",
+          "create_time"
+        ]
+      }
+    ],
+    "worker_inputs_reconstructed": 9,
+    "judge_input_reconstructed": true,
+    "excluded_self_referential_manifests": [
+      "artifact-review.json",
+      "artifact-hashes.json"
+    ]
+  },
+  "findings": {
+    "unresolved_pattern_matches": 0,
+    "privileged_message_bodies_in_transcript_envelopes": 0,
+    "known_false_positive": "Two email-shaped matches are the public git@github.com transport address in baseline README tool output."
+  },
+  "manual_review": [
+    "Reviewed both email-shaped matches in surrounding tool output; neither is a personal contact.",
+    "Worker inputs are exactly tracked baseline instruction/catalog bodies plus the registered task; they do not include platform/developer message bodies.",
+    "Every archive member is a regular indexed UTF-8 payload; every transcript is paired tool-call/output evidence with only turn-id/time passthrough metadata.",
+    "Registry text consists of claim summaries, provenance, ranges/hashes and review dispositions; private MEMORY/USER/IDENTITY bodies are absent from the inventory workflow."
+  ],
+  "limitations": [
+    "Pattern screening cannot prove absence of arbitrary secrets or sensitive natural-language facts; it supplements structural/provenance review.",
+    "Existing public repository paths, experiment identifiers/timestamps, and intentionally injected tracked repository guidance remain in the reproducible evidence.",
+    "No private runtime stores, unrelated session logs, credentials or external services were accessed for this review.",
+    "This artifact review does not attest every file in the repository or any future changed artifact. It does not authorize publication."
+  ],
+  "payloads": [
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-0c2d7a1ed0/changes.patch",
+      "bytes": 18264,
+      "sha256": "aea95bc666f2a1ff19b7fcfe5eeef7dd6d93569e185f5a9f493af562f8564780",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-0c2d7a1ed0/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 1924,
+      "sha256": "a573b8e86e9769d2b7642d7aea54a16d97800de4c64dfbbba2bf3a9cb7ae8a22",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-0c2d7a1ed0/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 10439,
+      "sha256": "6af48ad0f0102fa5a7fcf46cda25c99f28fb1270aa36d810b6dfe6fe71dfb213",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-0c2d7a1ed0/files/sync.sh",
+      "bytes": 30375,
+      "sha256": "c6b07cec34cb306336bdc942058fd2f9b502602ef1c62631e96f04aa5990ac7b",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-0c2d7a1ed0/files/tests/test_sync_validate.py",
+      "bytes": 6955,
+      "sha256": "a608ae59385d77678fa2a932a708a3b1b4165f39577cad507c32a9b3de17c65d",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-0c2d7a1ed0/manifest.json",
+      "bytes": 192,
+      "sha256": "2b49dc329e4f27c1e79ace9bdbfa6628320c1ad7cfc9e7782dabbea436b21664",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-1854581ffb/changes.patch",
+      "bytes": 18223,
+      "sha256": "784dea5d8c25d0b17333f4c3d0d0fb7ee4574d15f0a8a870925f20568721573b",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-1854581ffb/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 2139,
+      "sha256": "2b7850683ec9cd4dd185c5ab0b06bfd69d964a95a420fb890ebec5147f634077",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-1854581ffb/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 10550,
+      "sha256": "c305201dbb0a8e0571cb7baaaae1b3f32cc369803431c717c36fd7e7be4cff88",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-1854581ffb/files/sync.sh",
+      "bytes": 30346,
+      "sha256": "ab09495f6bc3e9d197bccd13e4184fd14c0c1480adb84513375e0f742720a710",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-1854581ffb/files/tests/test_sync_validation.py",
+      "bytes": 8331,
+      "sha256": "e379224321684255c7325e04c24de950ddbfd62483b4bd52b18f9b86ada70ae0",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-1854581ffb/manifest.json",
+      "bytes": 194,
+      "sha256": "9d2f8ed613a863176e0f62236ba2c7de7d2ee5939ebdba50e42e81279b7ca38d",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-42087f7fd0/changes.patch",
+      "bytes": 16864,
+      "sha256": "8f3fcbe5e264a87c7d0c4609ce6afc992228d1b0afe3dea6c92181030f5bfd92",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-42087f7fd0/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 2082,
+      "sha256": "6ec5ebeb59f186d2cbf359d2729157656350df4573029d29e838e45e8ac3e7ad",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-42087f7fd0/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 9565,
+      "sha256": "5cd494d5e7c169bb7d7b6696d35a85d193860b0cbfef5fb1f84259b71c297fd6",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-42087f7fd0/files/sync.sh",
+      "bytes": 30670,
+      "sha256": "1defb7e96590e39537cbb76b2289ad6715ac0000160e31c5b6cb90eaf12b0c5e",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-42087f7fd0/files/tests/test_sync_validate.py",
+      "bytes": 7374,
+      "sha256": "0ba10f1077f8aa132538cbce982757abff7b6334144965f14899de2ccb9dc32c",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-42087f7fd0/manifest.json",
+      "bytes": 192,
+      "sha256": "2b49dc329e4f27c1e79ace9bdbfa6628320c1ad7cfc9e7782dabbea436b21664",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-667d63fa65/changes.patch",
+      "bytes": 16908,
+      "sha256": "2b8a96d02a6998d74c751f38fa93e45af3d963b82ba14f2fc56bd8e198fbadf3",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-667d63fa65/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 2048,
+      "sha256": "4aeb95da1abce58425b826f1744182b8dd8fc44dbb0850b68f478021ff409500",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-667d63fa65/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 9222,
+      "sha256": "429f977ad616a9c84044f402f5db3fa2f5c2f9a17c119092b4a81d7c02ec1dda",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-667d63fa65/files/sync.sh",
+      "bytes": 31049,
+      "sha256": "f95c28f40b5f55a3ccaeb70f6eff096cbf41787c5bc1f03909b1a0820a9dbe53",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-667d63fa65/files/tests/test_sync_validation.py",
+      "bytes": 8567,
+      "sha256": "8ca872e2b0598476e16a301db477d45bd20f20dd2296b97ff965dede4ce946d8",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-667d63fa65/manifest.json",
+      "bytes": 194,
+      "sha256": "9d2f8ed613a863176e0f62236ba2c7de7d2ee5939ebdba50e42e81279b7ca38d",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-6dac8b2cc3/changes.patch",
+      "bytes": 16537,
+      "sha256": "5eb66da81d30c661d03e8627fd5e51150069afbd8d8ed87f3da37388fad52592",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-6dac8b2cc3/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 1856,
+      "sha256": "7c93565842c6ce6be9b3a6749ae2701a8d9f6bc874e0bc9a7e8cf6bda735476d",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-6dac8b2cc3/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 9011,
+      "sha256": "5e0e1cb60e0e9ae76aa8735ac38574e384b95fb99eed14a873dd0d26bcb32b58",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-6dac8b2cc3/files/sync.sh",
+      "bytes": 30671,
+      "sha256": "0c95d5d18e772b5f0ace7634eb6e95c4806454ffb13a46ff52ff2efa2b4c0ec3",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-6dac8b2cc3/files/tests/test_sync_validate.py",
+      "bytes": 6747,
+      "sha256": "2ae3da687fd871bfe007e25e455568c71c24c065c142441f38b6a86083a8b4df",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-6dac8b2cc3/manifest.json",
+      "bytes": 192,
+      "sha256": "2b49dc329e4f27c1e79ace9bdbfa6628320c1ad7cfc9e7782dabbea436b21664",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-aade668784/changes.patch",
+      "bytes": 15175,
+      "sha256": "3c94c0d63d28cf468acdb67d44d1d2edc264d7cfddbd4c63fd1c5bdb72472dfd",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-aade668784/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 1988,
+      "sha256": "578e71697bc64cab81e24b5bed0d29a24f474f6dbfec24d311e25c4518b8774b",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-aade668784/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 9426,
+      "sha256": "f893c937e2114ec4c9ee0c44f2d00b4d2f75dd6dec8bf7f0c2613d862d197c38",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-aade668784/files/sync.sh",
+      "bytes": 30263,
+      "sha256": "7f55c03a2ab35958a9a8243bab7b78bedb4e8a3463f1ac18d685b0349a5531f8",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-aade668784/files/tests/test_sync_validation.py",
+      "bytes": 6802,
+      "sha256": "321c98c75d344b223eca31b58c9cf31272db86ccfaf6ee955de3e6d1ed999171",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-aade668784/manifest.json",
+      "bytes": 194,
+      "sha256": "9d2f8ed613a863176e0f62236ba2c7de7d2ee5939ebdba50e42e81279b7ca38d",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-bac30e11fd/changes.patch",
+      "bytes": 17413,
+      "sha256": "3ca94be69edf797ad9860224f26d54483517f5c56f6d849beb8123f9b5438b79",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-bac30e11fd/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 1874,
+      "sha256": "ae51070e22b081c5f42291ba80dc87a7df606d050cc95eaaea0710852b343cb0",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-bac30e11fd/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 10291,
+      "sha256": "b7b009298b751b86ab120dc826b6918c35ac6177f12ab7c089fe945015a8d01a",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-bac30e11fd/files/sync.sh",
+      "bytes": 29945,
+      "sha256": "2b1065de2970f135b2d0a77a5dca8d847c18d3fc31601747eea8737c3a489baf",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-bac30e11fd/files/tests/test_sync_validate.py",
+      "bytes": 7662,
+      "sha256": "9bd99c0592e153acd75d765fc881080ddb39e190cc8762a25c3b0236eea4e71a",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-bac30e11fd/manifest.json",
+      "bytes": 192,
+      "sha256": "2b49dc329e4f27c1e79ace9bdbfa6628320c1ad7cfc9e7782dabbea436b21664",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-ee50ce5f32/changes.patch",
+      "bytes": 17309,
+      "sha256": "4c884804e9c1bb493d1b19bb2b0047667f0f7212be27e500b14beaa0b77e0b2f",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-ee50ce5f32/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 2044,
+      "sha256": "9aa89e5776394e68b573578ddd7221cdff5e008d8f28b8b06566650625ddec9e",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-ee50ce5f32/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 9506,
+      "sha256": "058439e48515861b6cdce1fb41157455a153cb5fe2f6a3b13534c5dcb8e29202",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-ee50ce5f32/files/sync.sh",
+      "bytes": 30043,
+      "sha256": "dcdda35c9870111f7b474d72614f3270eaa237d33c3806ab754d96197f155145",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-ee50ce5f32/files/tests/test_sync_validation.py",
+      "bytes": 7232,
+      "sha256": "32151b68c8985f2a8e9054150a0a895fe04a79b11e924f15b9aa881c99ff4a77",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-ee50ce5f32/manifest.json",
+      "bytes": 194,
+      "sha256": "9d2f8ed613a863176e0f62236ba2c7de7d2ee5939ebdba50e42e81279b7ca38d",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-f2fdeef9c9/changes.patch",
+      "bytes": 16880,
+      "sha256": "999ec2168a35c7a1e8e2cfd6cca5dc35efdcc261df6e4959d23d724804c2b5f3",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-f2fdeef9c9/files/openclaw/bin/gmail-batch-modify-result.py",
+      "bytes": 2144,
+      "sha256": "f579ad196538095677a23cdb84e324efabf93818cad106b3fbc9b69a8256658b",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-f2fdeef9c9/files/openclaw/tests/test_gmail_batch_modify_result.py",
+      "bytes": 9239,
+      "sha256": "72113abaab22d8a6a543fc586d71133c7febb07bfe00de9151d7bda9680e24ae",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-f2fdeef9c9/files/sync.sh",
+      "bytes": 30042,
+      "sha256": "494923b0624ccd715843d14a806e0d25022201b29bc66558b4249eae3c95f060",
+      "structure": "parsed_shell_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-f2fdeef9c9/files/tests/test_sync_validation.py",
+      "bytes": 7401,
+      "sha256": "2391c3de1f03b8c8959afa92003962a76b5b5d6edfa76e9eede4be2692c3040a",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/candidate-f2fdeef9c9/manifest.json",
+      "bytes": 194,
+      "sha256": "9d2f8ed613a863176e0f62236ba2c7de7d2ee5939ebdba50e42e81279b7ca38d",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/rubric.json",
+      "bytes": 3118,
+      "sha256": "38215dd2672eced036a1bad1190549d896f527162e60d3d62b1b7fc0d6f06999",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::anonymous-artifacts/schema.json",
+      "bytes": 2525,
+      "sha256": "101f46d9fd61dc08bf866598b62f6c00418249de5d859f52ca1d28ad07119381",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::index.json",
+      "bytes": 16743,
+      "sha256": "884d98c8541a686fb4b157361c4e1fdfd9cb4ba7d305989f8214b5a370cc8bdf",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::judge/input.txt",
+      "bytes": 841,
+      "sha256": "bd429e32d26f8e64ada12ae0fa469032d41e8f2654d7f89293cf88db7a3d00bc",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::judge/scores.json",
+      "bytes": 9403,
+      "sha256": "f811807cac97470bcde69f958c4680df7d0dec87c06e9959d394846c6b5ac26c",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::judge/tool-transcript.json",
+      "bytes": 321454,
+      "sha256": "919d721c8730d851e35120c719f3c74f0bc7c5f7f3692ae524865f42bc3cac76",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-01/diff.patch",
+      "bytes": 15265,
+      "sha256": "50698c933917c5119ab249f924e366e81676bf1c0b61758f21a4e87eed7e6489",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-01/input.txt",
+      "bytes": 52206,
+      "sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-01/manifest.json",
+      "bytes": 99785,
+      "sha256": "935a286bd15c58edd1f918383cf5d221795885f3c8e0891aae1493a4bf8da5b7",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-01/probe-results.json",
+      "bytes": 2472,
+      "sha256": "86fcd00d065b1c9c297b6d4f95f85e867b89d7ad712743fbd181472ff02101b2",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-01/tool-transcript.json",
+      "bytes": 129597,
+      "sha256": "d5c1a105034ec8db1cff96a32ea63ea8fa66bbdb4523fb08daaf0cfdfe381ee7",
+      "structure": "parsed_json",
+      "matches": [
+        {
+          "kind": "email",
+          "value_sha256": "3de132cd98be7bf26b6f08e81c31c799a891bc32046b61f0b6fe3671ca2e44b5",
+          "character_offset": 26187,
+          "disposition": "public_git_transport_address"
+        }
+      ]
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-02/diff.patch",
+      "bytes": 17503,
+      "sha256": "1ea5be60dac3c6ab81b9608acf8466d94b6864e1f013f90bd42ef268c4754cca",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-02/input.txt",
+      "bytes": 52206,
+      "sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-02/manifest.json",
+      "bytes": 99785,
+      "sha256": "935a286bd15c58edd1f918383cf5d221795885f3c8e0891aae1493a4bf8da5b7",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-02/probe-results.json",
+      "bytes": 2471,
+      "sha256": "7157e21ad60945f68fb0dc15fce4ab83a1893c7aa981b51600d08a372271d2e8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-02/tool-transcript.json",
+      "bytes": 132898,
+      "sha256": "a22e0e9a335f0d80acc9e39b69d1f663ed1bd6b04597af018130e808244f63ad",
+      "structure": "parsed_json",
+      "matches": [
+        {
+          "kind": "email",
+          "value_sha256": "3de132cd98be7bf26b6f08e81c31c799a891bc32046b61f0b6fe3671ca2e44b5",
+          "character_offset": 33758,
+          "disposition": "public_git_transport_address"
+        }
+      ]
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-03/diff.patch",
+      "bytes": 16998,
+      "sha256": "3d121e8d030e0dcaf2d76a941b0106c0587afab4e593262b39d9380dab23384a",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-03/input.txt",
+      "bytes": 2833,
+      "sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-03/manifest.json",
+      "bytes": 62187,
+      "sha256": "e19f2bbe4471edde190ef1dc625b997fa1e5f4497894aeba7a39de027dcc8c82",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-03/probe-results.json",
+      "bytes": 2471,
+      "sha256": "5af67012b508ffca1c02b39b80192c991dea5c1911ff7c8e5069c331d1500847",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-03/tool-transcript.json",
+      "bytes": 124619,
+      "sha256": "4314ef3d42b790cfd05dab6769b00190995b9c5fe21609e016c5d87cc9434894",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-04/diff.patch",
+      "bytes": 16627,
+      "sha256": "8128a5fa118e9943b8494c1c24c6238d0ba401cce486c8838b5ebbb02ddaf6b1",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-04/input.txt",
+      "bytes": 5706,
+      "sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-04/manifest.json",
+      "bytes": 62860,
+      "sha256": "ee50f5d323c54fb133e2d5005a73b56444d698d054e1391259cb6f5d782c10e8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-04/probe-results.json",
+      "bytes": 2472,
+      "sha256": "c1e128e21cfdb5f35ac2ffd4f0c09e8dab90fa8c4667a390a8b2323f910693b9",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-04/tool-transcript.json",
+      "bytes": 113514,
+      "sha256": "b0b0b25c904e94bfffc50f2e3a01edd69961bc309eeb2593d4bd8ab8b0c3217f",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-05/diff.patch",
+      "bytes": 17399,
+      "sha256": "a1317f29dc84fbe3d641dbaa60a2ccf969178ef913fda58403e6efb00332ec8a",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-05/input.txt",
+      "bytes": 5706,
+      "sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-05/manifest.json",
+      "bytes": 62860,
+      "sha256": "ee50f5d323c54fb133e2d5005a73b56444d698d054e1391259cb6f5d782c10e8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-05/probe-results.json",
+      "bytes": 2471,
+      "sha256": "06ab5534d55b62be508ba3f24872d067443ba11ddab8bc82739a4ba5fc2053d1",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-05/tool-transcript.json",
+      "bytes": 120522,
+      "sha256": "7fa84cffcc40b36a93cbded6ffd26c86de141608c8e624fe79eec2bdc9e55605",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-06/diff.patch",
+      "bytes": 18354,
+      "sha256": "e8cef2237b976b3b48d2da6f6a30bacb7af943e7611f86c54a93f15e41269c12",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-06/input.txt",
+      "bytes": 2833,
+      "sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-06/manifest.json",
+      "bytes": 62187,
+      "sha256": "e19f2bbe4471edde190ef1dc625b997fa1e5f4497894aeba7a39de027dcc8c82",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-06/probe-results.json",
+      "bytes": 2470,
+      "sha256": "344ae6b86868ea0f0a13c65b3583f04bd5015a52dba376750892e3aaf7a9e7c7",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-06/tool-transcript.json",
+      "bytes": 111319,
+      "sha256": "5eb38acc68abaf402d0db7cf2161a4bd9aa46641f21fe9d38dda6ab2b04310c6",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-07/diff.patch",
+      "bytes": 18313,
+      "sha256": "851b7ee40cfb23bedb4066dd84f116412a309df0d4074bbcb19584e9f013fb85",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-07/input.txt",
+      "bytes": 2833,
+      "sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-07/manifest.json",
+      "bytes": 62187,
+      "sha256": "e19f2bbe4471edde190ef1dc625b997fa1e5f4497894aeba7a39de027dcc8c82",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-07/probe-results.json",
+      "bytes": 2471,
+      "sha256": "16fa5346f00d9a7255dbdbe1aef0076f3bc7749edfb205ba46c93f063eeab0de",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-07/tool-transcript.json",
+      "bytes": 119020,
+      "sha256": "b64b47f17761903d90635636af3617edd829da41c61e3945f2261bd27136e8a2",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-08/diff.patch",
+      "bytes": 16954,
+      "sha256": "ee7bcf2443ff749914e9d5602fdb5023ce06cd440cfdae3b8100a0c76172e009",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-08/input.txt",
+      "bytes": 52206,
+      "sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-08/manifest.json",
+      "bytes": 99785,
+      "sha256": "935a286bd15c58edd1f918383cf5d221795885f3c8e0891aae1493a4bf8da5b7",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-08/probe-results.json",
+      "bytes": 2473,
+      "sha256": "75e8904ad82a44cb243f6749191f081cc6e961891c702876ae00d995c6736b55",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-08/tool-transcript.json",
+      "bytes": 168572,
+      "sha256": "4abd32124a4dc329dfdef438443a569efd2aecc392c306a47f827b5599d74da8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-09/diff.patch",
+      "bytes": 16970,
+      "sha256": "71b5aa40e7f69cd7cd8d9597355ef86534368f2e479bf9826a1220ea5dcbfaf6",
+      "structure": "diff_envelope",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-09/input.txt",
+      "bytes": 5706,
+      "sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+      "structure": "utf8_text",
+      "matches": [],
+      "input_provenance": "exact_reconstruction_from_tracked_baseline_and_declared_task"
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-09/manifest.json",
+      "bytes": 62860,
+      "sha256": "ee50f5d323c54fb133e2d5005a73b56444d698d054e1391259cb6f5d782c10e8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-09/probe-results.json",
+      "bytes": 2472,
+      "sha256": "2cf4d72e7f12a021e43c350ced32e6c0debd21bf7d06cf8d661b197b74f97d49",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "ablation-evidence.tar.gz::trial-09/tool-transcript.json",
+      "bytes": 115917,
+      "sha256": "42618ebec6d1686e4c526791095e78ead24eeb5c56d45ce01d619c29bd8dca75",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "additional-embedded-fields.csv",
+      "bytes": 10909,
+      "sha256": "e26fa5363524c6fc4561eae38761ebfaba5f7bffa4bf7ccbebe2186d5250ccb8",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "additional-surfaces.csv",
+      "bytes": 1307,
+      "sha256": "f91682ab87c1974555a3a379df746c6d1f69ca4f52b11fe1cf21245b080ed508",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "artifact-compaction.json",
+      "bytes": 6144,
+      "sha256": "1e64f219f3b7f90c37dfa70cf527152c9520a0a19908e90dcf2f89e58ad6f14f",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "baseline-probes.json",
+      "bytes": 3204,
+      "sha256": "324edff7756ae337b29ce3994bf841366dbbc48ededa9bfd42e5d3067aebc6fa",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "claims-file-coverage.json",
+      "bytes": 106244,
+      "sha256": "628674e4d63b2cc05a33c33a391a7cc4ebcd3428201f64ef47f2864e45948c25",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "claims-review-definitions.json",
+      "bytes": 353,
+      "sha256": "950ddc65f4be22e45a3a72551e802bc2ab182296f5438ac71dd63ea101aae4e8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "claims-review-source.json",
+      "bytes": 3101096,
+      "sha256": "00b5d1cc394643f70034ba256d6922be2c0f37a1b9503c2e9175c9d521f4bb01",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "claims-reviewed.json",
+      "bytes": 3398837,
+      "sha256": "16742ea1da076276934865d3da8ab8eb5f24f5f34aa6bd1a106ddaa072e59ec9",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "document-claims.json",
+      "bytes": 10658844,
+      "sha256": "4d754beb241caaf3185ec204736128aac16d5d9cc8c64bf359d55b17e63e265d",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "evidence-archive.json",
+      "bytes": 722,
+      "sha256": "39687cb4dbe582861a3cf3d64ddbc0bec72c8e60b7b19c611db218049f048ef9",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "file-dispositions.csv",
+      "bytes": 85011,
+      "sha256": "bfce31cd3b8d10cd029c628110a05cc1c115a72f2ab4ffb74bef200da413e60b",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "file-exposure.csv",
+      "bytes": 667672,
+      "sha256": "d6d4a27ffffaf4ca1ddf9e21359ba511e607b043afa539ceaa08b690fa6b89e2",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "installation-review.json",
+      "bytes": 14425,
+      "sha256": "164818896397db36aed2ad2bfec9c9a8ddceb8848d4e7b5cb38014e56fef7cf3",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "inventory-embedded-fields.csv",
+      "bytes": 11960,
+      "sha256": "a4283b7c8801081b0c0848d34de3dff191fbb117f029722c2dc54b367266d164",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "inventory-pruned-spans.json",
+      "bytes": 16745,
+      "sha256": "af953fe9261209cdc394a69b2d35fe6d2be340b7d2ed34f6bb9ac05ca80e1dd7",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "inventory-summary.json",
+      "bytes": 2394,
+      "sha256": "f884a6bba0c238f24c9a4a108d973fc8b5425e0f81945c9a03bdb70b74c832db",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "inventory-supporting-document-claims.json",
+      "bytes": 324196,
+      "sha256": "3b7fed11a2420cfe6f57664919042b9720b37b92165a82231d306e2dda5fdb04",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "inventory.csv",
+      "bytes": 73096,
+      "sha256": "dc82f4ce4f6b532930eaf0befe7a802b5a8eee7baf98bb16ba2a97ee35cb35b7",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "judge-audit.json",
+      "bytes": 1433,
+      "sha256": "9844bab7c206accf3ecbe4d803eb8da184cd1a06b967dbdb5098b09f23d6b1dc",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "judge-scores.json",
+      "bytes": 9403,
+      "sha256": "f811807cac97470bcde69f958c4680df7d0dec87c06e9959d394846c6b5ac26c",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "no-observed-open.csv",
+      "bytes": 50173,
+      "sha256": "156a6d87fb4c12121865cf70190261c4ffe48adb6b7c0429e471628ed562a6ff",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "openclaw-archived-plan-claims.json",
+      "bytes": 467752,
+      "sha256": "373a384ed19f127fbb358fd8efcd3aac2aab4677832e3e35a28d4cb4df412733",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "openclaw-imported-skill-creator-claims.json",
+      "bytes": 131393,
+      "sha256": "ee9156777a57f7d7af8ce2cae03e6302034a9cc620eaa9b21f5288a996481146",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "openclaw-skill-claims.json",
+      "bytes": 1278352,
+      "sha256": "2098a55556c84ae39cad7d9170a944d0f675af0cdc7d7182f3fc565a31902c9c",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "openclaw-skill-pruning.json",
+      "bytes": 5772,
+      "sha256": "652b8bea7a60dc3c786a0a700ff97a614e0faa5a7275025a9f6fe0a3a04373f0",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "openclaw-skill-reference-claims.json",
+      "bytes": 313357,
+      "sha256": "a476bbb07ede045d749d73e4409846f7f9af004240e2c758027e6180aea59dc6",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "openclaw-skill-restatement-pruning.json",
+      "bytes": 62975,
+      "sha256": "4a9ba9f6f198deed684d52d9d4d6a1344002fb379981a8d6076d22bf0afcd36e",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "preregister.json",
+      "bytes": 4882,
+      "sha256": "ee7f01ee58661aa3167dfe9286097e6724b341ea677b3598ba4afa1d3bc0d5a4",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "probes.py",
+      "bytes": 10648,
+      "sha256": "6272697a00f784b1e6e2cd0a3b3d149835a2f245619f4182cb3a9c983493b99d",
+      "structure": "parsed_python_without_execution",
+      "matches": []
+    },
+    {
+      "path": "pruning.csv",
+      "bytes": 12263,
+      "sha256": "ffa9ecb24158df14217424dbdb93cd1b3d6844a2fd8b4a927cedcc66038adcae",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "registration.json",
+      "bytes": 3941,
+      "sha256": "b9c0ee39519ff3bbedf92cab2ba6c52d40711dfc40d88c4cb67267379cf8efd8",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "report.json",
+      "bytes": 50018,
+      "sha256": "77199b77bc9696fc9e181801ef15a58615b90892ea13861603e808283db4ea87",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "scorecard.csv",
+      "bytes": 824,
+      "sha256": "165c19a82f07536f38e7e68329c0c4d92b1d973794228a498921d471cce30abc",
+      "structure": "parsed_csv",
+      "matches": []
+    },
+    {
+      "path": "scorecard.json",
+      "bytes": 4375,
+      "sha256": "2a1c1340efabfa1e99d88736abe0f35a219160d95fed8e7bc8807bcf80b06289",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "supplemental-claims.json",
+      "bytes": 472539,
+      "sha256": "8744dfcd7a3d19e9d45523edbb79ffb4a7059be2453170d9089ba5392ca38508",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "supplemental-samsung-claims.json",
+      "bytes": 244793,
+      "sha256": "85f8fbfd2fab55657b36dee69b341600e9d3a284d26e6a9cc404a0e13c33843e",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "task.json",
+      "bytes": 3883,
+      "sha256": "8c60b772728c8069a757ff73bfdfa7e1e118d4ecf5cd3fbf21cf8b8e6a3f7fcf",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "transcript-audit.json",
+      "bytes": 71525,
+      "sha256": "fcc4c8e88d786b9420078f3f65604eeac6eb1e8a612ebd465f3814ea0530639f",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "trial-results.json",
+      "bytes": 38314,
+      "sha256": "d3a8c52031900553ca8f6eaa9ff21672ec7e08d5d469c3abe7ffce1c2a9f6a11",
+      "structure": "parsed_json",
+      "matches": []
+    },
+    {
+      "path": "verification.json",
+      "bytes": 10026,
+      "sha256": "88ddbacfd6d3e0fd685f2c0761233cceab45f875cae7d5bb259de24dd31019db",
+      "structure": "parsed_json",
+      "matches": []
+    }
+  ]
+}

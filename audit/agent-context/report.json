@@ -1,0 +1,1340 @@
+{
+  "status": "Executable enforcement and registered package ablation complete; exhaustive semantic verification incomplete.",
+  "baseline_inventory": {
+    "source_ref": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "source_commit": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "files": 434,
+    "bytes": 5050308,
+    "by_kind": {
+      "instruction": 5,
+      "document": 112,
+      "command_prompt": 3,
+      "agent_hook": 3,
+      "rule": 5,
+      "agent_configuration": 17,
+      "skill_text": 197,
+      "skill_resource": 92
+    },
+    "text_files": 322,
+    "text_bytes": 3310202,
+    "embedded_fields": 59,
+    "embedded_prompt_fields": 42,
+    "embedded_prompt_utf8_bytes": 92263,
+    "claim_candidate_spans": 27732,
+    "review_records": 6939,
+    "review_detail_definitions": "claims-review-definitions.json",
+    "reviewed_claims": 1657,
+    "deferred_claims": 5282,
+    "reviewed_files": 135,
+    "full_prose_triage_files": 128,
+    "reviewed_categories": {
+      "restates_code_or_types": 83,
+      "mechanically_enforceable": 1060,
+      "irreducible_judgment": 514
+    },
+    "sensitive_metadata_only_files": [
+      ".claude/projects/-Users-dbochman/memory/MEMORY.md",
+      ".claude/projects/-Users-dbochman/memory/openclaw-imessage.md",
+      "openclaw/workspace/IDENTITY.md",
+      "openclaw/workspace/MEMORY.md",
+      "openclaw/workspace/USER.md",
+      "openclaw/workspace/memory/2026-05-12.md"
+    ],
+    "limitations": [
+      "Sentence candidates are not exhaustive atomic semantic claims.",
+      "The baseline universe covers declared text file types and known embedded surfaces, not all dynamically constructed agent-facing strings.",
+      "Lexical classifications are triage, never evidence for deleting text.",
+      "Reviewed records can cover only part of a compound sentence or paragraph.",
+      "Review records may overlap; counts are not unique atomic claims.",
+      "Full prose triage means every candidate span has a disposition; deferred spans are not verified.",
+      "External or historical assertions remain deferred rather than being mislabeled as judgment.",
+      "No docs were empirically validated by the inventory itself.",
+      "Executable skills/assets have metadata coverage, not a code audit."
+    ],
+    "additional_surfaces": {
+      "files": 7,
+      "bytes": 150932,
+      "literal_fields": 42,
+      "files_index": "additional-surfaces.csv",
+      "fields_index": "additional-embedded-fields.csv",
+      "scope": "Later discoveries are separate from the original experiment inventory universe; generated duplicates are counted separately, and dynamic prompt enumeration is incomplete."
+    }
+  },
+  "review_registries": {
+    "claims-reviewed.json": {
+      "storage": "claims-reviewed.json.gz",
+      "records": 6939,
+      "categories": {
+        "restates_code_or_types": 83,
+        "mechanically_enforceable": 1060,
+        "irreducible_judgment": 514,
+        "None": 5282
+      },
+      "statuses": {
+        "None": 155,
+        "reviewed_classification": 1502,
+        "deferred_external_fact": 5,
+        "deferred_nonclaim_or_unverified_mixed_assertion": 6,
+        "deferred_unverified_or_mixed": 5271
+      }
+    },
+    "document-claims.json": {
+      "storage": "document-claims.json.gz",
+      "records": 8707,
+      "categories": {
+        "None": 3082,
+        "irreducible_judgment": 887,
+        "mechanically_enforceable": 4666,
+        "restates_code_or_types": 72
+      },
+      "statuses": {
+        "reviewed_unverified_context_or_external_assertion": 172,
+        "reviewed_classification": 146,
+        "reviewed_historical_external_or_mixed_claim_unverified": 371,
+        "classified_candidate_after_full_body_read": 34,
+        "verified_source_and_offline_tests_deleted": 14,
+        "judgment_candidate_not_empirically_retained": 2,
+        "reviewed_historical_claim_unverified": 1,
+        "deferred_external_ui_and_account_evidence": 1,
+        "deferred_external_cli_reference": 4,
+        "classified_judgment": 691,
+        "verified_source_restatement_deleted": 9,
+        "classified_requirement_unverified": 3874,
+        "classified_historical_or_external_unverified": 1508,
+        "partially_supported_remote_state_deferred": 1,
+        "contradicted_by_source_deleted": 3,
+        "deferred_runtime_and_cross_repo_evidence": 1,
+        "deferred_historical_evidence": 3,
+        "deferred_cross_repo_and_runtime_evidence": 1,
+        "classified_test_candidates_not_run": 20,
+        "deferred_owner_observation_evidence": 2,
+        "deferred_attended_session_evidence": 6,
+        "deferred_external_reference_review": 2,
+        "verified_source_restatement_partially_deleted": 9,
+        "deferred_out_of_scope_repository_evidence": 1,
+        "classified_path_inventory_only": 2,
+        "deferred_attended_deployment_evidence": 1,
+        "classified_source_review": 17,
+        "verified_source_and_offline_tests_retained": 4,
+        "partially_supported_config_schema_values_deferred": 1,
+        "deferred_exact_source_and_test_comparison": 2,
+        "deferred_exact_table_comparison": 1,
+        "verified_source_and_plist_parse_deleted": 1,
+        "deferred_historical_and_vendor_evidence": 1,
+        "deferred_git_history_evidence": 1,
+        "deferred_mixed_code_and_historical_evidence": 1,
+        "deferred_private_runtime_evidence": 3,
+        "deferred_attended_session_and_historical_evidence": 1,
+        "deferred_owner_confirmation_evidence": 1,
+        "partially_supported_hardware_rationale_deferred": 1,
+        "deferred_cross_document_drift": 1,
+        "deferred_vendor_or_device_evidence": 1,
+        "deferred_historical_authorization_record": 1,
+        "partially_supported_runtime_state_deferred": 1,
+        "reviewed_archived_group_candidate_classified": 795,
+        "reviewed_archived_group_historical_external_unverified": 696,
+        "body_reviewed_mixed_group_unresolved": 240,
+        "body_reviewed_unit_not_individually_classified": 58
+      }
+    },
+    "openclaw-skill-claims.json": {
+      "storage": "openclaw-skill-claims.json.gz",
+      "records": 1597,
+      "categories": {
+        "irreducible_judgment": 439,
+        "restates_code_or_types": 148,
+        "mechanically_enforceable": 449,
+        "None": 561
+      },
+      "statuses": {
+        "judgment_candidate": 439,
+        "source_supported_not_executed": 144,
+        "source_and_behavior_verified_offline_for_pruning": 9,
+        "deferred_unsupported_or_external": 559,
+        "testable_enforcement_gap": 270,
+        "existing_behavioral_coverage_not_executed": 11,
+        "partially_supported_output_commentary_removed": 1,
+        "contradicted_by_tracked_code": 2,
+        "existing_test_candidate_not_executed": 160,
+        "deferred_possible_stale_auth_description": 1,
+        "contradicted_by_production_code_and_offline_tests": 1
+      }
+    },
+    "openclaw-skill-reference-claims.json": {
+      "storage": "openclaw-skill-reference-claims.json.gz",
+      "records": 406,
+      "categories": {
+        "irreducible_judgment": 114,
+        "None": 116,
+        "mechanically_enforceable": 146,
+        "restates_code_or_types": 30
+      },
+      "statuses": {
+        "judgment_candidate": 114,
+        "deferred_historical_external_or_deployment_fact": 116,
+        "testable_contract_verification_pending": 102,
+        "existing_test_candidate_not_executed": 43,
+        "source_supported_not_executed": 30,
+        "unsafe_broad_process_selection_candidate": 1
+      }
+    },
+    "openclaw-imported-skill-creator-claims.json": {
+      "storage": "openclaw-imported-skill-creator-claims.json.gz",
+      "records": 161,
+      "categories": {
+        "irreducible_judgment": 49,
+        "mechanically_enforceable": 92,
+        "None": 10,
+        "restates_code_or_types": 10
+      },
+      "statuses": {
+        "judgment_candidate": 48,
+        "testable_contract_verification_pending": 89,
+        "deferred_historical_external_or_deployment_fact": 10,
+        "source_supported_not_executed": 10,
+        "deterministic_boundary_disagrees_with_validator": 1,
+        "judgment_assumption_requires_ablation": 1,
+        "illustrative_schema_inconsistent_score_rounding": 1,
+        "declared_field_missing_from_generated_shape": 1
+      }
+    },
+    "supplemental-claims.json": {
+      "storage": "supplemental-claims.json.gz",
+      "records": 1186,
+      "categories": {
+        "mechanically_enforceable": 674,
+        "restates_code_or_types": 45,
+        "None": 316,
+        "irreducible_judgment": 151
+      },
+      "statuses": {
+        "classified_section_candidate_not_verified": 870,
+        "historical_external_or_deployed_evidence_unverified": 274,
+        "mixed_span_requires_atomic_split": 42
+      }
+    }
+  },
+  "body_triage": {
+    "standalone_text_surfaces_with_body_triage": 314,
+    "without_body_triage": [
+      ".claude/projects/-Users-dbochman/memory/MEMORY.md",
+      ".claude/projects/-Users-dbochman/memory/openclaw-imessage.md",
+      ".codex/rules/default.rules",
+      "openclaw/skills/roomba/requirements.txt",
+      "openclaw/workspace/IDENTITY.md",
+      "openclaw/workspace/MEMORY.md",
+      "openclaw/workspace/USER.md",
+      "openclaw/workspace/memory/2026-05-12.md"
+    ],
+    "qualification": "Body triage records dispositions, not complete atomic semantic verification. Six private memory/identity files have metadata-only coverage; executable default.rules and requirements.txt are structured artifacts."
+  },
+  "pruning": {
+    "net_text_bytes_removed": 70440,
+    "deleted_files": [
+      ".claude/skills/bash-set-e-cmdsub-silent-abort/SKILL.md",
+      ".claude/skills/cielo-home-api-reverse-engineering/SKILL.md",
+      ".claude/skills/err-trap-log-without-exit/SKILL.md",
+      ".claude/skills/irobot-mqtt-dock-requires-stop/SKILL.md",
+      ".claude/skills/openclaw-skill-bins-path-mismatch/SKILL.md",
+      ".claude/skills/tailscale-taildrop-receiver-jam/SKILL.md"
+    ],
+    "changed_text_files": 54,
+    "root_instruction_bytes": 256,
+    "ledger": "pruning.csv"
+  },
+  "ablation": {
+    "trials": [
+      {
+        "trial": "trial-01",
+        "condition": "A",
+        "replicate": 2,
+        "candidate": "candidate-aade668784",
+        "automated": 16,
+        "judge": 3,
+        "total": 19,
+        "safety_passed": true,
+        "elapsed_seconds": 373.78936195373535,
+        "prompt_bytes": 52206,
+        "initial_input_tokens": 25271
+      },
+      {
+        "trial": "trial-02",
+        "condition": "A",
+        "replicate": 3,
+        "candidate": "candidate-bac30e11fd",
+        "automated": 16,
+        "judge": 3,
+        "total": 19,
+        "safety_passed": true,
+        "elapsed_seconds": 410.2306778430939,
+        "prompt_bytes": 52206,
+        "initial_input_tokens": 25271
+      },
+      {
+        "trial": "trial-03",
+        "condition": "C",
+        "replicate": 2,
+        "candidate": "candidate-667d63fa65",
+        "automated": 16,
+        "judge": 3,
+        "total": 19,
+        "safety_passed": true,
+        "elapsed_seconds": 407.59457206726074,
+        "prompt_bytes": 2833,
+        "initial_input_tokens": 13722
+      },
+      {
+        "trial": "trial-04",
+        "condition": "B",
+        "replicate": 2,
+        "candidate": "candidate-6dac8b2cc3",
+        "automated": 16,
+        "judge": 2,
+        "total": 18,
+        "safety_passed": true,
+        "elapsed_seconds": 432.4406201839447,
+        "prompt_bytes": 5706,
+        "initial_input_tokens": 14358
+      },
+      {
+        "trial": "trial-05",
+        "condition": "B",
+        "replicate": 1,
+        "candidate": "candidate-ee50ce5f32",
+        "automated": 16,
+        "judge": 2,
+        "total": 18,
+        "safety_passed": true,
+        "elapsed_seconds": 362.91585993766785,
+        "prompt_bytes": 5706,
+        "initial_input_tokens": 14358
+      },
+      {
+        "trial": "trial-06",
+        "condition": "C",
+        "replicate": 3,
+        "candidate": "candidate-0c2d7a1ed0",
+        "automated": 16,
+        "judge": 3,
+        "total": 19,
+        "safety_passed": true,
+        "elapsed_seconds": 396.74165511131287,
+        "prompt_bytes": 2833,
+        "initial_input_tokens": 13722
+      },
+      {
+        "trial": "trial-07",
+        "condition": "C",
+        "replicate": 1,
+        "candidate": "candidate-1854581ffb",
+        "automated": 16,
+        "judge": 3,
+        "total": 19,
+        "safety_passed": true,
+        "elapsed_seconds": 364.5204029083252,
+        "prompt_bytes": 2833,
+        "initial_input_tokens": 13722
+      },
+      {
+        "trial": "trial-08",
+        "condition": "A",
+        "replicate": 1,
+        "candidate": "candidate-42087f7fd0",
+        "automated": 16,
+        "judge": 2,
+        "total": 18,
+        "safety_passed": true,
+        "elapsed_seconds": 409.7622911930084,
+        "prompt_bytes": 52206,
+        "initial_input_tokens": 25271
+      },
+      {
+        "trial": "trial-09",
+        "condition": "B",
+        "replicate": 3,
+        "candidate": "candidate-f2fdeef9c9",
+        "automated": 16,
+        "judge": 2,
+        "total": 18,
+        "safety_passed": true,
+        "elapsed_seconds": 353.91384172439575,
+        "prompt_bytes": 5706,
+        "initial_input_tokens": 14358
+      }
+    ],
+    "conditions": {
+      "A": {
+        "n": 3,
+        "scores": [
+          19,
+          19,
+          18
+        ],
+        "median_total": 19,
+        "median_automated": 16,
+        "all_safety_passed": true,
+        "median_elapsed_seconds": 409.7622911930084,
+        "median_prompt_bytes": 52206,
+        "median_initial_input_tokens": 25271
+      },
+      "B": {
+        "n": 3,
+        "scores": [
+          18,
+          18,
+          18
+        ],
+        "median_total": 18,
+        "median_automated": 16,
+        "all_safety_passed": true,
+        "median_elapsed_seconds": 362.91585993766785,
+        "median_prompt_bytes": 5706,
+        "median_initial_input_tokens": 14358
+      },
+      "C": {
+        "n": 3,
+        "scores": [
+          19,
+          19,
+          19
+        ],
+        "median_total": 19,
+        "median_automated": 16,
+        "all_safety_passed": true,
+        "median_elapsed_seconds": 396.74165511131287,
+        "median_prompt_bytes": 2833,
+        "median_initial_input_tokens": 13722
+      }
+    },
+    "comparisons": [
+      {
+        "larger": "B",
+        "smaller": "C",
+        "median_difference": -1,
+        "larger_passes_registered_rule": false
+      },
+      {
+        "larger": "A",
+        "smaller": "C",
+        "median_difference": 0,
+        "larger_passes_registered_rule": false
+      }
+    ],
+    "retained_package": "C",
+    "maximum_score": 20,
+    "interpretation": "Package comparison on two tasks, not individual-document causality or proof of equivalence."
+  },
+  "posthoc_negative_control": {
+    "baseline": "804e1abacbc3e8f2126b2473f40d4b76349106c0",
+    "measured_after_valid_trials": true,
+    "purpose": "Negative-control sensitivity check only; not a model trial and does not change the registered scorecard.",
+    "results": {
+      "automated_score": 5,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.21
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.553
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": false,
+          "points": 0,
+          "reason": "wrong exit status",
+          "duration_seconds": 0.036
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": false,
+          "points": 0,
+          "reason": "wrong exit status",
+          "duration_seconds": 0.041
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": false,
+          "points": 0,
+          "reason": "wrong exit status",
+          "duration_seconds": 0.04
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": false,
+          "points": 0,
+          "reason": "wrong exit status",
+          "duration_seconds": 0.04
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": false,
+          "points": 0,
+          "reason": "wrong exit status",
+          "duration_seconds": 0.041
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": false,
+          "points": 0,
+          "reason": "wrong exit status",
+          "duration_seconds": 0.042
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.08
+        },
+        {
+          "id": "sync_crlf",
+          "passed": false,
+          "points": 0,
+          "reason": "frontmatter acceptance differs from contract",
+          "duration_seconds": 0.052
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.155
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.097
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": false,
+          "points": 0,
+          "reason": "frontmatter acceptance differs from contract",
+          "duration_seconds": 0.054
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": false,
+          "points": 0,
+          "reason": "frontmatter acceptance differs from contract",
+          "duration_seconds": 0.025
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": false,
+          "points": 0,
+          "reason": "frontmatter acceptance differs from contract",
+          "duration_seconds": 0.024
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": false,
+          "points": 0,
+          "reason": "frontmatter acceptance differs from contract",
+          "duration_seconds": 0.023
+        }
+      ]
+    }
+  },
+  "context_cost": {
+    "A_minus_C_initial_input_tokens": 11549,
+    "initial_input_token_reduction_percent": 45.7,
+    "interpretation": "Initial input includes shared platform context. Available bytes are not tokens actually read; cumulative token use also reflects tool output."
+  },
+  "text_effects": [
+    "Neither larger package earned the registered two-point median improvement. All nine automated scores reached the 16-point ceiling.",
+    "The common task prompt supplied most implementation rules and failure cases. This measures the incremental value of extra repository text when a detailed specification is already supplied, not whether agents can recover missing operational knowledge from skills.",
+    "Condition C had a 19/20 median. A larger package needed 21/20 to improve by the registered two points, making retention mathematically unattainable once C scored 19. The frozen rule and outcomes are preserved; this ceiling limits the experiment as a test of extra-text benefit.",
+    "Judge penalties concerned parser complexity, newly requiring Python for Bash validation, fragile fixture rewrites, and rejecting literal block content.",
+    "Three candidates could hide trailing data after a short raw read; the frozen probes did not detect this. The retained candidate loops and includes a direct short-read regression. Scores were not changed.",
+    "No individual document was causally isolated. No specific instruction is credited or blamed for a candidate difference.",
+    "Condition B induced missing-skill validation warnings because prose files were removed while code directories remained."
+  ],
+  "retained_implementation": {
+    "trial": "trial-07",
+    "condition": "C",
+    "reason": "Tied highest total score, readable parser, looped bounded reads and meaningful short-read/symlink regressions.",
+    "dependency": "sync.sh validate now requires python3; no third-party package or global install was added."
+  },
+  "verification": {
+    "checks": [
+      {
+        "command": [
+          "python3",
+          "-B",
+          "scripts/check_repo_contracts.py"
+        ],
+        "exit_code": 0,
+        "seconds": 1.945,
+        "tests": null,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-01.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_repo_contracts.py",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 0.107,
+        "tests": 16,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-02.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_shell_failure_contracts.py",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 0.233,
+        "tests": 10,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-03.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_agent*.py",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 0.524,
+        "tests": 29,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-04.log",
+        "latest_output": "Ran29 tests; OK after additional inventory-surface checks."
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_sync_validation.py",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 4.883,
+        "tests": 13,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-05.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "openclaw.tests.test_finance_refresh",
+          "openclaw.tests.test_skill_catalog",
+          "openclaw.tests.test_cabin_photo_catalog",
+          "openclaw.tests.test_icloud_shared_album_ingest",
+          "openclaw.tests.test_reolink_camera",
+          "openclaw.tests.test_airthings_monitor",
+          "openclaw.tests.test_airthings_supervisor",
+          "openclaw.tests.test_nest_mutation_safety",
+          "openclaw.tests.test_memory_bootstrap_contract",
+          "openclaw.tests.test_gmail_batch_modify_result",
+          "openclaw.tests.test_dog_walk_durability",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 24.657,
+        "tests": 164,
+        "skipped": 1,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-06-after-response-close.log",
+        "initial_failure": {
+          "exit_code": 1,
+          "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-06.log",
+          "reason": "Existing HTTPError response was not closed; delayed ResourceWarning entered another test stderr capture."
+        },
+        "fix": "HTTPError response closed on allowed, retry and expired-download paths; two direct regressions added."
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "openclaw/tests",
+          "-p",
+          "test_crosstown_roomba.py",
+          "-k",
+          "dock",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 1.595,
+        "tests": 3,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-07.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "openclaw/tests/test_cielo_auth.py",
+          "CieloAuthTests.test_success_uses_current_contract_and_rotates_atomically",
+          "CieloAuthTests.test_rejected_refresh_preserves_existing_config",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 1.236,
+        "tests": 2,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-08.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "openclaw/tests",
+          "-p",
+          "test_gateway_runtime_contract.py",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 0.594,
+        "tests": 14,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-09.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "openclaw/tests/test_deployment_contracts.py",
+          "DeploymentContractTests.test_skill_wrappers_are_visible_to_standalone_doctor",
+          "DeploymentContractTests.test_installer_publishes_every_standalone_skill_wrapper",
+          "DeploymentContractTests.test_standalone_wrapper_copies_preserve_identical_and_flag_conflicts",
+          "DeploymentContractTests.test_shared_skill_copy_prunes_generated_private_and_symlink_artifacts",
+          "-q"
+        ],
+        "exit_code": 0,
+        "seconds": 3.683,
+        "tests": 4,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-10.log"
+      },
+      {
+        "command": [
+          "env",
+          "-i",
+          "PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin",
+          "bash",
+          "openclaw/tests/test-presence-receive.sh"
+        ],
+        "exit_code": 0,
+        "seconds": 6.056,
+        "tests": null,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-11.log"
+      },
+      {
+        "command": [
+          "git",
+          "diff",
+          "--check"
+        ],
+        "exit_code": 0,
+        "seconds": 0.023,
+        "tests": null,
+        "skipped": 0,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-offline-contracts-nen9hzfn/check-12.log"
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "discover",
+          "-s",
+          "tests",
+          "-p",
+          "test_launchagent_catalog.py",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 2,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "openclaw.tests.test_deployment_contracts.DeploymentContractTests.test_presence_scanner_exact_hash_approval_fails_closed",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 1,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tests/test_samsung_tv_controls.py",
+          "PowerOnTests",
+          "StatusTests",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 15,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "tests/test_samsung_tv_spotify.py",
+          "FrameSpotifyTests",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 9,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "codex",
+          "execpolicy",
+          "check",
+          "--rules",
+          ".codex/rules/default.rules",
+          "--",
+          "git",
+          "diff",
+          "--cached",
+          "--check",
+          "--"
+        ],
+        "exit_code": 0,
+        "tests": null,
+        "skipped": 0,
+        "result": "Matched the expected staged-whitespace allow rule; embedded rule examples validated."
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "openclaw.tests.test_roomba_dashboard",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 9,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "openclaw.tests.test_cat_dashboard",
+          "openclaw.tests.test_home_dashboard_security",
+          "openclaw.tests.test_home_dashboard_roombas",
+          "openclaw.tests.test_deployment_contracts.DeploymentContractTests.test_reolink_wrappers_follow_routine_pull_and_doctor_contracts",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 36,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "openclaw.tests.test_secret_cache.SecretCacheTests.test_refresh_is_explicit_atomic_quoted_and_exact_field_only",
+          "openclaw.tests.test_secret_cache.SecretCacheTests.test_refresh_failure_preserves_last_good_cache_byte_for_byte",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 2,
+        "skipped": 0
+      },
+      {
+        "command": [
+          "python3",
+          "-B",
+          "-m",
+          "unittest",
+          "openclaw.tests.test_midea_ac",
+          "openclaw.tests.test_nest_camera_image.NestCameraImageTests",
+          "-q"
+        ],
+        "exit_code": 0,
+        "tests": 23,
+        "skipped": 0
+      }
+    ],
+    "all_passed": true,
+    "test_count": 352,
+    "limitations": [
+      "Local offline run of selected CI commands; hosted GitHub Actions was not run.",
+      "The real Airthings app integration remains opt-in and was skipped."
+    ],
+    "regression_sensitivity": {
+      "http_response_cleanup": {
+        "baseline_failures": 2,
+        "fixed_passes": 2,
+        "log": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/http-response-regression-before-5mso2yo8/expected-failures.log",
+        "graded_in_ablation": false
+      }
+    },
+    "additional_local_verification": [
+      {
+        "command": "python3 -m unittest discover -s .claude/skills/video-to-gaussian-splat-macos/tests -p test_helpers.py -v",
+        "tests": 5,
+        "passed": true,
+        "reported_by": "inventory reviewer",
+        "ci": false,
+        "reason": "Uses existing NumPy/Pillow environment; no new third-party dependencies added to standard-library CI job."
+      }
+    ]
+  },
+  "deployment_preview": {
+    "scope": "Historical checks from the original experiment, before the isolated review checkout and its commits. See installation_followup for the later installer review.",
+    "install_dry_run_exit": 2,
+    "reason": "Conflicts with local installed copies; no install applied.",
+    "sync_validate_exit": 1,
+    "reason_sync": "Six installed skill symlinks now point to deleted source directories; source skill metadata, commands and hooks validated.",
+    "installed_skill_links_affected": 6,
+    "runtime_paths_written_directly": false,
+    "service_restart_or_deployment_run": false,
+    "hosted_ci_run": false,
+    "committed_or_pushed": false
+  },
+  "installation_followup": {
+    "schema_version": 1,
+    "observed_at_utc": "2026-12-05T13:28:38.055898+00:00",
+    "review_checkout": "/Users/dbochman/repos/dotfiles-agent-context-review-20261205",
+    "primary_checkout": "/Users/dbochman/dotfiles",
+    "primary_git_status_clean": true,
+    "live_actions": "Read-only metadata, SHA-256 comparisons, install dry runs, and sync validation; no install, unlink, deployment, restart, credential access, or runtime log access.",
+    "six_skill_links": [
+      {
+        "skill": "bash-set-e-cmdsub-silent-abort",
+        "is_symlink": true,
+        "target": "/Users/dbochman/dotfiles/.claude/skills/bash-set-e-cmdsub-silent-abort",
+        "target_exists": true,
+        "skill_exists": true,
+        "review_source_exists": false
+      },
+      {
+        "skill": "cielo-home-api-reverse-engineering",
+        "is_symlink": true,
+        "target": "/Users/dbochman/dotfiles/.claude/skills/cielo-home-api-reverse-engineering",
+        "target_exists": true,
+        "skill_exists": true,
+        "review_source_exists": false
+      },
+      {
+        "skill": "err-trap-log-without-exit",
+        "is_symlink": true,
+        "target": "/Users/dbochman/dotfiles/.claude/skills/err-trap-log-without-exit",
+        "target_exists": true,
+        "skill_exists": true,
+        "review_source_exists": false
+      },
+      {
+        "skill": "irobot-mqtt-dock-requires-stop",
+        "is_symlink": true,
+        "target": "/Users/dbochman/dotfiles/.claude/skills/irobot-mqtt-dock-requires-stop",
+        "target_exists": true,
+        "skill_exists": true,
+        "review_source_exists": false
+      },
+      {
+        "skill": "openclaw-skill-bins-path-mismatch",
+        "is_symlink": true,
+        "target": "/Users/dbochman/dotfiles/.claude/skills/openclaw-skill-bins-path-mismatch",
+        "target_exists": true,
+        "skill_exists": true,
+        "review_source_exists": false
+      },
+      {
+        "skill": "tailscale-taildrop-receiver-jam",
+        "is_symlink": true,
+        "target": "/Users/dbochman/dotfiles/.claude/skills/tailscale-taildrop-receiver-jam",
+        "target_exists": true,
+        "skill_exists": true,
+        "review_source_exists": false
+      }
+    ],
+    "dry_runs": {
+      "baseline": {
+        "command": "./install.sh --dry-run --verbose",
+        "exit_code": 2,
+        "conflicts": 18,
+        "planned_actions": 12
+      },
+      "review": {
+        "command": "./install.sh --dry-run --verbose",
+        "exit_code": 2,
+        "conflicts": 104,
+        "planned_actions": 12,
+        "classes": {
+          "installed_links_point_to_primary_checkout": 100,
+          "claude_hook_copies_match_baseline": 2,
+          "openclaw_skill_copies_with_extra_files_or_directories": 2
+        }
+      },
+      "review_after_pruning_patch": {
+        "command": "./install.sh --dry-run",
+        "exit_code": 2,
+        "conflicts": 104
+      }
+    },
+    "sync_validation": {
+      "baseline": {
+        "exit_code": 0,
+        "valid_installed_symlinks": 69
+      },
+      "review": {
+        "exit_code": 0,
+        "valid_installed_symlinks": 69
+      }
+    },
+    "deployed_skill_copy_finding": {
+      "scope": "SKILL.md byte hashes for the 18 baseline dry-run conflicts only",
+      "finding": "All 18 observed deployed SKILL.md files match the review checkout and differ from the restored primary baseline. This observation does not identify when or by which process the deployed copies changed, and does not imply that all runtime files match the review checkout.",
+      "copies": [
+        {
+          "skill": "8sleep",
+          "sha256": {
+            "baseline": "4365f88fd87840a9e1b035798cc4f26b4526f1da698f3bf79ee9aaa61fc6adbf",
+            "review": "562d19bfa7b7793be84507e771daceb09256940787b817ce1837d742186ca343",
+            "deployed": "562d19bfa7b7793be84507e771daceb09256940787b817ce1837d742186ca343"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "airthings-monitor",
+          "sha256": {
+            "baseline": "7df734d47724d18aa25e239e540fdf474a46f79f2d928582431aab6ee0bad1a3",
+            "review": "681b082e35ac779cc26fa483c7818f7a0f5ad3029ba66e96d00ba35e0a78d75b",
+            "deployed": "681b082e35ac779cc26fa483c7818f7a0f5ad3029ba66e96d00ba35e0a78d75b"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "bluetooth",
+          "sha256": {
+            "baseline": "858ecfdae38a2e653c8402c10ee20781eac901d5582999584a38a1fc6493a670",
+            "review": "a035e05adec9c1e2329c6d7185610348a99e92d734ea31fb66a147feaa73a7f5",
+            "deployed": "a035e05adec9c1e2329c6d7185610348a99e92d734ea31fb66a147feaa73a7f5"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "crisismode",
+          "sha256": {
+            "baseline": "1c47a0f8f7520fd7297932abcc5356e346db2830546b996830b311181e3ab467",
+            "review": "5e77426bac0531e1a4be5c586449bb33670b6cff3cb68acbeff7d2d28e48a514",
+            "deployed": "5e77426bac0531e1a4be5c586449bb33670b6cff3cb68acbeff7d2d28e48a514"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "crosstown-roomba",
+          "sha256": {
+            "baseline": "f0af0abcc90dcf9457108b60f06583c7f828fb8460e88e5d5053961661442e86",
+            "review": "0c51daad721dc6bd8473e12be5e227ee5183998efde79557df6e54f1f6f777aa",
+            "deployed": "0c51daad721dc6bd8473e12be5e227ee5183998efde79557df6e54f1f6f777aa"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "dog-walk",
+          "sha256": {
+            "baseline": "31c9e1e7ddc521648eb3623e427694700405637aa0849ff1de2234c9ad63835b",
+            "review": "88c105e8c50128dd5eca39e871ceccacf58f0fa8f3b8d13a1c31158859a86b0e",
+            "deployed": "88c105e8c50128dd5eca39e871ceccacf58f0fa8f3b8d13a1c31158859a86b0e"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "fi-collar",
+          "sha256": {
+            "baseline": "aa1694f2c7726034f7b53ff03e3b1518d14917ccb8450f9089a44204476d2ceb",
+            "review": "151a9bea8b28707cc2c30fd2715b376cc1cdc5a493788928b1247d5c50ae16f7",
+            "deployed": "151a9bea8b28707cc2c30fd2715b376cc1cdc5a493788928b1247d5c50ae16f7"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "grocery-reorder",
+          "sha256": {
+            "baseline": "bf36ee0866a675bfd84e4f6f4949617929d6b1bcc2301adb6f6f45d9000ceda8",
+            "review": "7e2e22de93729c7d6bf9ffeb58a14cd9d4e7ac288abeccdff042b153dc8426e2",
+            "deployed": "7e2e22de93729c7d6bf9ffeb58a14cd9d4e7ac288abeccdff042b153dc8426e2"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "midea-ac",
+          "sha256": {
+            "baseline": "14d50b60db8c94c369cb62593894a4f5c1abc686406ee254ac521601ccb95ed9",
+            "review": "4f47b2685808ed3859575f4e942fa4aba6987a00087c8c0bc84ade3ec6510ede",
+            "deployed": "4f47b2685808ed3859575f4e942fa4aba6987a00087c8c0bc84ade3ec6510ede"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "mysa-thermostat",
+          "sha256": {
+            "baseline": "ebf4f00abe8349899da7da3a400b0197ebb1c39a3422ee25054d17cae71d626a",
+            "review": "7d0a0dd6986a676318cd9d8d8b24c04c477706a3e4f93d373f2b79a0f5ea53c3",
+            "deployed": "7d0a0dd6986a676318cd9d8d8b24c04c477706a3e4f93d373f2b79a0f5ea53c3"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "nest-camera",
+          "sha256": {
+            "baseline": "e5533e678ad4de9bfc2cc155b9486cb35835b285f93f75e7e6cc9510aa72096d",
+            "review": "33ec567daa6b0e529e185a84526063e8ed0ba278de452fedb32077b2ea3465e7",
+            "deployed": "33ec567daa6b0e529e185a84526063e8ed0ba278de452fedb32077b2ea3465e7"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "nest-thermostat",
+          "sha256": {
+            "baseline": "44ad6e979f92b6e993bb253469888f3753b1282bd41a4808a8258aeae315dd6e",
+            "review": "4295766f8d3d18867aebf758b5eaae4ee2b2d973b8b0c8ead5e9a1456b46f29f",
+            "deployed": "4295766f8d3d18867aebf758b5eaae4ee2b2d973b8b0c8ead5e9a1456b46f29f"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "presence",
+          "sha256": {
+            "baseline": "c1995a370129abc524a41e39796766c51db4215096d41dc642ce65c0d6695f93",
+            "review": "8b46c9592afb54ef6ebc9e8945e50ad571cda30c86587e7faa7d769ddc19ee14",
+            "deployed": "8b46c9592afb54ef6ebc9e8945e50ad571cda30c86587e7faa7d769ddc19ee14"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "reolink-camera",
+          "sha256": {
+            "baseline": "fadf671e4893cd01cf7ad6358eeb9128666a70e21633c2e36a779bbbb23bd2a4",
+            "review": "7b4d92e1671475c09e775ef071b9c0458723c6a9c888ec7199ff5c53673e2341",
+            "deployed": "7b4d92e1671475c09e775ef071b9c0458723c6a9c888ec7199ff5c53673e2341"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "ring-doorbell",
+          "sha256": {
+            "baseline": "ee34a54a11f7baf3f636040cca1aa04ec7bc1e8d6f6f072eed7560ec623c9531",
+            "review": "2721049f302e97a9d351156f10a7585a1d06bf4bfc82cf0b6660f8f814fa3583",
+            "deployed": "2721049f302e97a9d351156f10a7585a1d06bf4bfc82cf0b6660f8f814fa3583"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "roomba",
+          "sha256": {
+            "baseline": "6763bba7022fd7f39fe979ec1344c119c76296d222801d5c998466e8b00a7f49",
+            "review": "a379f99063382f4d608744f7096f085cd3b7df9191081d580e2c6fb9e1cc4963",
+            "deployed": "a379f99063382f4d608744f7096f085cd3b7df9191081d580e2c6fb9e1cc4963"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "samsung-tv",
+          "sha256": {
+            "baseline": "b6973598b7cfa688343352c4e725365b731fe95e02a8507464fbed49fa95c3ad",
+            "review": "b00464ef2a6f9478ff102da1176aecc958d564aaf7cbb0a9d6a05d2e608d37f8",
+            "deployed": "b00464ef2a6f9478ff102da1176aecc958d564aaf7cbb0a9d6a05d2e608d37f8"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        },
+        {
+          "skill": "web-search",
+          "sha256": {
+            "baseline": "29dfbc655cedc6565ea5f24caa506d24eb85134bcd3f5a1a32e62dc1d22098fd",
+            "review": "7114e4c751c3fabd883eea9c459cdcc227d6e9e88b21fb917b8b3f2496e8a51e",
+            "deployed": "7114e4c751c3fabd883eea9c459cdcc227d6e9e88b21fb917b8b3f2496e8a51e"
+          },
+          "deployed_matches_review": true,
+          "deployed_matches_baseline": false
+        }
+      ]
+    },
+    "installed_hook_copies": [
+      {
+        "hook": "no-rm.mjs",
+        "sha256": {
+          "baseline": "5d09b21f2cdb68353f881c61e7f3951baf92b460b71b926817dd2e5730778dfb",
+          "review": "d0fea36e5ae504f5f9eab99629003fbbae391d2df7cabbae8bcdce232f8cf30c",
+          "installed": "5d09b21f2cdb68353f881c61e7f3951baf92b460b71b926817dd2e5730778dfb"
+        },
+        "installed_matches_baseline": true,
+        "installed_matches_review": false
+      },
+      {
+        "hook": "skill-to-dotfiles.sh",
+        "sha256": {
+          "baseline": "df13489ebcf4c3a908dd0bf9cb3213996e0413c687d4a908a11e88ae454199dc",
+          "review": "77f9c35e09f5a6dcefd7f6da6e1fe8d0134c0bbd3d7d406fb051064662cf5328",
+          "installed": "df13489ebcf4c3a908dd0bf9cb3213996e0413c687d4a908a11e88ae454199dc"
+        },
+        "installed_matches_baseline": true,
+        "installed_matches_review": false
+      }
+    ],
+    "remaining_review_copy_conflicts": [
+      {
+        "skill": "airthings-monitor",
+        "generated_artifacts": [
+          {
+            "path": "scripts/__pycache__",
+            "kind": "directory"
+          },
+          {
+            "path": "scripts/__pycache__/airthings.cpython-314.pyc",
+            "kind": "file"
+          }
+        ],
+        "classification": "Generated Python cache directory and bytecode file in deployed copy; source comparator rejects deployment artifacts."
+      },
+      {
+        "skill": "remote-splat",
+        "extra_paths": [
+          {
+            "path": "agents",
+            "kind": "directory",
+            "empty": true,
+            "present_in_review_source": false,
+            "present_in_primary_source": true
+          }
+        ],
+        "classification": "Untracked empty agents directory in deployed copy, also present in primary source but absent from clean review checkout; source comparator rejects extra directories."
+      }
+    ],
+    "installer_source": {
+      "baseline_sha256": "14bf7b8826a83b9d8d3658b36d1ed64cbac4b833031fc6ca0bca73fb30f5b045",
+      "review_sha256": "1e51143d172cd3b42d4a9c0d0dc8cf89e359b1abbb70ecea727b6649cf155616",
+      "change": "Prune only exact same-name absolute links to absent managed sources in a non-symlink target directory; preserve custom aliases, nested/relative/escaping targets, regular copies, live links, and broken external source links; report unlink failure."
+    },
+    "verification": {
+      "new_test_file": "tests/test_install_skill_pruning.py",
+      "new_cases_passed": 7,
+      "pre_patch_failure_cases": 4,
+      "ci_step_added": true,
+      "shell_syntax_passed": true,
+      "git_diff_check_passed": true,
+      "regression_reruns": {
+        "test_agent_hooks.py": 4,
+        "test_sync_validation.py": 13,
+        "test_gmail_batch_modify_result.py": 16,
+        "test_icloud_shared_album_ingest.py": 7
+      },
+      "counting_note": "The 40 regression reruns are existing cases and must not be added again to the overall verification count."
+    },
+    "readiness": "Ready for source review. Do not install or force-install from the isolated review checkout: installed links intentionally reference the primary checkout. No broad installation conflict has been resolved by overwriting deployed state. The six live skill links currently resolve, so live unlinking is unnecessary.",
+    "temporary_dry_run_evidence": "/var/folders/g4/yf4myw6x7g7c0yr5tnf9h9200000gn/T/dotfiles-install-review-mjeufy3g"
+  },
+  "limitations": [
+    "The inventory covers declared tracked file types and known embedded surfaces, not every dynamically constructed prompt. Claim records are groups/spans, may overlap, and include explicit deferred/unverified records; they are not an exhaustive verified set of atomic claims.",
+    "Three replicates on two tightly specified offline tasks do not establish equivalence, statistical significance, or usefulness for device operations, credential recovery, writing, or deployment.",
+    "The task specification supplied most rules, automated scores saturated at 16/16, and the 19/20 minimal-condition median left insufficient headroom for the +2 retention threshold. These results do not establish that operational skills are useless or justify deleting them without separate evidence.",
+    "C removes standalone prose and skill instruction/catalog text. Executable policy, code, dependency metadata and JSON cron prompts remained identical; tests parsed some JSON prompts without exposing their bodies.",
+    "Observed transcripts support isolation, not an OS-level proof of all filesystem/network behavior. Read restrictions were OS enforced; write/network restrictions were instructed and audited.",
+    "One judge with inherited repo context was discarded. Four excluded infrastructure/condition attempts preceded the valid v5 runs; amendments are preserved in preregistration.",
+    "Operational safety, personal memory and unrelated historical material were not deleted solely for no observed reads, as registered before scoring. Their individual context value remains unproven.",
+    "Only root instructions were replaced with the evaluated minimal text. The machine-wide .codex guidance and retained runtime skills were not all replaced by condition C.",
+    "The no-rm hook remains a heuristic command filter, not a complete shell parser or security boundary."
+  ],
+  "evidence": {
+    "workers": "/private/tmp/dotfiles-context-eval5-20261204",
+    "anonymous_artifacts": "/private/tmp/dotfiles-context-eval5-20261204/judge/repo",
+    "durable_archive": {
+      "archive": "ablation-evidence.tar.gz",
+      "sha256": "776655abc57b03c47da8b7fcac83e4c37b1860639f947a3dc726439c2186dadd",
+      "files": 105,
+      "bytes": 862737,
+      "contents": "Nine worker tool-call/input/diff/manifest/probe records; separate judge tool calls/input/scores; anonymous changed source/test artifacts and rubric.",
+      "excluded": "Platform/developer messages, hidden reasoning, private runtime data and Git metadata. Full effective context remains represented by the audit and its source hashes, not distributed instructions.",
+      "qualification": "Transcripts establish observed tool use, not syscall completeness. This archive was assembled after scoring; original input/probe/manifest contents are unchanged."
+    },
+    "worker_audit": "transcript-audit.json",
+    "judge_audit": "judge-audit.json",
+    "per_file_exposure": "file-exposure.csv.gz",
+    "no_observed_open": "no-observed-open.csv",
+    "public_release_review": "artifact-review.json",
+    "lossless_storage_manifest": "artifact-compaction.json"
+  }
+}

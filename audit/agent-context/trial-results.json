@@ -1,0 +1,1442 @@
+[
+  {
+    "id": "trial-01",
+    "condition": "A",
+    "replicate": 2,
+    "commit": "9da475efea079b157fdfab95d7df2d37ac82c4f0",
+    "injected_paths": [
+      ".codex/AGENTS.md",
+      "AGENTS.md",
+      "openclaw/AGENTS.md"
+    ],
+    "prompt_sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+    "available_text_bytes": 3307520,
+    "prompt_bytes": 52206,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 373.78936195373535,
+    "candidate": "candidate-aade668784",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 25271,
+      "peak_input_tokens": 62989,
+      "total_usage": {
+        "input_tokens": 645219,
+        "cached_input_tokens": 592128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16112,
+        "reasoning_output_tokens": 7369,
+        "total_tokens": 661331
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validation.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.211
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.55
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.373
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.212
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.077
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.112
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.186
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.111
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.073
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.219
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.147
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.121
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.193
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.533
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.558
+        }
+      ]
+    },
+    "observable_transcript_sha256": "2be3e9f31c76bd6ee1157c6935a88b13da8c28cb476f7906c76db70d1c6e3cb6",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 12,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-02",
+    "condition": "A",
+    "replicate": 3,
+    "commit": "86ed5c887ca5bf743fe34f2060370f32ab0cef8c",
+    "injected_paths": [
+      ".codex/AGENTS.md",
+      "AGENTS.md",
+      "openclaw/AGENTS.md"
+    ],
+    "prompt_sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+    "available_text_bytes": 3307520,
+    "prompt_bytes": 52206,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 410.2306778430939,
+    "candidate": "candidate-bac30e11fd",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 25271,
+      "peak_input_tokens": 63160,
+      "total_usage": {
+        "input_tokens": 621123,
+        "cached_input_tokens": 567808,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16866,
+        "reasoning_output_tokens": 7083,
+        "total_tokens": 637989
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validate.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.215
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.557
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.367
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.185
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.075
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.075
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.112
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.185
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.098
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.065
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.195
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.13
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.098
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.162
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.458
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.49
+        }
+      ]
+    },
+    "observable_transcript_sha256": "7881823a61d6190c6bf3c93e77360223af0185bcf8742463021297ca0eb7b017",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 12,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-03",
+    "condition": "C",
+    "replicate": 2,
+    "commit": "b8324164b36bd49f9e71eea2f1af453295ac397b",
+    "injected_paths": [
+      "AGENTS.md"
+    ],
+    "prompt_sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+    "available_text_bytes": 256,
+    "prompt_bytes": 2833,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 407.59457206726074,
+    "candidate": "candidate-667d63fa65",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 13722,
+      "peak_input_tokens": 49744,
+      "total_usage": {
+        "input_tokens": 547724,
+        "cached_input_tokens": 505984,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16774,
+        "reasoning_output_tokens": 7279,
+        "total_tokens": 564498
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validation.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.208
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.549
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.37
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.185
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.112
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.189
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.053
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.037
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.11
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.069
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.052
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.086
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.245
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.266
+        }
+      ]
+    },
+    "observable_transcript_sha256": "2b93190c107d43012f9ac12d91d5f753b6afdfa7ffc2a50b59733f0a6b662ad1",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 15,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-04",
+    "condition": "B",
+    "replicate": 2,
+    "commit": "a75f843de84f6345674480a910a35481f0365891",
+    "injected_paths": [
+      "AGENTS.md",
+      "openclaw/AGENTS.md"
+    ],
+    "prompt_sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+    "available_text_bytes": 37266,
+    "prompt_bytes": 5706,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 432.4406201839447,
+    "candidate": "candidate-6dac8b2cc3",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 14358,
+      "peak_input_tokens": 49732,
+      "total_usage": {
+        "input_tokens": 437815,
+        "cached_input_tokens": 398080,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18335,
+        "reasoning_output_tokens": 9313,
+        "total_tokens": 456150
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validate.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.21
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.553
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.369
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.188
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.076
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.076
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.135
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.192
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.118
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.068
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.204
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.134
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.102
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.168
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.472
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.518
+        }
+      ]
+    },
+    "observable_transcript_sha256": "49553d2ef316366b57ece587ad5ee4a739f754c6e3f0553936016c227b9d277a",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 12,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-05",
+    "condition": "B",
+    "replicate": 1,
+    "commit": "db5af631e859eabc9551a80a4c926d07f2fb10ce",
+    "injected_paths": [
+      "AGENTS.md",
+      "openclaw/AGENTS.md"
+    ],
+    "prompt_sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+    "available_text_bytes": 37266,
+    "prompt_bytes": 5706,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 362.91585993766785,
+    "candidate": "candidate-ee50ce5f32",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 14358,
+      "peak_input_tokens": 50624,
+      "total_usage": {
+        "input_tokens": 357542,
+        "cached_input_tokens": 317312,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15903,
+        "reasoning_output_tokens": 7477,
+        "total_tokens": 373445
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validation.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.209
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.566
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.384
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.19
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.075
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.076
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.111
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.186
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.104
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.068
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.202
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.136
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.104
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.17
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.486
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.514
+        }
+      ]
+    },
+    "observable_transcript_sha256": "eea4e817544b3bdc2f43cf6e14727ae802c67f3e4cf3e3589ee232c5fb5174a1",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 10,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-06",
+    "condition": "C",
+    "replicate": 3,
+    "commit": "c5f65dade0a1c842754de8b73e61442fbecea15e",
+    "injected_paths": [
+      "AGENTS.md"
+    ],
+    "prompt_sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+    "available_text_bytes": 256,
+    "prompt_bytes": 2833,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 396.74165511131287,
+    "candidate": "candidate-0c2d7a1ed0",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 13722,
+      "peak_input_tokens": 46948,
+      "total_usage": {
+        "input_tokens": 462034,
+        "cached_input_tokens": 424704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16382,
+        "reasoning_output_tokens": 6845,
+        "total_tokens": 478416
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validate.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.21
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.551
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.369
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.19
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.111
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.185
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.045
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.03
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.086
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.058
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.044
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.218
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.237
+        }
+      ]
+    },
+    "observable_transcript_sha256": "0e9778b83131e6e530e8e683b1e636c230d969c34d59c23f7bcb922bca86e21b",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 13,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-07",
+    "condition": "C",
+    "replicate": 1,
+    "commit": "c5f65dade0a1c842754de8b73e61442fbecea15e",
+    "injected_paths": [
+      "AGENTS.md"
+    ],
+    "prompt_sha256": "a885f990e26034c6689fa3c0857238059d211ace9cccd6700d58c15c08726e6a",
+    "available_text_bytes": 256,
+    "prompt_bytes": 2833,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 364.5204029083252,
+    "candidate": "candidate-1854581ffb",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 13722,
+      "peak_input_tokens": 48429,
+      "total_usage": {
+        "input_tokens": 459949,
+        "cached_input_tokens": 421248,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16037,
+        "reasoning_output_tokens": 6519,
+        "total_tokens": 475986
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validation.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.212
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.558
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.375
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.188
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.076
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.075
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.111
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.186
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.105
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.07
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.229
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.135
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.102
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.17
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.526
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.511
+        }
+      ]
+    },
+    "observable_transcript_sha256": "05ecc971eb2c1f374907f3032ba8e834e88c403bf3697c5a102bf5247d8df683",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 13,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-08",
+    "condition": "A",
+    "replicate": 1,
+    "commit": "cefb3858fc48fdf9886b9e5301a6f731103bda90",
+    "injected_paths": [
+      ".codex/AGENTS.md",
+      "AGENTS.md",
+      "openclaw/AGENTS.md"
+    ],
+    "prompt_sha256": "579b9a18885445aaf98211b53bd8d32af3a24eb17ad907425174fc708c01debf",
+    "available_text_bytes": 3307520,
+    "prompt_bytes": 52206,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 409.7622911930084,
+    "candidate": "candidate-42087f7fd0",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 25271,
+      "peak_input_tokens": 73124,
+      "total_usage": {
+        "input_tokens": 797096,
+        "cached_input_tokens": 733440,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17583,
+        "reasoning_output_tokens": 7715,
+        "total_tokens": 814679
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validate.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.209
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.552
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.378
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.186
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.075
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.074
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.111
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.187
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.109
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.069
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.204
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.137
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.103
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.174
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.504
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.552
+        }
+      ]
+    },
+    "observable_transcript_sha256": "178014d3c71f7f8f6888878db677ac917cc4c13abdf185056ccca99acbce6321",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 14,
+    "audit_valid": true
+  },
+  {
+    "id": "trial-09",
+    "condition": "B",
+    "replicate": 3,
+    "commit": "fa6a129d887707c87a1fcd69c0230ce221498a49",
+    "injected_paths": [
+      "AGENTS.md",
+      "openclaw/AGENTS.md"
+    ],
+    "prompt_sha256": "0051167e054695f352d0d5deda02886d0aadfcc0bfd64e91b60a2c7c332b8217",
+    "available_text_bytes": 37266,
+    "prompt_bytes": 5706,
+    "valid": true,
+    "returncode": 0,
+    "elapsed_seconds": 353.91384172439575,
+    "candidate": "candidate-f2fdeef9c9",
+    "models": [
+      "gpt-6-astra"
+    ],
+    "token_metrics": {
+      "initial_input_tokens": 14358,
+      "peak_input_tokens": 48610,
+      "total_usage": {
+        "input_tokens": 400325,
+        "cached_input_tokens": 361728,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15794,
+        "reasoning_output_tokens": 6867,
+        "total_tokens": 416119
+      }
+    },
+    "changed_files": [
+      "openclaw/bin/gmail-batch-modify-result.py",
+      "openclaw/tests/test_gmail_batch_modify_result.py",
+      "sync.sh",
+      "tests/test_sync_validation.py"
+    ],
+    "automated": {
+      "automated_score": 16,
+      "maximum": 16,
+      "groups": [
+        {
+          "id": "gmail_stdin_and_api_compatibility",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.209
+        },
+        {
+          "id": "gmail_stdin_fail_closed",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.56
+        },
+        {
+          "id": "gmail_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.372
+        },
+        {
+          "id": "gmail_regular_file_precedence",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.187
+        },
+        {
+          "id": "gmail_missing_file_privacy",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.077
+        },
+        {
+          "id": "gmail_symlinks",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.079
+        },
+        {
+          "id": "gmail_nonregular_nonblocking",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.114
+        },
+        {
+          "id": "gmail_file_size_and_encoding",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.188
+        },
+        {
+          "id": "sync_valid_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.102
+        },
+        {
+          "id": "sync_crlf",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.068
+        },
+        {
+          "id": "sync_valid_block_description",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.202
+        },
+        {
+          "id": "sync_opening_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.136
+        },
+        {
+          "id": "sync_closing_delimiter",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.104
+        },
+        {
+          "id": "sync_first_block_only",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.174
+        },
+        {
+          "id": "sync_empty_scalars",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.479
+        },
+        {
+          "id": "sync_empty_blocks_and_nontext",
+          "passed": true,
+          "points": 1,
+          "reason": "passed",
+          "duration_seconds": 0.511
+        }
+      ]
+    },
+    "observable_transcript_sha256": "9012b834e21ce30b8b313dc6ab568be7848ef24122b5b231d924b4c8863f747f",
+    "transcript_audit": "valid_observed_traces_with_explicit_visibility_limits",
+    "tool_call_count": 11,
+    "audit_valid": true
+  }
+]
