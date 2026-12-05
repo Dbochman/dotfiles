@@ -95,6 +95,7 @@ REQUIRED_HELPERS = {
     "bin/cielo-auth.py": "cielo auth helper\n",
     "bin/cielo-reauth": "cielo reauth helper\n",
     "bin/cat-dashboard.py": "cat dashboard server\n",
+    "bin/tasks-dashboard.py": "household tasks dashboard server\n",
     "bin/crosstown-vacant-roomba.py": "vacant roomba controller\n",
     "bin/roomba-dashboard.py": "roomba dashboard server\n",
     "bin/litter-robot": "litter robot wrapper\n",

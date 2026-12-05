@@ -30,6 +30,7 @@ adapter; restart only the usage dashboard for this reporting change.
 | 8553 | [Roomba](#roomba-dashboard) | http://dylans-mac-mini:8553 | 5 min (UI) · 15 min (Cabin Assistant) · event-driven (JSONL) |
 | 8554 | [Cat Care](#cat-care-dashboard) | http://dylans-mac-mini:8554 | 60s cache · Whisker/Petlibro/event bus on demand |
 | 8555 | [Cabin Magazine](#cabin-magazine) | http://dylans-mac-mini:8555 | Immediate SQLite reads · writes 500 ms after control changes |
+| 8556 | [Household Tasks](#household-tasks-dashboard) | http://dylans-mac-mini:8556 | 10s presence and shared-task refresh |
 | 8558 | [Home Control Plane](#home-control-plane-dashboard) | http://dylans-mac-mini:8558 | 60s cache · 5 min background refresh |
 | 8585 | [Financial](#financial-dashboard) | http://dylans-mac-mini:8585 | Daily unified finance refresh at 06:15 + weekly scrapes · API on demand |
 | 8586 | [Forecast](#forecast-dashboard) | http://dylans-mac-mini:8586 | 5 min snapshot and market prices · crypto in 06:15 finance refresh · aggregate ledger capture at 07:35 |
@@ -427,6 +428,25 @@ copy without restarting the current server or changing magazine data. Port
 4173's `cabin-serve` tmux preview is independent; Julia's port 8555 service does
 not depend on that terminal. After reboot/login, verify `/api/health` and a
 magazine page; actual post-reboot recovery remains to be checked.
+
+---
+
+## Household Tasks Dashboard
+
+**Port 8556** · [Full spec](TASKS-DASHBOARD.md)
+
+Shared, editable Cabin and Crosstown task lists following **Julia's presence**.
+Close-out tasks reset once the **last tracked person leaves** and the canonical
+presence evaluator confirms vacancy. Recurring chores return only at their
+calendar-month due date; project completion survives moves. Includes the six
+owner-requested close-out tasks, a three-month fridge-cleaning chore, and four
+unfinished Cabin Magazine ideas with source links.
+
+Reads canonical presence and its integrity receipt without running scans or
+changing presence/vacancy automation. State is shared in
+`~/.openclaw/tasks-dashboard/tasks.sqlite`. A ten-second service loop handles
+resets while browsers are closed; revisions and home cycles reject stale writes.
+Stale/uncertain presence preserves progress. LAN/tailnet only, no public hosting.
 
 ---
 

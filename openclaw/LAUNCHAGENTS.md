@@ -129,6 +129,7 @@ or LaunchAgent plists changed during this remediation.
 | `ai.openclaw.dog-walk-dashboard` | `dog-walk-dashboard.py` | 8552 | Dog walk dashboard (walk history, Fi GPS, maps, presence, and return signals) |
 | `ai.openclaw.roomba-dashboard` | `roomba-dashboard.py` | 8553 | Roomba state and command dashboard |
 | `ai.openclaw.cabin-magazine` | `scripts/serve.js` | 8555 | Cabin Magazine server with shared SQLite checklist and observation state |
+| `ai.openclaw.tasks-dashboard` | `tasks-dashboard.py` | 8556 | Julia-following shared tasks, calendar-month chores, and idempotent vacancy-driven close-out resets |
 | `ai.openclaw.home-dashboard` | `home-dashboard.py` | 8558 | Home Control Plane dashboard and provider status API |
 | `ai.openclaw.financial-dashboard` | `serve_dashboard.py` | 8585 | Canonical financial dashboard and owner-aware forecast baseline source |
 | `ai.openclaw.forecast-dashboard` | `serve_forecast_dashboard.py` | 8586 | Forecast dashboard and five-minute live projection snapshot |

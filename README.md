@@ -38,6 +38,7 @@ Codex loads the rules; validate them locally with
 - `.claude/hooks/` - Pre-tool hooks (no-rm safety, continuous learning)
 
 ### OpenClaw Operations
+- [Household Tasks](openclaw/TASKS-DASHBOARD.md) - Julia-following home checklists, vacancy resets, recurring chores, and magazine project ideas
 - [Cabin audio](openclaw/CABIN-AUDIO.md) - AMBEO Mini AirPlay setup, Mac control, and projector verification status
 - [Bluetooth bridges](openclaw/bluetooth/README.md) - ATOM Lite firmware, private enrollment, Crosstown routing, and Airvalent discovery status
 - [Google OAuth maintenance](openclaw/GOOGLE-OAUTH-MAINTENANCE.md) - Completed inactivity-notice review, Workspace agent classification, Nest migration, and remaining device follow-up

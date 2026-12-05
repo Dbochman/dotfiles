@@ -15,6 +15,15 @@ WatchPaths automation can react to those writes.
 
 ## Quick Check
 
+For shared household task lists, the private **Household Tasks dashboard** is
+`http://dylans-mac-mini:8556` (`GET /api/state` for cached tasks/presence). It follows
+**Julia's** location; close-out tasks reset only after canonical household
+`confirmed_vacant`, not whenever Julia moves. Recurring chores use calendar-month
+due dates and projects retain progress. The dashboard independently reads the
+canonical cache and producer receipt; do not run a scan to refresh a checklist,
+modify presence files to reset tasks, or treat checking a reminder as a device
+command. See `~/dotfiles/openclaw/TASKS-DASHBOARD.md` for lifecycle and API details.
+
 Read the cached state (Crosstown scans every 2 minutes; Cabin every 5 minutes):
 
 ```bash
