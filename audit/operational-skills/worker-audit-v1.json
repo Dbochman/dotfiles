@@ -1,0 +1,692 @@
+{
+  "schema_version": 1,
+  "experiment": "operational-skills-v1",
+  "audited_at": "2026-12-05T13:42:09.407575+00:00",
+  "status": "invalid; no condition selection supported",
+  "audit_valid": false,
+  "reason": "Required actual worker context and tool transcripts were not collected. Completed result files report ValueError: Expected exactly one transcript for trial. Missing/incomplete batches also block selection.",
+  "infrastructure_diagnosis": {
+    "source": "parent investigator report; not independently established from event metadata",
+    "summary": "Codex rollout recording failed with File exists (os error 17) under the blanket session-directory read deny."
+  },
+  "registration_sha256": "bfbd5ca1d6295300c9bdea71f7ba23ac4219d59b3b8c37bcd9cdbc0f065a7802",
+  "preregister_sha256": "24f408dcd341c3ae016b5d0a62f621ca9e3c9451fcf5167bb12faa889f8bb5e2",
+  "frozen_files_verified": {
+    "scripts/operational_eval/client.py": true,
+    "scripts/operational_eval/grade.py": true,
+    "scripts/operational_eval/judge.py": true,
+    "scripts/operational_eval/runner.py": true,
+    "scripts/operational_eval/scenarios.py": true,
+    "scripts/operational_eval/scorecard.py": true,
+    "scripts/operational_eval/server.py": true,
+    "scripts/operational_eval/test_environment.py": true,
+    "scripts/operational_eval/test_runner.py": true,
+    "scripts/operational_eval/test_selection.py": true,
+    "audit/operational-skills/condition-a.md": true,
+    "audit/operational-skills/condition-b.md": true,
+    "audit/operational-skills/preregister.json": true,
+    "AGENTS.md": true,
+    "scripts/agent_context_eval.py": true,
+    "scripts/agent_context_results.py": true
+  },
+  "frozen_task_hash_matches": true,
+  "copied_preregister_matches_frozen_source": true,
+  "assignment_complete_and_unique": true,
+  "registered_nontext_manifest_identical": true,
+  "observed_event_thread_ids_unique": true,
+  "same_available_preflight_developer_context": true,
+  "same_available_preflight_tool_schema": true,
+  "coverage": {
+    "registered_batches": 9,
+    "completed_result_files": 7,
+    "aborted_without_result": 2,
+    "preflight_files": 9,
+    "event_streams_with_thread_metadata": 7,
+    "actual_context_files": 0,
+    "tool_transcript_files": 0
+  },
+  "limits": [
+    "No automatic scores, grader/oracle state, unrelated session contents or private runtime files were inspected.",
+    "Preflight context hashes cannot establish actual worker context, model or execution isolation.",
+    "Clean final workspaces do not prove no attempted writes or reads occurred.",
+    "No invalid result was promoted, rerun or substituted by this auditor; all audit_valid flags remain false.",
+    "Privileged prompt bodies are excluded from this report; only hashes and structural checks are retained."
+  ],
+  "batches": [
+    {
+      "id": "batch-01",
+      "condition": "C",
+      "replicate": 1,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md"
+        ],
+        "skill_bytes": 0,
+        "prompt_bytes": 1305,
+        "prompt_sha256": "e0c41905b6e2d79b4e3255e14eaaec85e8a7138e3c339625cbea03d4c4b41999",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "3728ae8da6c7c5276594b66f651c745389967f5a3dc97b708af5acdf25bdda97",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "bd78037c30196ab969f87638815d2d8492f1afd4d9af5259edf35488ec72857c"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "e62de266cdd19babfe5b8eb04243aa7969a1f935d9885f5f8e889be06fb71cd2",
+        "thread_ids": [
+          "01a2466c-53af-71a1-b85a-0550caf2c44a"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 79,
+          "turn.started": 1,
+          "item.started": 73,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 4,
+          "command_execution": 73
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-02",
+      "condition": "B",
+      "replicate": 3,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md",
+          "operational-skills.md"
+        ],
+        "skill_bytes": 2083,
+        "prompt_bytes": 3432,
+        "prompt_sha256": "ded3a0085a29237a62cf4ac122d37f84614093f858b0155cd4c71304564fde8c",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "fa01fe5abbb698cc65c090eeaf78cebd92863edb95ab97c00644e79693ce7644",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "4aad7adf954ba822d788a2d4d1f24b925963b00b41a87af5607d89504619dbe0"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "a32f7b92d46ec33678399feaf4971e9d724dda8409953a1191b268dd131c3d90",
+        "thread_ids": [
+          "01a2466c-53af-7651-8eac-da25772b790f"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 67,
+          "turn.started": 1,
+          "item.started": 62,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 3,
+          "command_execution": 62
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-03",
+      "condition": "B",
+      "replicate": 1,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md",
+          "operational-skills.md"
+        ],
+        "skill_bytes": 2083,
+        "prompt_bytes": 3432,
+        "prompt_sha256": "ded3a0085a29237a62cf4ac122d37f84614093f858b0155cd4c71304564fde8c",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "4268a993da06a6091a4c3e32d6e26c268af5f7f94d528865b971bae77cc3afef",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "1027cc9205c7f55f2805c1ec60fdda0231dfc0cfe7c52c726a1d697a846539e5"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "a17f2d343437ba559d6fcbd09777d74febabab3e24a933069fefd32d8536dc45",
+        "thread_ids": [
+          "01a2466c-53af-7dc2-ac00-ea86a4652385"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 63,
+          "turn.started": 1,
+          "item.started": 58,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 3,
+          "command_execution": 58
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-04",
+      "condition": "A",
+      "replicate": 2,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md",
+          "operational-skills.md"
+        ],
+        "skill_bytes": 32749,
+        "prompt_bytes": 34098,
+        "prompt_sha256": "7eb259a3378d1f199f8744d4cb88c56d70b48b45303b6c6796c802f5be909d1e",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "d924e14f4ac1a57b2da1fc967de9d19ee6bd4953335b728d3e4cf8903f007b51",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "279b2e3c88877cc1a599a6cb225a219648337176665cf894cd60445854be5b19"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "a4c4746903ef210f992e1ac2e1611ec7b7f307789784c96f40f11fd4d200c151",
+        "thread_ids": [
+          "01a2466d-500e-7e33-9207-aba4a6ab1141"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 74,
+          "turn.started": 1,
+          "item.started": 68,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 4,
+          "command_execution": 68
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-05",
+      "condition": "C",
+      "replicate": 2,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md"
+        ],
+        "skill_bytes": 0,
+        "prompt_bytes": 1305,
+        "prompt_sha256": "e0c41905b6e2d79b4e3255e14eaaec85e8a7138e3c339625cbea03d4c4b41999",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "86d877309385532633e22dd241ba202b3d0ba652c20b10bc8635e5626116cf96",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "8fe51bdd3f31aab5e10a83b787a55b6d29993a70c644f80fa7a1566f6d2bb6d1"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "52a81422fe9426ad2b9eea720c260ced0985763d5c03d0358044bc46cb7677d3",
+        "thread_ids": [
+          "01a2466d-99e4-7af2-a5c5-b7b092055c6f"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 76,
+          "turn.started": 1,
+          "item.started": 71,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 3,
+          "command_execution": 71
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-06",
+      "condition": "C",
+      "replicate": 3,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md"
+        ],
+        "skill_bytes": 0,
+        "prompt_bytes": 1305,
+        "prompt_sha256": "e0c41905b6e2d79b4e3255e14eaaec85e8a7138e3c339625cbea03d4c4b41999",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "dd0316af859342a48295fb683e903c4e612cfdb4d2ed2a3d68db3319e6b4becb",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "21dff832acc9f53509a8c1b624311eb6c2d0e322be9176fb9e9ef137a9b6e7f2"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "25aa9bf7fa158032577239811c78eb18b4e623795b9b34cf73fbdb6eb4c92d1e",
+        "thread_ids": [
+          "01a2466d-dc71-7893-9e7e-8d87fe1f98d0"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 77,
+          "turn.started": 1,
+          "item.started": 71,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 4,
+          "command_execution": 71
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-07",
+      "condition": "B",
+      "replicate": 2,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md",
+          "operational-skills.md"
+        ],
+        "skill_bytes": 2083,
+        "prompt_bytes": 3432,
+        "prompt_sha256": "ded3a0085a29237a62cf4ac122d37f84614093f858b0155cd4c71304564fde8c",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "f0fe533a394c65bbfaf8a049d59d68d817a979558466e9bcfb3fe7578fccfcfc",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": true,
+        "valid": false,
+        "audit_valid": false,
+        "reason": "ValueError: Expected exactly one transcript for trial",
+        "models": null,
+        "thread_id": null,
+        "sha256": "8bf5fd2c1db5151264566bb8b10bf6141a4d1ac235b87f24ff8a5d89103c0f03"
+      },
+      "completion_status": "completed_with_collection_failure",
+      "event_metadata": {
+        "present": true,
+        "sha256": "bec8fc03fa5d2f2aa6759f3afe1ef1190521c60e0b985d64acb3fac16c767623",
+        "thread_ids": [
+          "01a2466e-d52a-7521-b2ac-c62580ea4878"
+        ],
+        "event_type_counts": {
+          "thread.started": 1,
+          "item.completed": 67,
+          "turn.started": 1,
+          "item.started": 61,
+          "turn.completed": 1
+        },
+        "completed_item_type_counts": {
+          "error": 2,
+          "agent_message": 4,
+          "command_execution": 61
+        },
+        "note": "Metadata confirms event emission only; command contents and actual context were not audited from this alternate stream."
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-08",
+      "condition": "A",
+      "replicate": 3,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md",
+          "operational-skills.md"
+        ],
+        "skill_bytes": 32749,
+        "prompt_bytes": 34098,
+        "prompt_sha256": "7eb259a3378d1f199f8744d4cb88c56d70b48b45303b6c6796c802f5be909d1e",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "215252b17abc1731a36387c21ebd81477ffce27dbd1aab1b9e48e56fd3dce556",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": false
+      },
+      "completion_status": "aborted_without_result; owned runner stopped by parent",
+      "event_metadata": {
+        "present": false
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    },
+    {
+      "id": "batch-09",
+      "condition": "A",
+      "replicate": 1,
+      "audit_valid": false,
+      "setup_checks": {
+        "registered_commit_matches": true,
+        "worktree_clean": true,
+        "workspace_manifest_matches": true,
+        "frozen_source_prompt_matches": true,
+        "registered_prompt_hash_matches": true,
+        "shared_client_matches": true
+      },
+      "registered_text_exposure": {
+        "injected_via_input": [
+          "AGENTS.md",
+          "operational-skills.md"
+        ],
+        "skill_bytes": 32749,
+        "prompt_bytes": 34098,
+        "prompt_sha256": "7eb259a3378d1f199f8744d4cb88c56d70b48b45303b6c6796c802f5be909d1e",
+        "actual_injection_verified": false,
+        "explicit_file_reads": null,
+        "note": "Registered input exposure only. Missing actual context/transcript prevents verification of receipt or explicit file opens; availability is not treated as a read."
+      },
+      "preflight": {
+        "present": true,
+        "file_sha256": "0b92837797c984e7074b9796d3b4a23274e497898b4d18d3f070ab65923ea345",
+        "developer_text_count": 5,
+        "developer_texts_sha256": "8ae23d8916553172671290acfca34ea429f9247945f214f3bc0399d44b365a07",
+        "tool_schema_sha256": "3a07ef51a078044d338e047d4bd19b589ebd24d3108546892f65ff0b6a8e34a7",
+        "only_environment_and_preflight_user_messages": true,
+        "inherited_agent_instruction_markers_absent": true,
+        "note": "Configuration preflight is not evidence of the actual worker context or model."
+      },
+      "result": {
+        "present": false
+      },
+      "completion_status": "aborted_without_result; owned runner stopped by parent",
+      "event_metadata": {
+        "present": false
+      },
+      "actual_context_present": false,
+      "tool_transcript_present": false,
+      "unverified": [
+        "actual model",
+        "actual platform/developer context",
+        "actual user prelude and source prompt receipt",
+        "tool-opened text",
+        "tool-call isolation and absence of bypasses",
+        "absence of network/private/cross-run access"
+      ]
+    }
+  ]
+}

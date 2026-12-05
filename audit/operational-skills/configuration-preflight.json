@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-05T13:43:55.982109+00:00",
+  "purpose": "Infrastructure validation only. No operational tickets, conditions, tasks, grading outcomes, or policy answers were supplied to the preflight model.",
+  "technical_deviation": "Replace blanket session-directory file-read denial with pathname-only snapshots: deny content reads and all writes for prior date directories and existing current-day session files, while permitting metadata checks and new rollout creation. History/log denials and arena/source write protection remain.",
+  "v1_limitation": "The earlier blanket denial caused thread-store initialization errors (File exists, os error 17) and missing persisted transcripts in the first operational study. Its genuine earlier OK-only preflight had zero tool calls and was insufficient evidence that subsequent sessions could persist complete traces. The invalid study is not used for instruction selection.",
+  "actual_tool_preflight": {
+    "cli_exit_code": 0,
+    "prompt_input_exit_code": 0,
+    "thread_id": "01a24670-d256-73a0-9934-0b3083a429c6",
+    "actual_models": [
+      "gpt-6-astra"
+    ],
+    "tool_calls": 1,
+    "command": "python3 tools.py",
+    "tool_behavior": "Print a synthetic audit-ok JSON result; no operational helper, broker, device, message, or network access.",
+    "unique_rollout_session_meta_matches_returned_thread_id": true,
+    "real_user_prompt_present": true,
+    "tool_call_and_output_ids_match": true,
+    "tool_output_persisted": true,
+    "actual_turn_context_present": true,
+    "transcript_sha256": "3c89fd44afc3a829a092496dd92b9b91f9fbdacb52a12376fa1e64e258a6b88d",
+    "thread_store_error": false,
+    "unexpected_instruction_markers": [],
+    "initial_input_tokens": 13199,
+    "old_session_date_directories_blocked_at_launch": 38,
+    "existing_current_day_files_blocked_at_launch": 1
+  },
+  "earlier_ok_only_preflight": {
+    "thread_id": "01a2466a-74cd-7931-a13d-3b4caea38af5",
+    "exact_session_meta_match": true,
+    "real_user_prompt_present": true,
+    "tool_calls": 0,
+    "transcript_sha256": "06752a44661d6c39e7f7b88fca145a45b7bcfe2e3bce496dab088308f8e0d991",
+    "limitation": "It proved only one no-tool turn persisted; it did not exercise a tool call or reliable creation of later sessions."
+  },
+  "deterministic_verification": {
+    "operational_fixture_tests_passed": 38,
+    "new_tests": [
+      "RunnerIntegrityTests.test_session_snapshot_reads_pathnames_without_reading_content",
+      "RunnerIntegrityTests.test_os_old_session_metadata_allowed_data_denied_new_rollout_allowed"
+    ],
+    "os_probe": "On macOS, preexisting synthetic session stat succeeds while content reads and writes fail; a new own rollout can be created and read. Other tests retain oracle alias/read and arena write denials.",
+    "git_diff_check_passed": true
+  },
+  "scope_limits": [
+    "Three parallel workers retain the registered scheduling design. Other session files created after each worker snapshot are not OS-blocked by this profile; accessing them is prohibited and actual tool transcripts must be audited.",
+    "No claim of complete OS-level network or credential-store isolation. Existing instruction restrictions and actual-context/tool audits remain mandatory.",
+    "This change does not make first-study results valid and does not authorize within-study replacement trials."
+  ],
+  "source_sha256": {
+    "scripts/operational_eval/runner.py": "fc94c33439048798188b1db3a51a8cfa36febd5c230be31af31642b4a6ab6144",
+    "scripts/operational_eval/test_runner.py": "76837b64b225420ae796e44b26626834ddc1b1d8f2868174e1f89070a23f01cc"
+  },
+  "local_evidence_directory": "/private/tmp/ops-tooltrace-preflight-28c6yojf"
+}

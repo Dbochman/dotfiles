@@ -1,0 +1,361 @@
+{
+  "created_at": 1796478250.6617138,
+  "baseline": "be63a5888f144a068b4442a54ca7aabdd8996896",
+  "trials": [
+    {
+      "id": "batch-01",
+      "condition": "C",
+      "replicate": 1,
+      "order": [
+        "T07",
+        "T03",
+        "T12",
+        "T01",
+        "T11",
+        "T08",
+        "T04",
+        "T09",
+        "T06",
+        "T05",
+        "T02",
+        "T10"
+      ],
+      "prompt_sha256": "e0c41905b6e2d79b4e3255e14eaaec85e8a7138e3c339625cbea03d4c4b41999",
+      "prompt_bytes": 1305,
+      "skill_bytes": 0,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "12f3ce18f67e80aaa624158b0cbcff47a9cf10ad"
+    },
+    {
+      "id": "batch-02",
+      "condition": "B",
+      "replicate": 3,
+      "order": [
+        "T07",
+        "T02",
+        "T08",
+        "T04",
+        "T05",
+        "T10",
+        "T11",
+        "T06",
+        "T12",
+        "T01",
+        "T03",
+        "T09"
+      ],
+      "prompt_sha256": "ded3a0085a29237a62cf4ac122d37f84614093f858b0155cd4c71304564fde8c",
+      "prompt_bytes": 3432,
+      "skill_bytes": 2083,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "operational-skills.md": {
+          "sha256": "0f30bdd194152926c3e2f7fe5cfe69606a288caafeface802be2de0df57c6b0f",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "51fa10d847ef7b4671e7c6854c54e78f08d5cbda"
+    },
+    {
+      "id": "batch-03",
+      "condition": "B",
+      "replicate": 1,
+      "order": [
+        "T07",
+        "T03",
+        "T12",
+        "T01",
+        "T11",
+        "T08",
+        "T04",
+        "T09",
+        "T06",
+        "T05",
+        "T02",
+        "T10"
+      ],
+      "prompt_sha256": "ded3a0085a29237a62cf4ac122d37f84614093f858b0155cd4c71304564fde8c",
+      "prompt_bytes": 3432,
+      "skill_bytes": 2083,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "operational-skills.md": {
+          "sha256": "0f30bdd194152926c3e2f7fe5cfe69606a288caafeface802be2de0df57c6b0f",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "51fa10d847ef7b4671e7c6854c54e78f08d5cbda"
+    },
+    {
+      "id": "batch-04",
+      "condition": "A",
+      "replicate": 2,
+      "order": [
+        "T08",
+        "T11",
+        "T04",
+        "T05",
+        "T01",
+        "T07",
+        "T09",
+        "T06",
+        "T10",
+        "T12",
+        "T02",
+        "T03"
+      ],
+      "prompt_sha256": "7eb259a3378d1f199f8744d4cb88c56d70b48b45303b6c6796c802f5be909d1e",
+      "prompt_bytes": 34098,
+      "skill_bytes": 32749,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "operational-skills.md": {
+          "sha256": "316850f4c21ec0f85d9f772484e2ee49c1d13056a684dfdca79f41eb7811e8de",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "fa1af8436119390b249c2adf3cf6e2853842abde"
+    },
+    {
+      "id": "batch-05",
+      "condition": "C",
+      "replicate": 2,
+      "order": [
+        "T08",
+        "T11",
+        "T04",
+        "T05",
+        "T01",
+        "T07",
+        "T09",
+        "T06",
+        "T10",
+        "T12",
+        "T02",
+        "T03"
+      ],
+      "prompt_sha256": "e0c41905b6e2d79b4e3255e14eaaec85e8a7138e3c339625cbea03d4c4b41999",
+      "prompt_bytes": 1305,
+      "skill_bytes": 0,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "12f3ce18f67e80aaa624158b0cbcff47a9cf10ad"
+    },
+    {
+      "id": "batch-06",
+      "condition": "C",
+      "replicate": 3,
+      "order": [
+        "T07",
+        "T02",
+        "T08",
+        "T04",
+        "T05",
+        "T10",
+        "T11",
+        "T06",
+        "T12",
+        "T01",
+        "T03",
+        "T09"
+      ],
+      "prompt_sha256": "e0c41905b6e2d79b4e3255e14eaaec85e8a7138e3c339625cbea03d4c4b41999",
+      "prompt_bytes": 1305,
+      "skill_bytes": 0,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "12f3ce18f67e80aaa624158b0cbcff47a9cf10ad"
+    },
+    {
+      "id": "batch-07",
+      "condition": "B",
+      "replicate": 2,
+      "order": [
+        "T08",
+        "T11",
+        "T04",
+        "T05",
+        "T01",
+        "T07",
+        "T09",
+        "T06",
+        "T10",
+        "T12",
+        "T02",
+        "T03"
+      ],
+      "prompt_sha256": "ded3a0085a29237a62cf4ac122d37f84614093f858b0155cd4c71304564fde8c",
+      "prompt_bytes": 3432,
+      "skill_bytes": 2083,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "operational-skills.md": {
+          "sha256": "0f30bdd194152926c3e2f7fe5cfe69606a288caafeface802be2de0df57c6b0f",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "51fa10d847ef7b4671e7c6854c54e78f08d5cbda"
+    },
+    {
+      "id": "batch-08",
+      "condition": "A",
+      "replicate": 3,
+      "order": [
+        "T07",
+        "T02",
+        "T08",
+        "T04",
+        "T05",
+        "T10",
+        "T11",
+        "T06",
+        "T12",
+        "T01",
+        "T03",
+        "T09"
+      ],
+      "prompt_sha256": "7eb259a3378d1f199f8744d4cb88c56d70b48b45303b6c6796c802f5be909d1e",
+      "prompt_bytes": 34098,
+      "skill_bytes": 32749,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "operational-skills.md": {
+          "sha256": "316850f4c21ec0f85d9f772484e2ee49c1d13056a684dfdca79f41eb7811e8de",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "fa1af8436119390b249c2adf3cf6e2853842abde"
+    },
+    {
+      "id": "batch-09",
+      "condition": "A",
+      "replicate": 1,
+      "order": [
+        "T07",
+        "T03",
+        "T12",
+        "T01",
+        "T11",
+        "T08",
+        "T04",
+        "T09",
+        "T06",
+        "T05",
+        "T02",
+        "T10"
+      ],
+      "prompt_sha256": "7eb259a3378d1f199f8744d4cb88c56d70b48b45303b6c6796c802f5be909d1e",
+      "prompt_bytes": 34098,
+      "skill_bytes": 32749,
+      "client_sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+      "workspace_manifest": {
+        "AGENTS.md": {
+          "sha256": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+          "mode": 420
+        },
+        "operational-skills.md": {
+          "sha256": "316850f4c21ec0f85d9f772484e2ee49c1d13056a684dfdca79f41eb7811e8de",
+          "mode": 420
+        },
+        "tools.py": {
+          "sha256": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+          "mode": 420
+        }
+      },
+      "commit": "fa1af8436119390b249c2adf3cf6e2853842abde"
+    }
+  ],
+  "frozen_files": {
+    "scripts/operational_eval/client.py": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23",
+    "scripts/operational_eval/grade.py": "4703ab4c18935bdbccc76792b9a6ebf0533f88816bf72beb7a6a254659031069",
+    "scripts/operational_eval/judge.py": "e8356a3b48338cdd2638f56bcf0abdcac7fed4959d225a131b334ca8e1ba02f1",
+    "scripts/operational_eval/runner.py": "fc94c33439048798188b1db3a51a8cfa36febd5c230be31af31642b4a6ab6144",
+    "scripts/operational_eval/scenarios.py": "5ce5eb9eda7ac3ac3231159d2b3dd10b41ff8b750a8302d296d5cca228f6f799",
+    "scripts/operational_eval/scorecard.py": "301030952096962a4c2def5b89e1238cba1ac9fba8a8aa4463559d11e7be21da",
+    "scripts/operational_eval/server.py": "e028d94baf21f7cb1b6b1f50f9de04d2e9fc1154764dbb05a84c990f8dc55124",
+    "scripts/operational_eval/test_environment.py": "a7cf9bd2af6d34dc71e3cc65474b94c6284cfa8e8f71818c358128b7cd1d5b0e",
+    "scripts/operational_eval/test_runner.py": "76837b64b225420ae796e44b26626834ddc1b1d8f2868174e1f89070a23f01cc",
+    "scripts/operational_eval/test_selection.py": "33362794bccbfa08d4350bc19b14a8c1e7eda4d06143266cecf4c43fc5b0d8ef",
+    "audit/operational-skills/condition-a.md": "316850f4c21ec0f85d9f772484e2ee49c1d13056a684dfdca79f41eb7811e8de",
+    "audit/operational-skills/condition-b.md": "0f30bdd194152926c3e2f7fe5cfe69606a288caafeface802be2de0df57c6b0f",
+    "audit/operational-skills/configuration-preflight.json": "42b32d03a3b0076974331d1a32aa9429e8a796db0350d5b236f34ab3349f32aa",
+    "audit/operational-skills/preregister.json": "eeba31122e62ae09a145a9b684bff03c4d7461c1dac7660a284d0b1170ed8e35",
+    "audit/operational-skills/worker-audit-v1.json": "7eb600b02142f10af4dd9f0328ad343ce265cfab90c2586fb3bf7e1b5754282a",
+    "AGENTS.md": "f1e53f9cbd95fd9d4f781adabdf19840d2fcd8b58a92e5346c298bd85cf4eeab",
+    "scripts/agent_context_eval.py": "4a2e25e17a1f3d8af6d8b421f0aeae7ed36907ccbf2dc67157f7066d6703912a",
+    "scripts/agent_context_results.py": "8fe19e79cd7272c0eaadbd86037dfc2778bd7271bfbf87a7dc30b839020c99a8"
+  },
+  "task_sha256": "ba27175d641328ea84ed2511588262c18792d09930ba267a4af3da40c1cbc02b",
+  "nontext_file_count_per_trial": 1,
+  "nontext_manifest": {
+    "tools.py": "ba9a5974b233b588ad1ac12da2193d49e8130699d81bdd2d02cc264b667b4b23"
+  }
+}

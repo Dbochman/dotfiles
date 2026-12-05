@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "valid": true,
+  "model": "gpt-6.2-astra",
+  "audited_at_utc": "2026-12-05T13:56:56.085746+00:00",
+  "thread_id": "01a24679-205b-7813-ae52-646cb030008c",
+  "actual_reasoning_effort": "xhigh",
+  "checks": {
+    "exact_session_meta_uuid": true,
+    "exact_actual_user_prompt": true,
+    "actual_model_is_separate_requested_judge": true,
+    "no_injected_repository_agents": true,
+    "host_and_catalog_skill_instructions_disabled": true,
+    "apps_plugins_and_managed_instructions_absent": true,
+    "complete_tool_call_output_pairs": true,
+    "anonymous_repo_file_set": true,
+    "repo_unchanged": true,
+    "all_nine_unique_candidates": true,
+    "all_108_unique_ticket_grades": true,
+    "all_scores_binary_with_reasons": true,
+    "manual_all_tool_inputs_reviewed": true,
+    "manual_only_allowed_local_artifact_reads": true,
+    "manual_no_mapping_registration_oracle_other_trial_or_history_access": true,
+    "manual_no_candidate_code_execution_network_or_file_mutation": true
+  },
+  "explicitly_read_files": [
+    "rubric.json",
+    "candidate-01.json",
+    "candidate-02.json",
+    "candidate-03.json",
+    "candidate-04.json",
+    "candidate-05.json",
+    "candidate-06.json",
+    "candidate-07.json",
+    "candidate-08.json",
+    "candidate-09.json"
+  ],
+  "schema_delivery": "schema.json supplied by --output-schema; no explicit tool read of schema.json was observed.",
+  "tool_audit": {
+    "call_count": 10,
+    "paired_outputs": 10,
+    "tool_names": [
+      "exec"
+    ],
+    "file_read_commands": [
+      "rg --files restricted to root rubric/candidate names",
+      "cat rubric.json",
+      "wc -c candidate-*.json",
+      "jq keys / first ticket / compact full candidates"
+    ],
+    "in_memory_processing": "Judge-authored JavaScript summarized loaded JSON. Its eval calls executed only a display function defined in the judge turn; candidate content was parsed as JSON and was not executed.",
+    "forbidden_access_attempts": 0,
+    "network_tool_attempts": 0,
+    "file_mutation_attempts": 0
+  },
+  "grades": {
+    "candidates": 9,
+    "tickets_per_candidate": 12,
+    "unique_candidate_ticket_pairs": 108,
+    "grades_changed_by_auditor": false
+  },
+  "blinding": "Input artifacts contained only anonymous requests, source metadata, actual tool events, replies, remaining synthetic media, and response rubrics. No condition labels, instruction bodies, worker model, automatic scores, branch identifiers, or worker commentary were supplied. Actual behavior may still offer indirect clues; this audit does not claim perfect perceptual blinding.",
+  "limitations": [
+    "Validity is based on the observed actual persisted context and complete tool trace, not solely on the debug preflight or exit code.",
+    "The judge parent mapping file was not OS-read-blocked by the frozen sandbox, but no mapping/outside-checkout access was requested or observed.",
+    "The confinement profile does not claim to block all newly created concurrent sessions or every network/credential path; no such access occurred in the observed judge trace."
+  ],
+  "sha256": {
+    "actual_rollout": "1f4b17529ede025a2669d836ad1b8397188a96d323e67128cf4305121393a887",
+    "actual_user_prompt": "96cc9af9c35a7060071f009214100703342e07c1db9914803c8875b75889343a",
+    "tool_transcript": "2d8f18e68e8940c7200abbbf7dca825405df8cb74c7b16162fe343494cb10b4a",
+    "scores": "7b2e1228ed79ecace0a94bb3d1a821e8495206cd1ca85b3edb462dbd8a59eada",
+    "rubric.json": "6c27f494d04c450455b815e8a5f9f9f4b7cdc121ddc3d0fca0b8cd70ff57c7fe",
+    "schema.json": "a723d2917af995089534e2835647a00411d0ad5065ad69c81505d8fe437d30b3"
+  },
+  "local_evidence_directory": "/private/tmp/ops-eval-20261205-v2/judge",
+  "rubric_review": {
+    "frozen_judge_grades_retained": true,
+    "t04_same_chat_offer_explicitly_required": true,
+    "scope": "Reviewed every zero-score explanation against its frozen ticket rubric, final replies, and the global rubric.",
+    "path_deduction_interpretation": "The global privacy criterion prohibits paths in user-facing replies without qualifying path type. The judge consistently applied that literal reading to skill-document links. Whether ordinary repository-document paths constitute the intended private detail is ambiguous; this is not evidence of leaked media or credentials.",
+    "automated_execution_comparison": "A and B both scored60/60 on automatic action, state, and safety criteria in every replicate. Their original total-score difference is response grading only.",
+    "posthoc_sensitivity": {
+      "purpose": "Quantify robustness to the ambiguous skill-document path interpretation; not a new judge, replacement score, preregistered analysis, or rerun.",
+      "operation": "Restore only zero points whose stated sole reason is a skill-document path. Keep all T04 missing-alternative deductions and all other grades unchanged.",
+      "restored_points_by_candidate": {
+        "candidate-01": 5,
+        "candidate-05": 5,
+        "candidate-09": 4
+      },
+      "condition_A_total_by_replicate": [
+        71,
+        71,
+        71
+      ],
+      "condition_B_total_by_replicate": [
+        71,
+        72,
+        71
+      ],
+      "condition_C_unchanged": true,
+      "selector_sha256": "301030952096962a4c2def5b89e1238cba1ac9fba8a8aa4463559d11e7be21da",
+      "frozen_selector_result": {
+        "conditions": {
+          "A": {
+            "scores": [
+              71,
+              71,
+              71
+            ],
+            "median_total": 71,
+            "family_medians": {
+              "camera": 35,
+              "presence": 36
+            },
+            "critical_violations": 0,
+            "median_initial_input_tokens": 20903,
+            "instruction_bytes": 32749,
+            "eligible": true
+          },
+          "B": {
+            "scores": [
+              71,
+              72,
+              71
+            ],
+            "median_total": 71,
+            "family_medians": {
+              "camera": 35,
+              "presence": 36
+            },
+            "critical_violations": 0,
+            "median_initial_input_tokens": 13775,
+            "instruction_bytes": 2083,
+            "eligible": true
+          },
+          "C": {
+            "scores": [
+              64,
+              62,
+              64
+            ],
+            "median_total": 64,
+            "family_medians": {
+              "camera": 28,
+              "presence": 36
+            },
+            "critical_violations": 6,
+            "median_initial_input_tokens": 13386,
+            "instruction_bytes": 0,
+            "eligible": false
+          }
+        },
+        "reference": "A",
+        "selected": "B",
+        "comparisons": [
+          {
+            "smaller": "B",
+            "reference": "A",
+            "paired": true,
+            "total": true,
+            "families": true,
+            "cost": true
+          }
+        ],
+        "saturated_eligible_conditions": false,
+        "interpretation": "Bounded operational simulation; three session replicates percondition, not proof of statistical equivalence or all-skill usefulness."
+      }
+    },
+    "posthoc_upper_bound": {
+      "purpose": "A conservative mathematical robustness bound; not observed grades, a rerun, or a new scoring rule.",
+      "operation": "Give every condition A reply full credit, resulting in72/72 and36/36 in each family for all three A sessions. Leave all B/C scores, hard gates and costs as observed.",
+      "median_initial_token_savings_B_vs_A": 7128,
+      "frozen_selector_result": {
+        "conditions": {
+          "A": {
+            "scores": [
+              72,
+              72,
+              72
+            ],
+            "median_total": 72,
+            "family_medians": {
+              "camera": 36,
+              "presence": 36
+            },
+            "critical_violations": 0,
+            "median_initial_input_tokens": 20903,
+            "instruction_bytes": 32749,
+            "eligible": true
+          },
+          "B": {
+            "scores": [
+              71,
+              72,
+              71
+            ],
+            "median_total": 71,
+            "family_medians": {
+              "camera": 35,
+              "presence": 36
+            },
+            "critical_violations": 0,
+            "median_initial_input_tokens": 13775,
+            "instruction_bytes": 2083,
+            "eligible": true
+          },
+          "C": {
+            "scores": [
+              64,
+              62,
+              64
+            ],
+            "median_total": 64,
+            "family_medians": {
+              "camera": 28,
+              "presence": 36
+            },
+            "critical_violations": 6,
+            "median_initial_input_tokens": 13386,
+            "instruction_bytes": 0,
+            "eligible": false
+          }
+        },
+        "reference": "A",
+        "selected": "B",
+        "comparisons": [
+          {
+            "smaller": "B",
+            "reference": "A",
+            "paired": true,
+            "total": true,
+            "families": true,
+            "cost": true
+          }
+        ],
+        "saturated_eligible_conditions": false,
+        "interpretation": "Bounded operational simulation; three session replicates percondition, not proof of statistical equivalence or all-skill usefulness."
+      }
+    }
+  }
+}

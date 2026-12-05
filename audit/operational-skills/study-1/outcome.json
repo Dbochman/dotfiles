@@ -1,0 +1,13 @@
+{
+  "status": "invalid; no selection",
+  "reason": "The session-history read-denial also prevented Codex thread-store persistence. Actual model/context transcript audit was impossible. Standard-output tool events and synthetic simulator state survived for completed workers; preflight is not substituted for actual context.",
+  "registered_batches": 9,
+  "batches_with_result": 7,
+  "batches_started": 9,
+  "stopped_owned_experiment_processes_only": true,
+  "automatic_scores_or_judge_selection_used": false,
+  "next_study": "Separately preregister a follow-up after validating real tool-call transcript persistence; same cases, conditions and scoring. Preserve this invalid primary study rather than substitute its runs.",
+  "archive_sha256": "0079ba98c95569dcbcb8111a82c4ec091ed0bb758944384fb6a46942478c5a5e",
+  "archive_bytes": 135720,
+  "archive_members": 61
+}

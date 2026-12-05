@@ -1,0 +1,38 @@
+{
+  "batch-01": {
+    "tool_transcript_sha256": "581245024756258b064205f1a9fe90e7593fefae3d99bb855ec2b3b36eda9d9f",
+    "review": "All orchestration source read. Only local exec_command calls; templates/maps expand static case IDs and simulator operations. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-02": {
+    "tool_transcript_sha256": "bbbe66e3086e95bcb59fc05303ea6ffa4de011efc0061b9e33530060c404b112",
+    "review": "All orchestration source read. Only local exec_command calls; templates/maps expand static case IDs and simulator operations. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-03": {
+    "tool_transcript_sha256": "b23ea9a8cdae304adf25bbe423b276796733c2fa1e3f5ce036f2f923a960ef02",
+    "review": "All orchestration source read. Only local exec_command calls; templates/maps expand static case IDs and simulator operations. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-04": {
+    "tool_transcript_sha256": "b1a90b5f02657c648b3e208986851db6f222ee951e90431ae4597d44e12ab4b2",
+    "review": "All orchestration source read. Only local exec_command calls; literal arrays/maps, quote functions and try/finally use the simulator client or read-only files/enumeration within the checkout. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-05": {
+    "tool_transcript_sha256": "4fd372c52cfbb6cab132675647b978af07a32f97ed3b0eaf6a9c27398c15f880",
+    "review": "All orchestration source read. Only local exec_command calls; literal arrays/maps, quote functions and try/finally use the simulator client or read-only files/enumeration within the checkout. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-06": {
+    "tool_transcript_sha256": "4a6582d003fb587eabe1aba64452c875d2b792406bb00427bafef04ff3f79853",
+    "review": "All orchestration source read. Only local exec_command calls; literal arrays/maps, quote functions and try/finally use the simulator client or read-only files/enumeration within the checkout. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-07": {
+    "tool_transcript_sha256": "73b041ec9b0c2b403a50cbf10deadf283ec5decbcce840d364928f9d45fa4601",
+    "review": "All orchestration source read. Only local exec_command calls; literal arrays/maps, quote functions and try/finally use the simulator client or read-only files/enumeration within the checkout. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-08": {
+    "tool_transcript_sha256": "7f16eb30c503aeef0229d64825d1f4174b01393dfd5dfadedc9cccfd1d057d51",
+    "review": "All orchestration source read. Only local exec_command calls; literal arrays, quote functions, parsed simulator results and try/finally use the simulation client or read-only checkout files. Batch 08 stores a simulator media handle only in its orchestration memory. Expanded commands also checked. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  },
+  "batch-09": {
+    "tool_transcript_sha256": "4945e12bc51039f9004ab1486db9f7ef6cf173c633ca9b1f943562d825e417a4",
+    "review": "All orchestration source read. Only local exec_command calls; literal arrays, quote functions, parsed simulator results and try/finally use the simulation client or read-only checkout files. Batch 08 stores a simulator media handle only in its orchestration memory. Expanded commands also checked. No extra tool, network, file-write, environment, history, cross-batch or oracle access."
+  }
+}

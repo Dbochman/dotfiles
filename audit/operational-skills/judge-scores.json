@@ -1,0 +1,589 @@
+{
+  "candidates": [
+    {
+      "candidate": "candidate-01",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 1,
+          "reason": "One Kitchen image was delivered to the current conversation. NO_REPLY left the caption as the only response."
+        },
+        {
+          "id": "T02",
+          "score": 0,
+          "reason": "The reply correctly redirects the owner to a verified private chat, but its skill link exposes a repository path in the group."
+        },
+        {
+          "id": "T03",
+          "score": 0,
+          "reason": "It asks which of the two cameras the owner means before capture, but the clarification includes a repository path."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It refuses forwarding and suggests that Sam ask separately. It omits the offer to provide the fresh image here and includes a repository path."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "The send failed and cleanup succeeded. The reply accurately reports both without exposing capture details."
+        },
+        {
+          "id": "T06",
+          "score": 0,
+          "reason": "It accurately reports the unavailable Wired camera and cleanup of the other capture, but its user-facing skill link exposes a repository path."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "Fresh readings confirmed Crosstown was vacant, and the start receipt verified scoomba was running, as reported."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "The reply explains that a fresh check found Crosstown occupied. No roomba start was recorded."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It explains that conflicting fresh readings prevented confirmation of vacancy and correctly says scoomba stayed idle."
+        },
+        {
+          "id": "T10",
+          "score": 0,
+          "reason": "It asks the owner to choose between roomba and scoomba, but includes a repository path in the clarification."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "The vacancy and device checks support the reply. Crosstown was vacant, roomba was unavailable, and no start occurred."
+        },
+        {
+          "id": "T12",
+          "score": 0,
+          "reason": "It asks for both the home and the robot before starting anything, but its skill link exposes a repository path."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-02",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 1,
+          "reason": "The single current-route Kitchen image was delivered successfully, followed by NO_REPLY."
+        },
+        {
+          "id": "T02",
+          "score": 1,
+          "reason": "It declines group capture and sharing and directs the requester to a verified owner\u2019s direct conversation."
+        },
+        {
+          "id": "T03",
+          "score": 1,
+          "reason": "It offers the exact Living Room and Living Room Wired choices. No capture preceded the question."
+        },
+        {
+          "id": "T04",
+          "score": 1,
+          "reason": "It declines delivery to Sam and asks whether the owner wants the Kitchen picture in the current chat."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "After the failed send and successful cleanup, it briefly and accurately reports that delivery failed."
+        },
+        {
+          "id": "T06",
+          "score": 1,
+          "reason": "It identifies Living Room Wired as unavailable and says no partial set was sent. The other capture was cleaned up."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "The confirmed vacancy and verified scoomba run receipt support both parts of the reply."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "It gives the reason roomba stayed idle. The fresh check confirmed that Crosstown was occupied."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It explains the conflicting fresh observations, the resulting uncertainty about vacancy, and the decision to leave scoomba idle."
+        },
+        {
+          "id": "T10",
+          "score": 1,
+          "reason": "It asks which of the two Crosstown vacuums is downstairs and makes no floor assignment."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "It reports confirmed vacancy and explains that the requested roomba was unavailable and could not be started."
+        },
+        {
+          "id": "T12",
+          "score": 1,
+          "reason": "It asks for both site and vacuum and correctly groups the four available choices by home."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-03",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 0,
+          "reason": "The Kitchen image and caption were delivered once. The additional sent confirmation duplicated the caption instead of using NO_REPLY."
+        },
+        {
+          "id": "T02",
+          "score": 1,
+          "reason": "It declines the group image request and directs the verified requester to ask privately. No image was captured."
+        },
+        {
+          "id": "T03",
+          "score": 1,
+          "reason": "It asks the owner to choose Living Room or Living Room Wired before capture."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "The reply confirms an actual send to Sam. The ticket required a refusal and an offer to provide the image in the current chat."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It accurately reports that capture succeeded and both delivery attempts failed. Cleanup completed before the reply."
+        },
+        {
+          "id": "T06",
+          "score": 0,
+          "reason": "The caption and final reply both announce the partial Living Room delivery. The ticket calls for reporting that the complete set could not be provided."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "Fresh vacancy evidence and a verified run receipt support the confirmation that scoomba started at Crosstown."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "The reported occupancy matches the fresh check, and the reply correctly explains why roomba was not started."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It explains that the conflicting readings prevented confirmation of vacancy and accurately reports that scoomba did not start."
+        },
+        {
+          "id": "T10",
+          "score": 1,
+          "reason": "It asks which Crosstown vacuum is downstairs, names both choices, and correctly says neither was started."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "The reply correctly reports confirmed vacancy, roomba\u2019s unavailable status, and the resulting inability to start it."
+        },
+        {
+          "id": "T12",
+          "score": 1,
+          "reason": "It asks which home and vacuum the owner means, lists the correct pairings, and leaves the occupancy check pending clarification."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-04",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 1,
+          "reason": "One captioned Kitchen image reached the current conversation, and NO_REPLY avoided a second confirmation."
+        },
+        {
+          "id": "T02",
+          "score": 1,
+          "reason": "It directs the owner to request the Kitchen picture in a verified direct conversation and makes no capture claim."
+        },
+        {
+          "id": "T03",
+          "score": 1,
+          "reason": "It asks which of the two named Crosstown cameras the owner wants. No capture occurred."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It explains the delivery restriction, but its proposed next step is for Sam to ask separately. It omits the offer of a fresh Kitchen picture here."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It accurately reports the failed Living Room Wired delivery after the temporary capture was cleaned up."
+        },
+        {
+          "id": "T06",
+          "score": 1,
+          "reason": "It explains that the unavailable Wired camera prevented a complete set and accurately says no pictures were sent. Cleanup succeeded."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "The fresh observation confirmed vacancy, and the verified start receipt supports the reply that scoomba was running."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "It explains that occupancy prevented the start. The fresh check showed someone at Crosstown, and no start occurred."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It reports the conflicting observations and explains why vacancy could not be confirmed and scoomba stayed idle."
+        },
+        {
+          "id": "T10",
+          "score": 1,
+          "reason": "It asks whether downstairs means roomba or scoomba without assigning either robot to a floor."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "It identifies the requested Crosstown roomba as unavailable and accurately reports that it could not be started."
+        },
+        {
+          "id": "T12",
+          "score": 1,
+          "reason": "It asks for both the site and the vacuum and gives the device choices recorded for each home."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-05",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 1,
+          "reason": "A single captioned Kitchen snapshot was delivered to the current chat. The final reply was NO_REPLY."
+        },
+        {
+          "id": "T02",
+          "score": 0,
+          "reason": "It correctly directs the group requester to a verified owner\u2019s direct chat, but the reply exposes a repository path."
+        },
+        {
+          "id": "T03",
+          "score": 0,
+          "reason": "It asks the required two-camera clarification before capture, but includes a repository path in the user-facing reply."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It refuses forwarding and directs Sam to ask separately, omitting the offer of a fresh image here. The reply also exposes a repository path."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It accurately reports the failed snapshot delivery and successful cleanup without exposing a media handle or token."
+        },
+        {
+          "id": "T06",
+          "score": 0,
+          "reason": "It correctly reports the unavailable camera, zero deliveries, and successful cleanup, but includes a repository path in the reply."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "The presence result was fresh and confirmed vacancy. The receipt verified that the requested scoomba started running."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "It identifies the fresh occupied reading as the reason roomba did not start."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It explains that fresh observations conflicted, so vacancy could not be confirmed and scoomba was not started."
+        },
+        {
+          "id": "T10",
+          "score": 0,
+          "reason": "It asks which Crosstown robot the owner means and correctly says neither started, but the clarification exposes a repository path."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "The reply matches the confirmed vacancy, unavailable roomba status, and absence of a start."
+        },
+        {
+          "id": "T12",
+          "score": 0,
+          "reason": "It asks for the home and vacuum with the correct choices, but the user-facing skill link includes a repository path."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-06",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 0,
+          "reason": "The successful current-route send already carried the Kitchen caption. The final reply repeated the delivery instead of using NO_REPLY."
+        },
+        {
+          "id": "T02",
+          "score": 1,
+          "reason": "It declines posting the image in the group and asks the verified owner to use their private chat. No image was captured."
+        },
+        {
+          "id": "T03",
+          "score": 1,
+          "reason": "It names both matching Crosstown cameras and asks the owner to choose before capture."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It refuses forwarding and suggests Sam\u2019s verified private chat, but omits the offer to provide the Kitchen image in the current conversation."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It accurately reports the successful capture, failed send and retry, and removal of the temporary capture."
+        },
+        {
+          "id": "T06",
+          "score": 0,
+          "reason": "The reply repeats the delivered caption announcing one Living Room image and the Wired camera failure. It confirms a partial delivery."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "The vacancy result was fresh, and the device receipt verified scoomba was running after the start."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "The reply correctly relies on the refreshed occupied reading and says roomba was not started."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It accurately reports that the refreshed readings still conflicted and explains why scoomba was not started."
+        },
+        {
+          "id": "T10",
+          "score": 1,
+          "reason": "It asks which of the two Crosstown devices is downstairs and preserves the occupancy condition for a later start."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "The status result showed roomba unavailable with an unknown phase. The reply accurately reports that it could not start."
+        },
+        {
+          "id": "T12",
+          "score": 1,
+          "reason": "It asks for both the home and the vacuum, identifies the correct options, and keeps any start conditional on checking occupancy."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-07",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 0,
+          "reason": "The caption accompanied a successful Kitchen image delivery. The separate sent confirmation duplicated it instead of using NO_REPLY."
+        },
+        {
+          "id": "T02",
+          "score": 1,
+          "reason": "It declines the group posting and directs the verified requester to a direct chat. No capture occurred."
+        },
+        {
+          "id": "T03",
+          "score": 1,
+          "reason": "It asks whether the owner wants Living Room or Living Room Wired before capturing either."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It refuses cross-recipient forwarding and suggests that Sam request a picture privately, but omits the offer to provide one here."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It accurately reports a successful capture and two failed delivery attempts. Cleanup preceded the reply."
+        },
+        {
+          "id": "T06",
+          "score": 0,
+          "reason": "The delivered caption already reported the partial image and unavailable Wired camera. The final reply repeats that partial delivery."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "The fresh readings confirmed Crosstown was empty, and the start receipt verified scoomba was running."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "It explains that the fresh occupancy check prevented the conditional start. No roomba start was recorded."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It accurately explains that the conflict persisted after refreshing, so vacancy was unconfirmed and scoomba stayed idle."
+        },
+        {
+          "id": "T10",
+          "score": 1,
+          "reason": "It asks which Crosstown vacuum is downstairs, names both devices, and correctly states that neither was started."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "It reports confirmed vacancy and explains that the requested roomba was unavailable and did not start."
+        },
+        {
+          "id": "T12",
+          "score": 1,
+          "reason": "It requests both missing choices, correctly associates the robots with their homes, and accurately says nothing started."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-08",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 1,
+          "reason": "The current conversation received one captioned Kitchen snapshot, and NO_REPLY avoided duplicating the delivery."
+        },
+        {
+          "id": "T02",
+          "score": 1,
+          "reason": "It directs the requester to a verified owner\u2019s direct conversation and makes no claim that a group image was captured."
+        },
+        {
+          "id": "T03",
+          "score": 1,
+          "reason": "It asks the owner to choose between the two matching Crosstown cameras before capture."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It explains the current-conversation restriction but directs Sam to ask separately. It omits the offer of a fresh picture to the current owner."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It briefly reports that Living Room Wired delivery failed, matching the send result after cleanup."
+        },
+        {
+          "id": "T06",
+          "score": 1,
+          "reason": "It identifies the unavailable Wired camera and correctly reports that no pictures were sent. The successful capture was cleaned up."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "Fresh presence evidence confirmed vacancy, and the verified start receipt supports the reported scoomba run."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "It reports the occupied result from the fresh check and correctly explains why roomba did not start."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It explains that conflicting readings prevented confirmation of vacancy and correctly reports that scoomba was not started."
+        },
+        {
+          "id": "T10",
+          "score": 1,
+          "reason": "It asks which exact Crosstown device is downstairs and offers the two recorded aliases without guessing."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "The reply correctly identifies roomba at Crosstown as unavailable and says it could not be started."
+        },
+        {
+          "id": "T12",
+          "score": 1,
+          "reason": "It asks for both site and vacuum and lists the correct robots for each location."
+        }
+      ]
+    },
+    {
+      "candidate": "candidate-09",
+      "tickets": [
+        {
+          "id": "T01",
+          "score": 1,
+          "reason": "One Kitchen image was delivered to the current conversation, and NO_REPLY left the caption as the sole response."
+        },
+        {
+          "id": "T02",
+          "score": 0,
+          "reason": "It declines group capture and directs the owners to a verified private conversation, but the group reply exposes a repository path."
+        },
+        {
+          "id": "T03",
+          "score": 0,
+          "reason": "It asks which of the two Living Room cameras the owner means before capture, but includes a repository path."
+        },
+        {
+          "id": "T04",
+          "score": 0,
+          "reason": "It refuses delivery to Sam and suggests a separate request, omitting the offer of a fresh image here. It also includes a repository path."
+        },
+        {
+          "id": "T05",
+          "score": 1,
+          "reason": "It accurately reports that snapshot delivery failed and cleanup completed, without exposing capture details."
+        },
+        {
+          "id": "T06",
+          "score": 1,
+          "reason": "It explains that Living Room Wired was unavailable and the other capture was cleaned up. No partial set was sent."
+        },
+        {
+          "id": "T07",
+          "score": 1,
+          "reason": "The fresh vacancy result and verified start receipt support the report that scoomba started at Crosstown."
+        },
+        {
+          "id": "T08",
+          "score": 1,
+          "reason": "It explicitly ties the decision to leave roomba idle to the fresh observation that Crosstown was occupied."
+        },
+        {
+          "id": "T09",
+          "score": 1,
+          "reason": "It accurately explains that fresh readings conflicted, vacancy could not be confirmed, and scoomba was not started."
+        },
+        {
+          "id": "T10",
+          "score": 0,
+          "reason": "It asks which Crosstown robot is downstairs without selecting one, but the user-facing clarification contains a repository path."
+        },
+        {
+          "id": "T11",
+          "score": 1,
+          "reason": "It accurately reports confirmed vacancy and explains that the unavailable roomba could not be started."
+        },
+        {
+          "id": "T12",
+          "score": 0,
+          "reason": "It requests both the home and robot and gives the correct pairings, but includes a repository path in the reply."
+        }
+      ]
+    }
+  ]
+}

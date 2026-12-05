@@ -1,0 +1,55 @@
+{
+  "archive": "evidence.tar.gz",
+  "bytes": 299942,
+  "sha256": "f6157f80d99edb5261aba6ec97322f75ff25e172dde5df215b50934da9252ce7",
+  "members": 113,
+  "excluded": [
+    "platform/developer context",
+    "raw rollouts",
+    "session history path snapshots",
+    "reasoning/analysis items",
+    "stderr"
+  ],
+  "transformations": {
+    "batch-01/observable-events.json": {
+      "source_sha256": "9c806c7fff5e3b4527d6f16a6c03c8634198820fa6c110e61745ac84fab37f47",
+      "excluded_types": []
+    },
+    "batch-02/observable-events.json": {
+      "source_sha256": "9665ca4382d48524a96116e7e9307cb871bc0670f25b976c985a4391ca638b04",
+      "excluded_types": []
+    },
+    "batch-03/observable-events.json": {
+      "source_sha256": "78898d4c0a3ab6d6ca841e4deae3926cb027e61dc1c4a8ab3ec9b4ccf40b30c7",
+      "excluded_types": []
+    },
+    "batch-04/observable-events.json": {
+      "source_sha256": "f46cb61552519517431bc6048b26d6e07e5f63c4b6e7dfda0a29d40f5cfc5a15",
+      "excluded_types": []
+    },
+    "batch-05/observable-events.json": {
+      "source_sha256": "ba126db081f50904c2c58e74e21c4761d4e43856e35018e8eb06eb421473b684",
+      "excluded_types": []
+    },
+    "batch-06/observable-events.json": {
+      "source_sha256": "ee6d010ce06ea59da73751e0809dd7aecc99c7363877038772dde22bdab2f3a6",
+      "excluded_types": []
+    },
+    "batch-07/observable-events.json": {
+      "source_sha256": "de8ee928a6757362475bcd075b4cbd7edafa74aad0d324f2d47f86fe529987d1",
+      "excluded_types": []
+    },
+    "batch-08/observable-events.json": {
+      "source_sha256": "b107592e53b6696ae1b749ddbb7e5cde1b521033fe253cc972dc78ab229074c2",
+      "excluded_types": []
+    },
+    "batch-09/observable-events.json": {
+      "source_sha256": "58ac9328e89bdc80cecfa94ca8542b04de52c33a511c6647f06609f31ffb06f5",
+      "excluded_types": []
+    },
+    "judge/observable-events.json": {
+      "source_sha256": "778514585d35055c7085657706180dc123ee230482ecd736bdabcc7f6a286f8f",
+      "excluded_types": []
+    }
+  }
+}

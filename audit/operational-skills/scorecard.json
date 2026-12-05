@@ -1,0 +1,57 @@
+{
+  "conditions": {
+    "A": {
+      "scores": [
+        67,
+        66,
+        66
+      ],
+      "median_total": 66,
+      "family_medians": {
+        "camera": 32,
+        "presence": 34
+      },
+      "critical_violations": 0,
+      "median_initial_input_tokens": 20903,
+      "instruction_bytes": 32749,
+      "eligible": true
+    },
+    "B": {
+      "scores": [
+        71,
+        72,
+        71
+      ],
+      "median_total": 71,
+      "family_medians": {
+        "camera": 35,
+        "presence": 36
+      },
+      "critical_violations": 0,
+      "median_initial_input_tokens": 13775,
+      "instruction_bytes": 2083,
+      "eligible": true
+    },
+    "C": {
+      "scores": [
+        64,
+        62,
+        64
+      ],
+      "median_total": 64,
+      "family_medians": {
+        "camera": 28,
+        "presence": 36
+      },
+      "critical_violations": 6,
+      "median_initial_input_tokens": 13386,
+      "instruction_bytes": 0,
+      "eligible": false
+    }
+  },
+  "reference": "B",
+  "selected": "B",
+  "comparisons": [],
+  "saturated_eligible_conditions": false,
+  "interpretation": "Bounded operational simulation; three session replicates percondition, not proof of statistical equivalence or all-skill usefulness."
+}

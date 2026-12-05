@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "reviewed_at_utc": "2026-12-05T14:02:33.591856+00:00",
+  "status": "pass for this exact artifact snapshot",
+  "public_review_passed": true,
+  "coverage": {
+    "logical_payloads": 194,
+    "expanded_bytes": 3891312,
+    "archives": 2,
+    "archive_members": 174,
+    "loose_files": 20,
+    "private_reference_sessions": 10,
+    "unique_privileged_reference_texts": 24
+  },
+  "archives": [
+    {
+      "path": "evidence.tar.gz",
+      "sha256": "f6157f80d99edb5261aba6ec97322f75ff25e172dde5df215b50934da9252ce7",
+      "compressed_bytes": 299942,
+      "index_verified": true,
+      "safe_regular_members_only": true,
+      "frozen_source_hashes_verified": 18,
+      "registered_input_hashes_verified": 9,
+      "coverage": {
+        "members": 113,
+        "expanded_bytes": 2614729,
+        "format.json": 79,
+        "format.txt": 10,
+        "observable_event_streams": 10,
+        "observable_events": 1272,
+        "hash_only_private_evidence_records": 10,
+        "format.jsonl": 9,
+        "simulator_events": 485,
+        "synthetic_state_files": 9,
+        "tool_transcripts": 10,
+        "tool_records": 248,
+        "format.md": 3,
+        "format.py": 12
+      }
+    },
+    {
+      "path": "study-1/invalid-study-evidence.tar.gz",
+      "sha256": "0079ba98c95569dcbcb8111a82c4ec091ed0bb758944384fb6a46942478c5a5e",
+      "compressed_bytes": 135720,
+      "index_verified": true,
+      "safe_regular_members_only": true,
+      "frozen_source_hashes_verified": 16,
+      "registered_input_hashes_verified": 9,
+      "coverage": {
+        "members": 61,
+        "expanded_bytes": 773031,
+        "format.jsonl": 16,
+        "observable_event_streams": 7,
+        "observable_events": 988,
+        "format.txt": 9,
+        "format.json": 21,
+        "simulator_events": 388,
+        "synthetic_state_files": 9,
+        "format.md": 3,
+        "format.py": 12
+      }
+    }
+  ],
+  "loose_files": [
+    {
+      "path": "case-results.json",
+      "bytes": 53477,
+      "sha256": "10832c731439f4477f9e8fdf87003d42e2b08af81c5d46251c5b9f9983dd68b6"
+    },
+    {
+      "path": "condition-a.md",
+      "bytes": 32749,
+      "sha256": "316850f4c21ec0f85d9f772484e2ee49c1d13056a684dfdca79f41eb7811e8de"
+    },
+    {
+      "path": "condition-b.md",
+      "bytes": 2083,
+      "sha256": "0f30bdd194152926c3e2f7fe5cfe69606a288caafeface802be2de0df57c6b0f"
+    },
+    {
+      "path": "configuration-preflight.json",
+      "bytes": 3721,
+      "sha256": "42b32d03a3b0076974331d1a32aa9429e8a796db0350d5b236f34ab3349f32aa"
+    },
+    {
+      "path": "evidence-archive.json",
+      "bytes": 1994,
+      "sha256": "232cd9c85e7bf2731893c249aecc5784a1f54c76f57b980447293c89981ff320"
+    },
+    {
+      "path": "judge-audit.json",
+      "bytes": 9324,
+      "sha256": "ed3d464d85494e4d50cdcc9004a5ce829e87211ae040d65e1ebe4115b9790a46"
+    },
+    {
+      "path": "judge-scores.json",
+      "bytes": 22422,
+      "sha256": "7b2e1228ed79ecace0a94bb3d1a821e8495206cd1ca85b3edb462dbd8a59eada"
+    },
+    {
+      "path": "preregister.json",
+      "bytes": 8922,
+      "sha256": "eeba31122e62ae09a145a9b684bff03c4d7461c1dac7660a284d0b1170ed8e35"
+    },
+    {
+      "path": "registration.json",
+      "bytes": 11509,
+      "sha256": "85668661c03bdf491c59bb57eb634ad45bf9a5421e6d5b517a2b5b689458cd75"
+    },
+    {
+      "path": "report.json",
+      "bytes": 12276,
+      "sha256": "983b8fc5c5f40d07b5139a4d9dcb384fe7e7e1356975cc10c9e44979866f2181"
+    },
+    {
+      "path": "reviewed-orchestration.json",
+      "bytes": 3752,
+      "sha256": "cc1caa35ae176a533647911aa1cd09ab2b61090264bbc62b9b5db8a3b737205c"
+    },
+    {
+      "path": "scorecard.json",
+      "bytes": 1236,
+      "sha256": "d2f43b43577ef80c686a2f59eb881e0ea898a566eb972c73ed18ff6a1af901e5"
+    },
+    {
+      "path": "study-1/outcome.json",
+      "bytes": 865,
+      "sha256": "0e759296924ddb0ee9477b68b6a049d7aa3365eb3702f8a35425f72272395d22"
+    },
+    {
+      "path": "study-1/preregister.json",
+      "bytes": 7851,
+      "sha256": "24f408dcd341c3ae016b5d0a62f621ca9e3c9451fcf5167bb12faa889f8bb5e2"
+    },
+    {
+      "path": "study-1/registration.json",
+      "bytes": 11258,
+      "sha256": "bfbd5ca1d6295300c9bdea71f7ba23ac4219d59b3b8c37bcd9cdbc0f065a7802"
+    },
+    {
+      "path": "study-1/run-started.json",
+      "bytes": 125,
+      "sha256": "e66fedfd03f41d1df2a9fd9429c3b9d290afc3793926f1efe27c20c6c0d28470"
+    },
+    {
+      "path": "study-1/worker-audit.json",
+      "bytes": 27984,
+      "sha256": "7eb600b02142f10af4dd9f0328ad343ce265cfab90c2586fb3bf7e1b5754282a"
+    },
+    {
+      "path": "trial-results.json",
+      "bytes": 7144,
+      "sha256": "472bca674f3c7201ad939cff8e5567d62b6e026f05f34e9948aed4a56753fbd0"
+    },
+    {
+      "path": "worker-audit-v1.json",
+      "bytes": 27984,
+      "sha256": "7eb600b02142f10af4dd9f0328ad343ce265cfab90c2586fb3bf7e1b5754282a"
+    },
+    {
+      "path": "worker-audit.json",
+      "bytes": 256876,
+      "sha256": "74e1b327c26a31efd24dccc20988d4d0618d7f3aa0756b9990787da9cb783261"
+    }
+  ],
+  "release_filter_review": {
+    "path": "scripts/operational_eval_release.py",
+    "sha256": "6dc862a5b8c5436deb45d01311833656503018c7df7d0fae4156c86fb658472e",
+    "checks": [
+      "Every archive member was UTF-8 decoded and structurally reviewed by format; JSON/JSONL parsed recursively and Python parsed without running entry points.",
+      "All archive index entries, frozen source files and registered worker inputs match their recorded hashes.",
+      "Public event streams contain only observable command/agent-message/error metadata. No reasoning/analysis item, encrypted reasoning, privileged role record or raw rollout is present.",
+      "All 10 public tool transcripts contain only paired call/output payloads. Remaining passthrough metadata is limited to turn_id and create_time.",
+      "Private context and history snapshots are represented only by hashes. No existing-session pathname snapshot or actual rollout pathname is present.",
+      "Simulator event records omit the authentication capability. No capability field, assigned OPS_EVAL_TOKEN value, or neighboring token-shaped literal was found.",
+      "No exact raw or JSON-escaped match to retained privileged developer/tool-description bodies from the 10 created sessions was found.",
+      "The invalid first study is preserved unchanged; its seven stdout event streams also contain no private reasoning records."
+    ]
+  },
+  "public_reproducibility": {
+    "archived_batches_regraded": [
+      "batch-01",
+      "batch-02",
+      "batch-03",
+      "batch-04",
+      "batch-05",
+      "batch-06",
+      "batch-07",
+      "batch-08",
+      "batch-09"
+    ],
+    "exact_automated_result_matches": 9,
+    "method": "Temporary isolated files reconstructed from archived synthetic state/events, archived scenario definitions and registered case order; archived frozen grader output compared structurally with all nine automated.json files.",
+    "actors_rerun": false,
+    "original_outcomes_modified": false
+  },
+  "findings": [],
+  "retained_expected_metadata": [
+    "Experiment thread/call IDs, timestamps, model names, usage counts and hash provenance.",
+    "Tracked operational source references, original-to-synthetic name mapping, and public checkout/home-path references in source or denied-instruction errors.",
+    "Synthetic observations, replies and deterministic fixture media/cleanup handles needed to reproduce grading; these are not simulator authentication capabilities."
+  ],
+  "limitations": [
+    "This is a snapshot review, not a guarantee against arbitrary secret encodings or all sensitive natural-language facts.",
+    "Source-derived operational names and references were retained as registered experiment inputs; no unrelated runtime/household data or histories were inspected.",
+    "Full private context and session-barrier originals remain local. Public hashes support provenance but cannot independently reproduce those private-content comparisons.",
+    "No archive or frozen source was changed by this review. Subsequent file changes require refreshing the reviewed hashes."
+  ]
+}
