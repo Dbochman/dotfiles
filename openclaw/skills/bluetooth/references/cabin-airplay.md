@@ -1,5 +1,13 @@
 # Cabin AMBEO Mini: AirPlay control
 
+For music on **AMBEO + Kitchen speaker + Bedroom speaker**, use the **Great room**
+Google Cast group described in the [Spotify/speaker skill](../../spotify-speakers/SKILL.md).
+That separate route worked after the owner raised individual member volumes in
+Google Home; the owner subsequently added Bedroom speaker, whose audible playback
+still needs confirmation. Changing the Mac's AirPlay output volume does not
+control the Cast group's individual members. Keep AirPlay for individual
+Mac-to-AMBEO audio.
+
 ## Binding and verified behavior
 
 Use the **Cabin Mac Mini**, locally or through its existing

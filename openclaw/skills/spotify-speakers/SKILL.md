@@ -9,6 +9,34 @@ metadata: {"openclaw":{"emoji":"M","requires":{"bins":["spogo","catt"]}}}
 
 Control Spotify playback via `spogo` and Google Home speakers via `catt`.
 
+## Cabin Great room Music Group
+
+**Great room** is the owner's Google Home speaker group for the Cabin AMBEO
+Mini, **Kitchen speaker** (Nest Audio), and **Bedroom speaker** (Nest Mini).
+For music across the group, select **Great room**
+in Spotify's device picker. This uses Google Cast group playback, separate from
+the Mac's single-output AirPlay route. No paid audio bridge is needed for this
+owner-tested music setup. The owner added Bedroom speaker after confirming
+AMBEO + kitchen playback; bedroom membership is owner-reported and its audible
+playback has not yet been confirmed separately.
+
+**Verified December 4, 2026:** the owner initially heard only the soundbar.
+Raising the other devices' individual volumes in Google Home's group controls
+resolved it. A nonzero group volume does not prove each member is audible.
+Check destination, membership, and each intended member's mute/volume before
+recreating the group, replacing the route, or suggesting additional software.
+Use requested volume levels; do not normalize all members to a loud default.
+Require an audible check at the intended speakers before reporting success.
+
+Native mDNS advertised **Great room** and **Kitchen speaker**, while `catt scan`
+returned no devices in the agent session and direct Cast status failed with
+`No route to host`/timeout. Discovery is not a playback or membership check;
+those session failures are not proof the group is broken. OpenClaw group play,
+stop, and individual member volume commands have **not** been verified. Discover
+and validate the exact group/member before using a control command, report
+access failures honestly, and do not change network/security settings or restart
+services to bypass them. The existing `spogo --device` warning below still applies.
+
 ## Cabin AMBEO Mini
 
 The Cabin's **Sennheiser AMBEO Soundbar Mini** uses the Mac Mini's verified
@@ -17,9 +45,11 @@ read the [Bluetooth/audio skill's AirPlay reference](../bluetooth/references/cab
 to select and verify that route, then control the requested app's playback.
 Spotify Connect alone does not route browser or system audio.
 
-AirPlay playback was confirmed December 4, 2026; direct AMBEO Spotify Connect
-and Chromecast/`catt` control have not been tested. Do not assume the existing
-Google speaker commands or `spogo device set` provide verified soundbar control.
+AirPlay playback was confirmed December 4, 2026. Great room music playback was
+separately confirmed through Spotify/Google Home as described above. Direct
+Spotify Connect to the individual AMBEO and agent-driven Chromecast/`catt`
+control remain unverified. Do not assume the existing Google speaker commands
+or `spogo device set` provide verified soundbar/group control.
 
 ## Spotify Commands (spogo)
 

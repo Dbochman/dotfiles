@@ -11,6 +11,11 @@ Control Bluetooth devices and audio routing on the Mac Mini (macOS Tahoe 26.x).
 
 ## Cabin Soundbar: Prefer AirPlay
 
+For music on **AMBEO + Kitchen speaker + Bedroom speaker**, use **Great room**,
+the Google Cast group documented in the `spotify-speakers` skill. Its members have
+individual volumes; only hearing the AMBEO does not establish a routing failure.
+The AirPlay instructions below apply to individual Mac-to-soundbar audio.
+
 For the **Sennheiser AMBEO Soundbar Mini**, read
 [Cabin AirPlay control](references/cabin-airplay.md) before selecting an output
 or diagnosing silence. The working route verified December 4, 2026 is

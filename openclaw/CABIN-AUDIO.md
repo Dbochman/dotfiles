@@ -4,8 +4,13 @@
 
 - **Source:** Cabin Mac Mini, streaming Netflix, YouTube, and music.
 - **Audio:** Sennheiser AMBEO Soundbar Mini, powered near the projection wall
-  and enrolled on Wi-Fi. The verified route is **Mac Mini → AirPlay → AMBEO**,
-  with no audio cable to the Mac or projector.
+  and enrolled on Wi-Fi. For Mac video/system audio, the verified route is
+  **Mac Mini → AirPlay → AMBEO**, with no audio cable to the Mac or projector.
+- **Group music:** Google Home speaker group **Great room**, set up for the
+  AMBEO, Cabin **Kitchen speaker** (Nest Audio), and **Bedroom speaker** (Nest
+  Mini), with bedroom membership subsequently reported by the owner. Select
+  **Great room** in Spotify's device picker for Google Cast group playback. This is separate from
+  the Mac's single-speaker AirPlay output and needs no Airfoil or custom bridge.
 - **Picture:** Epson PowerLite 1795F, retained because the owner is happy with
   its picture. Projection is directly onto a wall, approximately **120 inches
   wide** (about 138 inches diagonal at 16:9), from roughly 12–13 feet, with mixed
@@ -21,12 +26,38 @@ polling observed a 10.1-second hold, the same output UID throughout, and no
 supervisor restoration fallback. This verifies volume control on the active
 route, not automatic receiver discovery or reconnection after reboot.
 
+## Great room music and member volume
+
+The owner created **Great room** in Google Home. Initial Spotify playback seemed
+to reach only the AMBEO. Raising the other devices' **individual volumes in the
+Google Home group controls** resolved it, and the owner confirmed playback worked
+across the intended speakers. Do not infer that a playing group means every
+member is audible, or that adjusting the group level sets each member equally.
+
+The owner then added **Bedroom speaker** to the same group. The current intended
+membership is all three devices; audible bedroom playback has not yet been
+confirmed separately.
+
+For a silent member, check the selected Spotify destination, group membership,
+and that member's mute/volume before recreating the group or changing protocols.
+Adjust only the requested speakers to suitable levels; there is no established
+default group or member volume. Ask for an audible check at each speaker.
+
+Both the group and Kitchen speaker were visible through native mDNS discovery.
+However, `catt scan` found no devices in the agent session, and direct Cast status
+requests failed (`No route to host`/timeout). Group membership was not read back
+programmatically. These failures did not mean playback was broken: the owner's
+Google Home volume adjustment succeeded. OpenClaw's direct group playback,
+per-member volume, and stop controls remain unverified; only the single-output
+AirPlay volume test above was automated successfully.
+
 ## OpenClaw control
 
 Use the `bluetooth` skill's
 [Cabin AirPlay reference](skills/bluetooth/references/cabin-airplay.md) for output
 selection, volume, and bounded troubleshooting. The `spotify-speakers` skill
-routes soundbar requests there; playback controls remain specific to the source app.
+handles **Great room** music and routes individual Mac-to-AMBEO audio requests
+to the AirPlay reference; playback controls remain specific to the source app.
 
 On this setup, Sound Settings listed two entries for the same physical speaker:
 
@@ -50,11 +81,13 @@ changing the working route during a documentation or read-only status request.
   projected picture; VNC timing is not a substitute.
 - Complete room calibration and check firmware when Smart Control is usable.
 - Long-term AirPlay reconnection after sleep/reboot and direct Spotify Connect
-  control have not been verified. Do not add automatic reconnect or power routines
-  based solely on this attended setup.
+  control of the individual AMBEO have not been verified. Direct OpenClaw Cast
+  group/member controls also need verification. Do not add automatic reconnect
+  or power routines based solely on this attended setup.
 
 ## Manufacturer references
 
 - [AMBEO Mini quick guide](https://cdn.sennheiser-hearing.com/product-documents/product-downloads/ambeo-soundbar-mini-refurbished/Quick%20Guide%20AMBEO%20Soundbar%20Mini/Quick_Guide_AMBEO_Soundbar_Mini.pdf)
 - [Apple AirPlay audio instructions](https://support.apple.com/en-uz/105068)
+- [Google Home speaker groups](https://support.google.com/assistant/answer/9210727?hl=en)
 - [Epson 1795F specifications](https://files.support.epson.com/docid/cpd5/cpd52766.pdf)
