@@ -29,6 +29,9 @@ jobs:
         run: python3 -B -m unittest discover -s tests -p 'test_agent_context*.py' -v
       - name: Verify operational simulation and registered selection boundaries
         run: |
+          # The frozen policy test expects a historical session directory.
+          # Supply an empty synthetic fixture on the disposable hosted runner.
+          mkdir -p "$HOME/.codex/sessions/2000/01/01"
           python3 -B -m unittest discover -s scripts/operational_eval -p 'test_*.py' -v
           python3 -B -m unittest discover -s tests -p 'test_operational_*.py' -v
       - name: Verify captured Gmail result and frontmatter failure boundaries
