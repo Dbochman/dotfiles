@@ -6,7 +6,9 @@
 - Tailscale: `http://dylans-mac-mini.tail3e55f9.ts.net:8556`
 
 Julia and Dylan share the same persisted task lists across browsers and devices.
-The default view follows **Julia's canonical presence location**. Explicit Cabin
+The default **Follow occupancy** view shows homes with fresh canonical occupied
+status. When both homes are occupied it shows both lists with home labels; when
+occupancy is unconfirmed it shows both with an uncertainty message. Explicit Cabin
 and Crosstown tabs are browsing overrides, saved per browser; switching tabs has
 no effect on presence, task cycles, or the other person's view.
 
@@ -18,8 +20,13 @@ no effect on presence, task cycles, or the other person's view.
 | Recurring chore | Leaves the active list until its next due date; interval is counted in calendar months after completion |
 | Project | Keeps progress between visits; finished projects stay in the collapsed finished list until explicitly reopened |
 
-Add tasks at either location, choose a type, edit names or recurring intervals,
-undo a completion, reopen a project, or remove a task. Removal archives the row
+Add or edit task titles, home, notes/instructions (up to 2,000 characters), task
+type, custom recurrence intervals (1–120 calendar months), and the next due date
+for recurring chores. Scheduled chores and finished projects can also be edited.
+Changing type starts the task unchecked; moving a close-out task starts it
+unchecked at the destination home. Moving other tasks preserves progress.
+Explicit due dates override the calculated date; future completions resume the
+configured interval. Undo a completion, reopen a project, or remove a task. Removal archives the row
 in the task database. It does not delete source magazine records. Tasks are
 manual checklists: checking "Lock the back door" does not operate a lock.
 
@@ -38,14 +45,13 @@ Reads require protected, bounded regular files; state hash and evaluation
 timestamp must match. It never invokes a scanner, triggers presence evaluation,
 writes presence state, changes bindings, or invokes vacancy actions.
 
-Display follows Julia. **Reset follows household vacancy**, not Julia's move:
-if Julia arrives at Crosstown while Dylan remains at the Cabin, the page follows
-Julia but Cabin close-out tasks retain their checkmarks. A fresh canonical
-`confirmed_vacant` transition clears only that home's close-out tasks, once per
-transition. Source scan age continues to age after evaluation. Old, mismatched,
-missing, or uncertain state preserves tasks and shows a status banner rather
-than inventing a location or departure. Last known location remains a labeled
-fallback. Nothing is reset on initial installation/baselining.
+Display follows **home occupancy**, without selecting a preferred resident.
+Reset follows household vacancy: if Julia arrives at Crosstown while Dylan
+remains at the Cabin, both occupied homes appear and Cabin checkmarks remain.
+A fresh canonical `confirmed_vacant` transition clears only that home's close-out
+tasks, once per transition. Source scan age continues to age after evaluation.
+Old, mismatched, missing, or uncertain state preserves tasks and shows a status
+banner. Nothing is reset on initial installation/baselining.
 
 This inherits the presence skill's sticky arrival model: vacancy is confirmed
 when both residents are established at the other home, not immediately when
@@ -59,7 +65,9 @@ can be recovered; a whole trip absent from both current state and retained
 history cannot be reconstructed. It does not reset speculatively in that case.
 
 Resets run in the service even with no browser open. Each home has a persisted
-visit cycle, and tasks have revisions. A stale browser action after a reset or
+visit cycle, and tasks have revisions. Moving a task checks both source and
+destination visit cycles. Existing databases add the notes column in place,
+preserving task IDs, checkmarks, dates, and revisions. A stale browser action after a reset or
 another person's edit returns HTTP 409 with a refresh prompt, rather than
 silently checking off a new visit's task or overwriting the other person's edit.
 
@@ -123,6 +131,22 @@ and a free preview port. Never check off real household tasks or rewrite the
 production presence files to simulate a trip. Tests cover partial moves,
 confirmed vacancies, duplicate/replayed events, restarts, conflicts, recurrence,
 calendar boundaries, input integrity, and same-origin/token enforcement.
+
+### Occupancy/editor update — December 5, 2026
+
+- Default automatic view now uses fresh canonical home occupancy, with both
+  lists shown for split occupancy or unconfirmed presence; manual tabs remain.
+- Editor adds notes, home/type changes, custom 1–120 month intervals, and next
+  due dates. Future scheduled chores and finished projects remain editable.
+- All 24 task tests pass on Homebrew and system Python; all 31 deployment
+  contract tests pass. Browser checks used separate preview state, including
+  a cross-home move, notes, custom recurrence, future scheduling, and reload.
+  A 390-pixel editor layout was inspected.
+- Exact installed server/skill files and a consistent SQLite backup were saved
+  under `~/.openclaw/backups/household-editor-20261205T194606096935Z` before
+  replacement. Installed copies matched their tracked baseline. Only the task
+  service was reloaded. Live health is current; existing task fields, revisions,
+  dates, and completion state match the backup after migration.
 
 ### Initial verification — December 5, 2026
 

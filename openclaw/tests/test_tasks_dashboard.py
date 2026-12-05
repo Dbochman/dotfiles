@@ -174,6 +174,56 @@ class TasksTests(unittest.TestCase):
                                    "title": title, "kind": kind, "months": months}, NOW)
         self.assertEqual(before, self.store.snapshot(presence())["tasks"])
 
+    def test_editor_moves_changes_type_and_schedules_with_notes(self):
+        task = self.task()
+        self.action(task, "complete")
+        task = self.task()
+        self.action(task, "edit", title="Fridge care", kind="recurring", months=5,
+                    notes="Shelves first\nCheck supplies", due_date="2027-05-10",
+                    target_site="crosstown", target_cycle=1)
+        item = self.task("recurring", "crosstown")
+        self.assertEqual(item["due_date"], "2027-05-10")
+        self.assertIsNone(item["completed_at"])
+        self.assertEqual(item["notes"], "Shelves first\nCheck supplies")
+        self.assertTrue(item["scheduled"])
+        self.action(item, "edit", title=item["title"], kind="project", months=0)
+        project = self.task("project", "crosstown")
+        self.assertFalse(project["done"])
+        self.assertIsNone(project["due_date"])
+        self.assertEqual(project["notes"], item["notes"])
+
+    def test_editor_move_checks_destination_cycle_and_clears_closeout_check(self):
+        self.action(self.task(), "complete")
+        task = self.task()
+        with self.assertRaises(D.Conflict):
+            self.action(task, "edit", title=task["title"], months=0,
+                        target_site="crosstown", target_cycle=0)
+        self.action(task, "edit", title=task["title"], months=0,
+                    target_site="crosstown", target_cycle=1)
+        moved = next(t for t in self.store.snapshot(presence())["tasks"] if t["id"] == task["id"])
+        self.assertEqual(moved["site"], "crosstown")
+        self.assertFalse(moved["done"])
+
+    def test_editor_invalid_fields_are_atomic(self):
+        task = self.task("recurring")
+        before = self.store.snapshot(presence())["tasks"]
+        for fields in ({"due_date": "2027-02-30"}, {"notes": "x" * 2001},
+                       {"target_site": "other"}, {"due_date": 42}, {"notes": "bad\x00"}):
+            with self.subTest(fields=list(fields)), self.assertRaises(ValueError):
+                self.action(task, "edit", title="Updated", months=3, **fields)
+        self.assertEqual(before, self.store.snapshot(presence())["tasks"])
+
+    def test_existing_database_migration_preserves_checkmarks_and_revisions(self):
+        self.action(self.task(), "complete")
+        before = self.store.snapshot(presence())["tasks"]
+        with self.store.connection() as db:
+            db.execute("ALTER TABLE tasks RENAME TO previous_tasks")
+            db.execute("CREATE TABLE tasks AS SELECT id,site,title,kind,months,due_date,"
+                       "completed_at,source_id,revision,archived FROM previous_tasks")
+            db.execute("DROP TABLE previous_tasks")
+        migrated = D.TaskStore(self.store.path)
+        self.assertEqual(before, migrated.snapshot(presence())["tasks"])
+
     def test_magazine_seeds_have_provenance_and_avoid_completed_cabinet_project(self):
         tasks = self.store.snapshot(presence())["tasks"]
         projects = [t for t in tasks if t["kind"] == "project"]
@@ -194,6 +244,13 @@ class PresenceTests(unittest.TestCase):
         self.assertTrue(value["verified"])
         self.assertEqual(value["location"], "cabin")
         self.assertNotIn("people", value)
+
+    def test_split_household_follows_both_occupied_homes(self):
+        write_presence(self.root, people={"Julia": "crosstown", "Dylan": "cabin"})
+        value = D.read_presence(self.root, NOW)
+        self.assertEqual(value["status"], "current")
+        self.assertIsNone(value["location"])
+        self.assertTrue(all(site["occupancy"] == "occupied" for site in value["sites"].values()))
 
     def test_bad_hash_missing_producer_and_stale_fail_closed(self):
         write_presence(self.root)

@@ -435,7 +435,9 @@ magazine page; actual post-reboot recovery remains to be checked.
 
 **Port 8556** · [Full spec](TASKS-DASHBOARD.md)
 
-Shared, editable Cabin and Crosstown task lists following **Julia's presence**.
+Shared, editable Cabin and Crosstown task lists following **home occupancy**.
+Both lists appear when both homes are occupied or occupancy is unconfirmed.
+The editor supports home/type changes, notes, custom month intervals, and next due dates.
 Close-out tasks reset once the **last tracked person leaves** and the canonical
 presence evaluator confirms vacancy. Recurring chores return only at their
 calendar-month due date; project completion survives moves. Includes the six

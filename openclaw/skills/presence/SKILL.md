@@ -17,8 +17,9 @@ WatchPaths automation can react to those writes.
 
 For shared household task lists, the private **Household Tasks dashboard** is
 `http://dylans-mac-mini:8556` (`GET /api/state` for cached tasks/presence). It follows
-**Julia's** location; close-out tasks reset only after canonical household
-`confirmed_vacant`, not whenever Julia moves. Recurring chores use calendar-month
+**home occupancy**, showing both lists when both homes are occupied or occupancy
+is unconfirmed; close-out tasks reset only after canonical household
+`confirmed_vacant`, not whenever one resident moves. Recurring chores use calendar-month
 due dates and projects retain progress. The dashboard independently reads the
 canonical cache and producer receipt; do not run a scan to refresh a checklist,
 modify presence files to reset tasks, or treat checking a reminder as a device
