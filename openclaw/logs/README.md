@@ -155,3 +155,11 @@ These may exist from previous configurations and can be safely removed:
 - `op-test-*` — 1Password testing artifacts
 - `group-sync*` and `sync-imessage-groups*` — legacy group sync retired with BlueBubbles; native group routing uses `channels.imessage.groups`
 - `gateway-wrapper.log` — old gateway wrapper output
+
+Eversource's weekly `reauth` field now preserves allowlisted failure categories
+(including `login_timeout`, `login_form_unavailable`, `login_rejected`,
+`mfa_or_challenge`, `browser_unavailable`, `state_invalid`, and `auth_unknown`)
+or `ok_after_retry`. Raw child output remains memory-only; attempt markers,
+page contents, credentials, and browser exceptions are not copied into logs.
+Only pre-submission page/form failures allow one delayed retry in a fresh
+context. See [the renewal contract](../FINANCIAL-DASHBOARD.md).

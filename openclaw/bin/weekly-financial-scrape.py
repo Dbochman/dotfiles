@@ -53,6 +53,7 @@ PROVIDER_MODE_PATH = (
 )
 PINCHTAB_INSTANCE_HELPER = Path.home() / ".openclaw" / "bin" / "pinchtab-headless-instance"
 COMMAND_TIMEOUT_SECONDS = 420
+EVERSOURCE_REAUTH_TIMEOUT_SECONDS = 660
 CONTRACT_PREFLIGHT_TIMEOUT_SECONDS = 30
 PROFILE_PREFLIGHT_TIMEOUT_SECONDS = 180
 BOA_TAB_OPERATION_TIMEOUT_SECONDS = 30
@@ -486,6 +487,11 @@ BOA_REAUTH_SAFE_STATUSES = frozenset({
     "user_id_not_ready",
 })
 BOA_REAUTH_SUCCESS_STATUSES = frozenset({"authenticated", "already_authenticated"})
+EVERSOURCE_REAUTH_SAFE_STATUSES = frozenset({
+    "authenticated", "authenticated_after_retry", "login_timeout",
+    "login_form_unavailable", "browser_unavailable", "state_invalid",
+    "auth_unknown", "host_not_allowed", "login_rejected", "mfa_or_challenge", "error",
+})
 BOA_VERIFY_SAFE_STATUSES = frozenset({
     "authenticated",
     "auth_unknown",
@@ -509,7 +515,8 @@ ALERT_STATE_VALUES = {
         "open_failed",
         "opened",
     }),
-    "reauth": BOA_REAUTH_SAFE_STATUSES | {
+    "reauth": BOA_REAUTH_SAFE_STATUSES | EVERSOURCE_REAUTH_SAFE_STATUSES | {
+        "ok_after_retry",
         "not_needed",
         "credentials_unavailable",
         "ok",
@@ -1458,13 +1465,22 @@ def run_standard_source(
             reauth_status = "credentials_unavailable"
         else:
             try:
-                reauth = run_command(source.reauth_args, credential_env)
+                if source.name == "eversource":
+                    reauth = run_command(
+                        source.reauth_args, credential_env,
+                        timeout=EVERSOURCE_REAUTH_TIMEOUT_SECONDS,
+                    )
+                else:
+                    reauth = run_command(source.reauth_args, credential_env)
             finally:
                 credential_env.pop("SCRAPER_USER", None)
                 credential_env.pop("SCRAPER_PW", None)
             reauth_status = command_status(reauth)
+            if source.name == "eversource":
+                reauth_status = eversource_reauth_status(reauth)
             if reauth.returncode == 0 and not reauth.output_rejected:
-                scrape = run_command(scrape_args, scrape_env)
+                if source.name != "eversource" or reauth_status in {"ok", "ok_after_retry"}:
+                    scrape = run_command(scrape_args, scrape_env)
 
     path = (
         parse_scraper_status(scrape.output, source.name)
@@ -1500,6 +1516,26 @@ def run_standard_source(
         imported = run_command(guarded_import_args(source, run_id), runtime_env)
         result["import"] = command_status(imported)
     return result
+
+
+def eversource_reauth_status(result):
+    """Keep only an exact, single, allowlisted provider result; legacy success works."""
+    if result.timed_out or result.output_rejected:
+        return command_status(result)
+    lines = [line for line in result.output.splitlines()
+             if line.lstrip().startswith("EVERSOURCE_REAUTH_STATUS")]
+    if not lines:
+        return command_status(result)
+    if len(lines) != 1:
+        return "failed"
+    status = lines[0].removeprefix("EVERSOURCE_REAUTH_STATUS ")
+    if status not in EVERSOURCE_REAUTH_SAFE_STATUSES:
+        return "failed"
+    if status in {"authenticated", "authenticated_after_retry"}:
+        if result.returncode != 0:
+            return "failed"
+        return "ok_after_retry" if status.endswith("_after_retry") else "ok"
+    return status if result.returncode != 0 else "failed"
 
 
 def parse_boa_verify_status(output):

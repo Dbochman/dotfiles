@@ -138,6 +138,10 @@ STATE_VALUES = {
         "opened",
     }),
     "reauth": frozenset({
+        "ok_after_retry",
+        "authenticated_after_retry",
+        "browser_unavailable",
+        "state_invalid",
         "not_needed",
         "credentials_unavailable",
         "ok",

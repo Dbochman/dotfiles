@@ -4727,5 +4727,50 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
         self.assertEqual(payloads[2]["run_id"], self.RUN_ID)
 
 
+class EversourceReauthStatusTests(unittest.TestCase):
+    def test_only_exact_allowlisted_consistent_results_are_accepted(self):
+        cases = [
+            (0, "authenticated", "ok"),
+            (0, "authenticated_after_retry", "ok_after_retry"),
+            (1, "login_rejected", "login_rejected"),
+            (1, "mfa_or_challenge", "mfa_or_challenge"),
+            (1, "browser_unavailable", "browser_unavailable"),
+            (1, "state_invalid", "state_invalid"),
+            (1, "private arbitrary output", "failed"),
+            (0, "login_rejected", "failed"),
+            (1, "authenticated", "failed"),
+        ]
+        for code, status, expected in cases:
+            with self.subTest(code=code, status=status):
+                result = weekly_financial_scrape.CommandResult(
+                    code, stdout=f"EVERSOURCE_REAUTH_STATUS {status}",
+                )
+                self.assertEqual(weekly_financial_scrape.eversource_reauth_status(result), expected)
+                self.assertIn(expected, alert_notifier.STATE_VALUES["reauth"])
+
+    def test_duplicate_and_rejected_output_cannot_authorize_success(self):
+        for result in (
+            weekly_financial_scrape.CommandResult(0, stdout="EVERSOURCE_REAUTH_STATUS authenticated\n" * 2),
+            weekly_financial_scrape.CommandResult(0, stdout="EVERSOURCE_REAUTH_STATUS authenticated", output_rejected=True),
+        ):
+            self.assertEqual(weekly_financial_scrape.eversource_reauth_status(result), "failed")
+
+    def test_failed_provider_result_never_rescrapes_or_imports(self):
+        source = next(s for s in weekly_financial_scrape.SOURCES if s.name == "eversource")
+        for status in ("mfa_or_challenge", "login_rejected", "auth_unknown", "browser_unavailable"):
+            with self.subTest(status=status), patch.object(
+                weekly_financial_scrape, "run_command", side_effect=[
+                    weekly_financial_scrape.CommandResult(1, stderr="ERROR: Eversource authentication required"),
+                    weekly_financial_scrape.CommandResult(1, stdout=f"EVERSOURCE_REAUTH_STATUS {status}"),
+                ],
+            ) as run, patch.object(weekly_financial_scrape, "credentials_for", return_value={
+                "SCRAPER_USER": "synthetic", "SCRAPER_PW": "synthetic",
+            }):
+                result = weekly_financial_scrape.run_standard_source(source, "synthetic-run", {})
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(result["reauth"], status)
+                self.assertEqual(result["import"], "skipped")
+
+
 if __name__ == "__main__":
     unittest.main()

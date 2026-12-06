@@ -679,3 +679,13 @@ yet reflected in the feed. This is collection-time detection, not a push listene
 Unchanged unknowns remain unresolved, never cleared. Legacy records acquire scheduling
 metadata on their next assessment. Existing evidence validators, failure handling,
 review limits, checkpointing and source allowlists remain in force.
+
+
+Eversource renewal emits fixed safe failure reasons and permits one 30-second
+delayed retry only for a page timeout or unavailable form before submission,
+after closing the old context and opening a fresh isolated context. MFA,
+rejection, unsafe state, browser/trust failures, and uncertain submitted logins
+stop without retry. The wrapper's Eversource reauth ceiling is 660 seconds;
+`reauth` records the terminal reason or `ok_after_retry`. Scrape/import guards,
+prior-data preservation, and the daily source/ledger schedule are unchanged.
+See [Eversource renewal](../FINANCIAL-DASHBOARD.md) for the status contract.

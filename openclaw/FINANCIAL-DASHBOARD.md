@@ -359,6 +359,32 @@ does not prove unattended renewal: Eversource may still require SMS MFA. Keep
 MFA enabled and record a provider-only recovery separately from the original
 weekly failure receipt until the next scheduled run is verified.
 
+**Eversource unattended renewal (December 6, 2026).** The login command emits
+allowlisted `EVERSOURCE_REAUTH_ATTEMPT` and one final
+`EVERSOURCE_REAUTH_STATUS` marker, without page text, credentials, codes, or
+browser exception details. The wrapper persists the final reason in `reauth`;
+authentication after the retry is recorded as `ok_after_retry`. Only a
+pre-submission page timeout (`login_timeout`) or unavailable form
+(`login_form_unavailable`) permits one retry after 30 seconds, after the first
+context has closed and in a fresh isolated context. An attempted submission
+makes later timeouts `auth_unknown`, which is terminal. MFA/challenges,
+rejected credentials, disallowed origins, unsafe saved state, browser startup
+or trust-gate failures, and unknown failures never trigger another attempt.
+Only confirmed authentication saves provider state; a subsequent successful
+scrape and current-run guarded import are still required. The wrapper gives
+this Eversource login child a 660-second ceiling for both attempts; all other
+child timeouts and the weekly singleton lock remain in force. The alert
+notifier accepts these same safe outcomes. Unknown, duplicate, or contradictory
+status markers fail closed; older entrypoints without a marker retain their
+legacy exit-status behavior during rollout.
+
+The December 6 recovery used the existing guarded login command and required
+no owner interaction or MFA approval; it then scraped/imported over
+`direct_http`. The original weekly failure is preserved, with separate
+owner-only `eversource-recovery-status.json`. That later success does not
+identify the overnight failure or prove that the next scheduled renewal will
+succeed. The retry deliberately does not repeat an uncertain submitted login.
+
 The helper rejects a missing, symlinked, non-regular, non-owner, non-`0600`, malformed, partial, or extra-profile credential cache. Before that check, it reads the verified bounded canonical owner-only mode-`0600` repository `.env` through one file descriptor and retains only the exact `TESLA_EMAIL` assignment; missing, duplicate, malformed, oversized, symlinked, hardlinked, or insecure input fails preflight without starting source work. Every child receives only a closed runtime allowlist, and Python children additionally receive `PYTHON_DOTENV_DISABLED=1`. The Tesla identity reaches only the Tesla scrape process, and only one guarded re-authentication child receives `SCRAPER_USER` and `SCRAPER_PW`; provider entrypoints remove that pair before launching Playwright, Chromium, raw CDP, or another subprocess. The tracked helper is `~/dotfiles/openclaw/bin/weekly-financial-scrape.py` and is deployed mode `0755` to `~/.openclaw/bin/weekly-financial-scrape.py`; an exact-argv command cron pins `/opt/homebrew/bin/python3` and only that runtime copy. `--preflight` validates the Tesla identity source, exact version and seven-source capability manifest, provider-mode configuration, and credential-profile presence without starting PinchTab, a browser, normal scraper, or import.
 
 To roll out or rotate these pairs, add all ten corresponding

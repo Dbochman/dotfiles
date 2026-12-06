@@ -501,3 +501,13 @@ rebuilding it; see [the incident record](plans/dependency-maintenance.md#emudhra
 - Do not expose `source-documents/`, raw research exports, PDFs, or other repo contents through the forecast server
 - Bind-on-all-interfaces provides LAN and tailnet reachability and is acceptable only because the Mac Mini is not publicly forwarded
 - Keep the aggregate ledger and capture-status file local under the mode-restricted forecast runtime directory; the ledger APIs must remain aggregate-only
+
+
+Eversource renewal emits fixed safe failure reasons and permits one 30-second
+delayed retry only for a page timeout or unavailable form before submission,
+after closing the old context and opening a fresh isolated context. MFA,
+rejection, unsafe state, browser/trust failures, and uncertain submitted logins
+stop without retry. The wrapper's Eversource reauth ceiling is 660 seconds;
+`reauth` records the terminal reason or `ok_after_retry`. Scrape/import guards,
+prior-data preservation, and the daily source/ledger schedule are unchanged.
+See [Eversource renewal](FINANCIAL-DASHBOARD.md) for the status contract.
