@@ -416,10 +416,10 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args):
         pass  # Household task text and presence never enter access logs.
 
-    def reply(self, status, data, html=False):
-        body = data.encode() if html else json.dumps(data, ensure_ascii=False).encode()
+    def reply(self, status, data, html=False, content_type=None):
+        body = data.encode() if html or content_type else json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
-        self.send_header("Content-Type", "text/html; charset=utf-8" if html else "application/json")
+        self.send_header("Content-Type", content_type or ("text/html; charset=utf-8" if html else "application/json"))
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -437,6 +437,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/":
             self.reply(200, HTML.replace("__TOKEN__", TOKEN), html=True)
+        elif path == "/favicon.svg":
+            self.reply(200, FAVICON, content_type="image/svg+xml")
         elif path == "/api/state":
             self.reply(200, self.server.service.snapshot())
         elif path == "/api/health":
@@ -471,8 +473,16 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(503, {"error": "Could not save. Your checklist has not been discarded."})
 
 
+FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' \
+    '<rect width="32" height="32" rx="8" fill="#152b32"/>' \
+    '<path d="M6 14 16 5l10 9M9 12v14h14V12M13 26v-9h6v9" ' \
+    'fill="none" stroke="#d5eee4" stroke-width="2" stroke-linecap="round" ' \
+    'stroke-linejoin="round"/></svg>'
+
+
 HTML = r'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#152b32"><title>At home · Household tasks</title>
 <style>
 :root{color-scheme:light;--ink:#192e35;--muted:#576b72;--line:#dce4e5;--paper:#f4f7f8;--white:#fff;--mint:#d5eee4;--green:#245f4a;--orange:#b94826;--round:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px}
