@@ -73,7 +73,7 @@ def tick(healthy, state, send, can_send=lambda: True):
         return "waiting" if not attempted else "already attempted"
     if not can_send():
         save({"failures": failures, "attempted": False})
-        return "email not configured or Gmail send permission unavailable"
+        return "email not configured or Gmail account unavailable"
     # Persist before sending: ambiguous failures must never cause duplicate mail.
     save({"failures": failures, "attempted": True})
     send()
@@ -93,11 +93,9 @@ def configure_account():
 def can_send():
     try:
         account = configure_account()
-        status = command([NODE, GWS, "auth", "status", "--account", account], 15)
-        scopes = status.get("scopes", [])
-        return any(scope in ("https://www.googleapis.com/auth/gmail.send",
-                             "https://www.googleapis.com/auth/gmail.modify",
-                             "https://mail.google.com/") for scope in scopes)
+        status = command([NODE, GWS, "auth", "list"], 15)
+        return any(entry.get("email") == account for entry in status.get("accounts", [])
+                   if isinstance(entry, dict))
     except (OSError, ValueError, TypeError, AttributeError, RuntimeError, subprocess.TimeoutExpired):
         return False
 

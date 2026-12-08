@@ -43,10 +43,10 @@ class HealthEmailTests(unittest.TestCase):
             channel["channelAccounts"]["imessage"][0]["running"] = False
             self.assertFalse(monitor.health())
 
-    def test_missing_send_permission_does_not_consume_attempt(self):
+    def test_missing_account_does_not_consume_attempt(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(monitor, "STATE", Path(tmp) / "state.json"):
             import json
-            self.assertIn("permission unavailable", monitor.tick(False, {"failures": 1},
+            self.assertIn("account unavailable", monitor.tick(False, {"failures": 1},
                                                                  lambda: self.fail("sent"), lambda: False))
             self.assertFalse(json.loads(monitor.STATE.read_text())["attempted"])
 

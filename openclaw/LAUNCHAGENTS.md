@@ -629,8 +629,9 @@ without using the gateway or iMessage. It uses the exact recipient in the
 owner-only `run/imsg-bridge-ensure/health-email-recipient` file, which must
 match the existing `DYLAN_EMAIL` account. A healthy check clears the incident.
 The monitor records a send attempt before calling Gmail and does not retry an
-ambiguous result; a missing recipient or Gmail send scope does not consume the
-attempt. Provider errors and credentials are not logged. Gmail availability,
+ambiguous result; a missing recipient or registered account does not consume the
+attempt. Insufficient Gmail send permission can cause a failed attempt and
+requires operator attention. Provider errors and credentials are not logged. Gmail availability,
 authorization, this machine, and its scheduled watchdog remain dependencies;
 this is not an external machine-offline monitor. No synthetic iMessage is sent.
 
