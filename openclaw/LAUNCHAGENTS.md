@@ -611,8 +611,16 @@ notes belong in OPERATIONS.md or skills, not the bootstrap index.
 The `imsg` v2 dylib injection does not survive a Messages.app or macOS restart.
 `ai.openclaw.imsg-bridge-ensure` runs in the logged-in Aqua session, waits 20
 seconds for login services to settle, and checks both `bridge_version >= 2` and
-`v2_ready=true`. A healthy check is read-only and never sends a synthetic
-message.
+`v2_ready=true`. It never sends a synthetic message.
+
+With the bridge ready, the watchdog also reads the gateway's `/ready` response.
+If that response explicitly lists `imessage` as suppressed by the gateway
+crash-loop breaker, it requests one `channels.start` through the authenticated
+gateway CLI. It records the attempt before the RPC, including on timeout, and
+does not retry while the same suppression remains. A later valid response without
+that suppression clears the latch. Gateway unavailability, malformed responses,
+quiet chats and other channel failures never trigger this action. If the single
+attempt fails, inspect the gateway and channel before manually intervening.
 
 Bridge readiness does not verify inbound Apple push delivery. The usage
 dashboard's existing 60-second read-only probe separately reports recent
@@ -634,6 +642,16 @@ The script owns its bounded log at
 `/dev/null`. The daily dotfiles pull deploys the script and reloads this one
 repo-managed LaunchAgent when its plist changes. Other service plists retain
 their manual deployment policy.
+
+Gateway Tailscale Serve recovery: inspect `tailscale serve status --json` and
+the current hostname before modifying routes. On December 7, 2026, an old
+background root handler for the current hostname prevented startup; removing
+only that handler with `tailscale serve --yes --https=443 --set-path=/ off`
+allowed OpenClaw to claim a foreground route. A separate old-hostname route
+remained and did not prevent recovery. Never reset all Serve configuration or
+remove a route whose owner or target is uncertain. After gateway startup, check
+`/ready` and the authenticated `channels.status` probe: a running gateway can
+still have its iMessage channel suppressed. Quiet ingress alone is not failure.
 
 The Ring event listener's direct dings and dog-walk automation's operational
 warnings each use one bounded request through OpenClaw's already-supervised

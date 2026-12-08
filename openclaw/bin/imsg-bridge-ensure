@@ -13,6 +13,8 @@ PERL_BIN="${PERL_BIN:-/usr/bin/perl}"
 LAUNCHCTL_BIN="${LAUNCHCTL_BIN:-/bin/launchctl}"
 CURL_BIN="${CURL_BIN:-/usr/bin/curl}"
 SLEEP_BIN="${SLEEP_BIN:-/bin/sleep}"
+OPENCLAW_BIN="${OPENCLAW_BIN:-/opt/homebrew/bin/openclaw}"
+OPENCLAW_NODE="${OPENCLAW_NODE:-$HOME/.local/share/openclaw/runtimes/node-v24.22.1-darwin-arm64/bin/node}"
 GATEWAY_LABEL="${GATEWAY_LABEL:-ai.openclaw.gateway}"
 GATEWAY_URL="${GATEWAY_URL:-http://127.0.0.1:18789/}"
 
@@ -27,6 +29,7 @@ STATE_DIR="${IMSG_BRIDGE_STATE_DIR:-$OPENCLAW_HOME/run/imsg-bridge-ensure}"
 LOG_FILE="${IMSG_BRIDGE_LOG_FILE:-$OPENCLAW_HOME/logs/imsg-bridge-ensure.log}"
 LOCK_DIR="$STATE_DIR/lock"
 LAST_ATTEMPT_FILE="$STATE_DIR/last-attempt"
+CHANNEL_ATTEMPT_FILE="$STATE_DIR/channel-suppression-attempted"
 BRIDGE_JSON=""
 LOCK_HELD=false
 
@@ -146,6 +149,48 @@ restart_gateway() {
   return 1
 }
 
+# Only the gateway's explicit crash-loop suppression is actionable. One attempt
+# per continuous suppression episode preserves the breaker if startup fails.
+check_suppressed_channel() {
+  local readiness state
+  if ! readiness=$("$CURL_BIN" -fsS --connect-timeout 2 --max-time 3 "${GATEWAY_URL%/}/ready" 2>/dev/null); then
+    log "WARNING: gateway readiness unavailable"
+    return 0
+  fi
+  state=$(printf '%s' "$readiness" | "$PYTHON_BIN" -c '
+import json, sys
+try:
+    data = json.load(sys.stdin)
+    assert isinstance(data, dict) and data.get("ready") is True and isinstance(data.get("suppressed", []), list)
+    print("suppressed" if "imessage" in data.get("suppressed", []) else "clear")
+except (ValueError, AssertionError, TypeError):
+    print("unknown")
+')
+  if [[ "$state" == clear ]]; then
+    rm -f "$CHANNEL_ATTEMPT_FILE"
+    return 0
+  fi
+  if [[ "$state" != suppressed ]]; then
+    log "WARNING: gateway readiness response invalid"
+    return 0
+  fi
+  if [[ -e "$CHANNEL_ATTEMPT_FILE" ]]; then
+    log "WARNING: imessage remains suppressed after recovery attempt"
+    return 0
+  fi
+  if [[ ! -x "$OPENCLAW_BIN" || ! -x "$OPENCLAW_NODE" || ! -f "$OPENCLAW_HOME/.secrets-cache" ]]; then
+    log "WARNING: cannot start suppressed imessage channel; runtime, CLI or secrets cache unavailable"
+    return 0
+  fi
+  # Record before the RPC so an ambiguous timeout cannot produce repeated starts.
+  (umask 077; : > "$CHANNEL_ATTEMPT_FILE")
+  if (set -a; source "$OPENCLAW_HOME/.secrets-cache"; set +a; run_with_timeout 25 "$OPENCLAW_NODE" "$OPENCLAW_BIN" gateway call channels.start --params '{"channel":"imessage"}' --json --timeout 20000 >/dev/null 2>&1); then
+    log "recovery: requested one start of suppressed imessage channel"
+  else
+    log "WARNING: suppressed imessage channel start failed or timed out; manual review required"
+  fi
+}
+
 main() {
   local attempt
 
@@ -160,11 +205,6 @@ main() {
     "$SLEEP_BIN" "$STARTUP_DELAY_SECONDS"
   fi
 
-  if bridge_ready; then
-    log "healthy: imsg bridge v2 is ready"
-    return 0
-  fi
-
   if ! acquire_lock; then
     return 0
   fi
@@ -173,7 +213,8 @@ main() {
   # A concurrent login helper may have repaired the bridge while this process
   # waited for the lock.
   if bridge_ready; then
-    log "healthy: imsg bridge became ready before repair"
+    log "healthy: imsg bridge v2 is ready"
+    check_suppressed_channel
     return 0
   fi
 

@@ -10,6 +10,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/home" "$TMP/bin"
 EVENTS="$TMP/events"
 READY="$TMP/bridge-ready"
+SUPPRESSED="$TMP/suppressed"
 
 printf '%s\n' \
   '#!/bin/bash' \
@@ -38,9 +39,17 @@ printf '%s\n' \
 
 printf '%s\n' \
   '#!/bin/bash' \
-  'exit 0' > "$TMP/bin/curl"
+  'if [[ "${FAKE_GATEWAY_UNAVAILABLE:-0}" == 1 ]]; then exit 1; elif [[ -f "$FAKE_SUPPRESSED" ]]; then printf '\''{"ready":true,"suppressed":["imessage"]}\n'\''; else printf '\''{"ready":true}\n'\''; fi' > "$TMP/bin/curl"
 
-chmod +x "$TMP/bin/imsg" "$TMP/bin/launchctl" "$TMP/bin/curl"
+printf '%s\n' \
+  '#!/bin/bash' \
+  'printf '\''openclaw %s\n'\'' "$*" >> "$FAKE_EVENTS"' \
+  'exit "${FAKE_CLI_EXIT:-0}"' > "$TMP/bin/openclaw"
+
+printf '%s\n' '#!/bin/bash' 'exec "$@"' > "$TMP/bin/node"
+chmod +x "$TMP/bin/imsg" "$TMP/bin/launchctl" "$TMP/bin/curl" "$TMP/bin/openclaw" "$TMP/bin/node"
+mkdir -p "$TMP/home/.openclaw"
+: > "$TMP/home/.openclaw/.secrets-cache"
 
 run_watchdog() {
   env \
@@ -49,8 +58,11 @@ run_watchdog() {
     IMSG_BIN="$TMP/bin/imsg" \
     LAUNCHCTL_BIN="$TMP/bin/launchctl" \
     CURL_BIN="$TMP/bin/curl" \
+    OPENCLAW_BIN="$TMP/bin/openclaw" \
+    OPENCLAW_NODE="$TMP/bin/node" \
     FAKE_EVENTS="$EVENTS" \
     FAKE_READY="$READY" \
+    FAKE_SUPPRESSED="$SUPPRESSED" \
     IMSG_BRIDGE_STARTUP_DELAY_SECONDS=0 \
     IMSG_BRIDGE_MIN_REPAIR_INTERVAL_SECONDS=0 \
     IMSG_BRIDGE_POLL_ATTEMPTS=2 \
@@ -74,5 +86,27 @@ if grep -qE 'imsg launch|launchctl kickstart' "$EVENTS"; then
   echo "healthy second run unexpectedly attempted a repair" >&2
   exit 1
 fi
+
+touch "$SUPPRESSED"
+run_watchdog
+run_watchdog
+[[ $(grep -c '^openclaw gateway call channels.start' "$EVENTS") -eq 1 ]]
+rm "$SUPPRESSED"
+run_watchdog
+touch "$SUPPRESSED"
+run_watchdog
+[[ $(grep -c '^openclaw gateway call channels.start' "$EVENTS") -eq 2 ]]
+rm "$SUPPRESSED"
+run_watchdog
+touch "$SUPPRESSED"
+FAKE_CLI_EXIT=1 run_watchdog
+FAKE_CLI_EXIT=1 run_watchdog
+[[ $(grep -c '^openclaw gateway call channels.start' "$EVENTS") -eq 3 ]]
+grep -q 'manual review required' "$TMP/home/.openclaw/logs/imsg-bridge-ensure.log"
+rm "$SUPPRESSED"
+FAKE_GATEWAY_UNAVAILABLE=1 run_watchdog
+touch "$SUPPRESSED"
+run_watchdog
+[[ $(grep -c '^openclaw gateway call channels.start' "$EVENTS") -eq 3 ]]
 
 echo "imsg bridge watchdog tests passed"
