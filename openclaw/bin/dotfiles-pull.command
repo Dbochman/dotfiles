@@ -575,6 +575,8 @@ if [ ! -f "$BIN_DST/nest_routing.py" ] || ! cmp -s "$BIN_SRC/nest_routing.py" "$
 fi
 atomic_install_managed_file "$BIN_SRC/nest-oauth.py" "$BIN_DST/nest-oauth.py" 644
 atomic_install_managed_file "$BIN_SRC/nest_routing.py" "$BIN_DST/nest_routing.py" 644
+# Install the independent health monitor before the watchdog can invoke it.
+atomic_install_managed_file "$BIN_SRC/openclaw-health-email.py" "$BIN_DST/openclaw-health-email.py" 644
 
 for wrapper in "$BIN_SRC"/*; do
   [ -f "$wrapper" ] || continue

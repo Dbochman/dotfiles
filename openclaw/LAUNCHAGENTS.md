@@ -622,6 +622,18 @@ that suppression clears the latch. Gateway unavailability, malformed responses,
 quiet chats and other channel failures never trigger this action. If the single
 attempt fails, inspect the gateway and channel before manually intervening.
 
+The watchdog also runs `openclaw-health-email.py` before checking the bridge.
+It probes gateway readiness and the authenticated default iMessage account;
+after two consecutive unhealthy checks it sends one fixed Gmail alert directly,
+without using the gateway or iMessage. It uses the exact recipient in the
+owner-only `run/imsg-bridge-ensure/health-email-recipient` file, which must
+match the existing `DYLAN_EMAIL` account. A healthy check clears the incident.
+The monitor records a send attempt before calling Gmail and does not retry an
+ambiguous result; a missing recipient or Gmail send scope does not consume the
+attempt. Provider errors and credentials are not logged. Gmail availability,
+authorization, this machine, and its scheduled watchdog remain dependencies;
+this is not an external machine-offline monitor. No synthetic iMessage is sent.
+
 Bridge readiness does not verify inbound Apple push delivery. The usage
 dashboard's existing 60-second read-only probe separately reports recent
 ingress evidence and stage timings; quiet or unverified delivery is not a

@@ -196,11 +196,6 @@ main() {
 
   rotate_log
 
-  if [[ ! -x "$IMSG_BIN" ]]; then
-    log "ERROR: imsg is not executable at $IMSG_BIN"
-    return 1
-  fi
-
   if (( STARTUP_DELAY_SECONDS > 0 )); then
     "$SLEEP_BIN" "$STARTUP_DELAY_SECONDS"
   fi
@@ -209,6 +204,19 @@ main() {
     return 0
   fi
   trap release_lock EXIT
+
+  # This check runs even when the bridge or gateway is down. It sends directly
+  # through Gmail, and never emits credentials or provider output to the log.
+  if [[ -f "$OPENCLAW_HOME/bin/openclaw-health-email.py" && -f "$OPENCLAW_HOME/.secrets-cache" ]]; then
+    if ! (set -a; source "$OPENCLAW_HOME/.secrets-cache"; set +a; "$PYTHON_BIN" "$OPENCLAW_HOME/bin/openclaw-health-email.py") >> "$LOG_FILE" 2>&1; then
+      log "WARNING: independent health email check failed"
+    fi
+  fi
+
+  if [[ ! -x "$IMSG_BIN" ]]; then
+    log "ERROR: imsg is not executable at $IMSG_BIN"
+    return 1
+  fi
 
   # A concurrent login helper may have repaired the bridge while this process
   # waited for the lock.
