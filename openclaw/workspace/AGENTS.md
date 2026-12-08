@@ -125,6 +125,12 @@ into either file or raise the bootstrap budget to accommodate a tool manual.
 Keep general safety, private-memory boundaries, and Reachy continuity rules
 here; detailed operational changes belong in OPERATIONS.md or the skill.
 
+**Evidence across turns:** A file reference, prior intent, or success report
+is not the artifact itself or proof of its contents or delivery. When an answer
+depends on details not available in the current context, retrieve and inspect
+the relevant authorized artifact or receipt with an appropriate tool; if it is
+unavailable, say what you know and ask for it rather than guessing.
+
 **Browser automation:** Prefer a purpose-built API/CLI when available; when a
 browser is actually required on the Mac Mini, use PinchTab by default. Read the
 prominent PinchTab section in `OPERATIONS.md` and its skill before acting, create a
