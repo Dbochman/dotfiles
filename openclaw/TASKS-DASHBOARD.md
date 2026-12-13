@@ -37,6 +37,23 @@ or February 29 in a leap year). Due dates use America/New_York. The task remains
 available under "Scheduled for later" for undo, but does not reappear in the
 active list early, including after vacancy resets.
 
+## Ordering and rooms
+
+- **Reorder:** "Before you leave" and "Around the house" rows have a ⋮⋮ handle.
+  Drag it (mouse or touch), or focus it and press ↑/↓. The order is saved in the
+  shared database (`tasks.position`), so both of you see it. Reordering does not
+  change task revisions, so it never conflicts with someone checking things off.
+  A reorder only reuses the slots of the rows being moved, so other tasks (for
+  example a different room's, or scheduled chores) keep their places.
+- **Rooms:** each task has an optional room (up to 40 characters; the editor
+  suggests existing rooms plus Kitchen, Living room, Bedroom, Bathroom, Solarium,
+  Entry, Outside). When any task has a room, a **Room** chip bar appears so each
+  person can show just their room; the chosen room is remembered per browser and
+  also narrows the progress count. "No room" shows untagged tasks.
+- API: `POST /api/tasks` also accepts `{action:"reorder", site, cycle, ids:[...]}`
+  (ids are one home's active tasks of a single type) and an optional `room` on
+  add/edit. Existing databases gain `room` and `position` columns in place.
+
 ## Presence and close-out resets
 
 The dashboard reads `~/.openclaw/presence/state.json` and its
@@ -103,7 +120,7 @@ device identifiers, or credentials. `GET /api/health` reports service readiness
 and presence status separately. An HTTP 200 health response with stale presence
 does not prove a fresh location.
 
-`POST /api/tasks` accepts exact add/complete/reopen/edit/archive actions. Writes
+`POST /api/tasks` accepts exact add/complete/reopen/edit/archive/reorder actions. Writes
 require the page's process-local bearer token, a permitted Host, same-origin
 browser requests, bounded JSON, and matching task revision/home cycle. There is
 no wildcard CORS. This follows the private LAN/tailnet dashboard model; it is

@@ -224,6 +224,70 @@ class TasksTests(unittest.TestCase):
         migrated = D.TaskStore(self.store.path)
         self.assertEqual(before, migrated.snapshot(presence())["tasks"])
 
+    def ids(self, kind, site="cabin"):
+        return [t["id"] for t in self.store.snapshot(presence())["tasks"] if t["kind"] == kind and t["site"] == site]
+
+    def reorder(self, ids, site="cabin", cycle=1):
+        self.store.mutate({"action": "reorder", "site": site, "cycle": cycle, "ids": ids}, NOW)
+
+    def test_reorder_persists_and_leaves_other_tasks_and_revisions_alone(self):
+        closeout = self.ids("closeout")
+        projects = self.ids("project")
+        before = {t["id"]: t["revision"] for t in self.store.snapshot(presence())["tasks"]}
+        self.reorder(list(reversed(closeout)))
+        self.assertEqual(self.ids("closeout"), list(reversed(closeout)))
+        self.assertEqual(self.ids("project"), projects)
+        self.assertEqual(self.ids("closeout", "crosstown"), ["crosstown-1", "crosstown-2", "crosstown-3"])
+        self.assertEqual(before, {t["id"]: t["revision"] for t in self.store.snapshot(presence())["tasks"]})
+        self.assertEqual(self.ids("closeout"), D.TaskStore(self.store.path).snapshot(presence())["tasks"] and
+                         [t["id"] for t in D.TaskStore(self.store.path).snapshot(presence())["tasks"]
+                          if t["kind"] == "closeout" and t["site"] == "cabin"])
+
+    def test_reorder_of_a_subset_keeps_the_other_rows_in_place(self):
+        closeout = self.ids("closeout")
+        self.reorder([closeout[2], closeout[0]])
+        self.assertEqual(self.ids("closeout"), [closeout[2], closeout[1], closeout[0]])
+
+    def test_reorder_rejects_bad_lists_and_stale_visits_without_changes(self):
+        closeout, recurring = self.ids("closeout"), self.ids("recurring")
+        before = self.ids("closeout")
+        for ids, error in [([], ValueError), ([closeout[0], closeout[0]], ValueError),
+                           ([closeout[0], 7], ValueError), ("x", ValueError),
+                           ([closeout[0], recurring[0]], D.Conflict),
+                           ([closeout[0], "crosstown-1"], D.Conflict),
+                           ([closeout[0], "missing"], D.Conflict)]:
+            with self.subTest(ids=ids), self.assertRaises(error):
+                self.reorder(ids)
+        with self.assertRaises(D.Conflict):
+            self.reorder(closeout, cycle=0)
+        self.assertEqual(before, self.ids("closeout"))
+
+    def test_reorder_ignores_archived_and_new_tasks_land_last(self):
+        closeout = self.ids("closeout")
+        self.action(self.task(), "archive")
+        with self.assertRaises(D.Conflict):
+            self.reorder(closeout)
+        self.store.mutate({"action": "add", "site": "cabin", "cycle": 1, "title": "Last one",
+                           "kind": "closeout", "months": 0, "room": " Kitchen "}, NOW)
+        tasks = [t for t in self.store.snapshot(presence())["tasks"] if t["kind"] == "closeout" and t["site"] == "cabin"]
+        self.assertEqual(tasks[-1]["title"], "Last one")
+        self.assertEqual(tasks[-1]["room"], "Kitchen")
+
+    def test_rooms_can_be_set_changed_cleared_and_validated(self):
+        task = self.task()
+        self.assertEqual(task["room"], "")
+        self.action(task, "edit", title=task["title"], months=0, room="Living room")
+        task = self.task()
+        self.assertEqual(task["room"], "Living room")
+        self.action(task, "edit", title="Renamed", months=0)
+        task = self.task()
+        self.assertEqual(task["room"], "Living room")
+        for bad in ("x" * 41, "bad\x00", 5):
+            with self.subTest(room=bad), self.assertRaises(ValueError):
+                self.action(task, "edit", title=task["title"], months=0, room=bad)
+        self.action(self.task(), "edit", title="Renamed", months=0, room="")
+        self.assertEqual(self.task()["room"], "")
+
     def test_magazine_seeds_have_provenance_and_avoid_completed_cabinet_project(self):
         tasks = self.store.snapshot(presence())["tasks"]
         projects = [t for t in tasks if t["kind"] == "project"]
