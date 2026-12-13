@@ -150,6 +150,24 @@ production presence files to simulate a trip. Tests cover partial moves,
 confirmed vacancies, duplicate/replayed events, restarts, conflicts, recurrence,
 calendar boundaries, input integrity, and same-origin/token enforcement.
 
+### Rooms/reorder update — December 13, 2026
+
+- Added per-task rooms, a per-browser room filter, and shared drag/arrow-key
+  ordering. Seven new task tests pass. Two pre-existing recurrence tests fail
+  on both this and the prior tree, because seeds use the real clock while the
+  tests pin December 5. Deployment contract tests pass.
+- Browser checks used separate preview state on loopback port 18557. They
+  covered drag, keyboard reorder, focus retention across the 10-second refresh,
+  room add/edit and case reuse, filter persistence, filtered reorder, and a
+  390-pixel layout.
+- Preflight confirmed the installed server matched the tracked baseline. The
+  server and a consistent SQLite backup were saved under
+  `~/.openclaw/backups/household-rooms-reorder-20261213T215214Z`. The
+  migration was first dry-run on a copy of the live database. Only
+  `ai.openclaw.tasks-dashboard` was reloaded. Live health is current, and all 20
+  tasks keep every existing field and their order. Rooms start blank, and the
+  database is still mode 0600.
+
 ### Occupancy/editor update — December 5, 2026
 
 - Default automatic view now uses fresh canonical home occupancy, with both
