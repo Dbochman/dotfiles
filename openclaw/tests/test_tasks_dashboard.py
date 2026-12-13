@@ -224,6 +224,77 @@ class TasksTests(unittest.TestCase):
         migrated = D.TaskStore(self.store.path)
         self.assertEqual(before, migrated.snapshot(presence())["tasks"])
 
+    def order(self, kind="closeout"):
+        return [t["id"] for t in self.store.snapshot(presence())["tasks"] if t["kind"] == kind]
+
+    def test_rooms_are_saved_edited_trimmed_and_validated(self):
+        self.store.mutate({"action": "add", "site": "cabin", "cycle": 1, "title": "Wipe counters",
+                           "kind": "closeout", "months": 0, "room": "  Kitchen "}, NOW)
+        task = next(t for t in self.store.snapshot(presence())["tasks"] if t["title"] == "Wipe counters")
+        self.assertEqual(task["room"], "Kitchen")
+        self.action(task, "edit", title=task["title"], months=0)  # room omitted: unchanged
+        self.assertEqual(self.task_by_id(task["id"])["room"], "Kitchen")
+        self.action(self.task_by_id(task["id"]), "edit", title=task["title"], months=0, room="Solarium")
+        self.assertEqual(self.task_by_id(task["id"])["room"], "Solarium")
+        self.action(self.task_by_id(task["id"]), "edit", title=task["title"], months=0, room="")
+        self.assertEqual(self.task_by_id(task["id"])["room"], "")
+        before = self.store.snapshot(presence())["tasks"]
+        for room in ("x" * 41, 7, "bad\nroom"):
+            with self.subTest(room=room), self.assertRaises(ValueError):
+                self.action(self.task_by_id(task["id"]), "edit", title="T", months=0, room=room)
+        self.assertEqual(before, self.store.snapshot(presence())["tasks"])
+
+    def task_by_id(self, task_id):
+        return next(t for t in self.store.snapshot(presence())["tasks"] if t["id"] == task_id)
+
+    def test_reorder_moves_only_listed_tasks_and_persists(self):
+        a, b, c = self.order()[:3]
+        rest = self.order()[3:]
+        self.store.mutate({"action": "reorder", "ids": [c, a, b]}, NOW)
+        self.assertEqual(self.order(), [c, a, b] + rest)
+        self.assertEqual(D.TaskStore(self.store.path).snapshot(presence())["tasks"],
+                         self.store.snapshot(presence())["tasks"])
+
+    def test_filtered_reorder_keeps_hidden_tasks_in_their_slots(self):
+        ids = self.order("closeout")
+        self.store.mutate({"action": "reorder", "ids": [ids[2], ids[0]]}, NOW)
+        # a and c swap slots; b, sitting between them, is untouched.
+        self.assertEqual(self.order("closeout")[:3], [ids[2], ids[1], ids[0]])
+
+    def test_reorder_does_not_change_revisions_or_checkmarks(self):
+        first = self.task()
+        self.action(first, "complete")
+        before = {t["id"]: (t["revision"], t["completed_at"]) for t in self.store.snapshot(presence())["tasks"]}
+        ids = self.order()
+        self.store.mutate({"action": "reorder", "ids": list(reversed(ids))}, NOW)
+        after = {t["id"]: (t["revision"], t["completed_at"]) for t in self.store.snapshot(presence())["tasks"]}
+        self.assertEqual(before, after)
+
+    def test_reorder_rejects_bad_input_atomically(self):
+        ids = self.order()
+        before = self.store.snapshot(presence())["tasks"]
+        project = self.order("project")[0]
+        for payload in ({"action": "reorder", "ids": ids[:1]},
+                        {"action": "reorder", "ids": [ids[0], ids[0]]},
+                        {"action": "reorder", "ids": [ids[0], 5]},
+                        {"action": "reorder", "ids": "abc"},
+                        {"action": "reorder", "ids": ids[:2], "site": "cabin"},
+                        {"action": "reorder", "ids": [ids[0], project]}):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                self.store.mutate(payload, NOW)
+        with self.assertRaises(D.Conflict):
+            self.store.mutate({"action": "reorder", "ids": [ids[0], "missing"]}, NOW)
+        self.assertEqual(before, self.store.snapshot(presence())["tasks"])
+
+    def test_new_tasks_append_and_archived_tasks_do_not_block_reorder(self):
+        self.store.mutate({"action": "add", "site": "cabin", "cycle": 1, "title": "Last one",
+                           "kind": "closeout", "months": 0}, NOW)
+        ids = self.order()
+        self.assertEqual(self.task_by_id(ids[-1])["title"], "Last one")
+        self.action(self.task_by_id(ids[0]), "archive")
+        self.store.mutate({"action": "reorder", "ids": [ids[-1], ids[1]]}, NOW)
+        self.assertEqual(self.order()[0], ids[-1])
+
     def test_magazine_seeds_have_provenance_and_avoid_completed_cabinet_project(self):
         tasks = self.store.snapshot(presence())["tasks"]
         projects = [t for t in tasks if t["kind"] == "project"]
@@ -328,6 +399,22 @@ class HTTPTests(unittest.TestCase):
         self.assertIn("Test shared task", body.decode())
         self.assertNotIn("Access-Control-Allow-Origin", headers)
         self.assertEqual(headers["Cache-Control"], "no-store")
+
+    def test_reorder_and_rooms_over_http_require_token_and_are_shared(self):
+        add = {"action": "add", "site": "cabin", "cycle": 1, "title": "Dust shelves",
+               "kind": "recurring", "months": 2, "room": "Living room"}
+        self.assertEqual(self.request("/api/tasks", add, origin=self.base)[0], 200)
+        state = json.loads(self.request("/api/state")[1])
+        ids = [t["id"] for t in state["tasks"] if t["kind"] == "closeout"][:2]
+        order = {"action": "reorder", "ids": ids[::-1]}
+        self.assertEqual(self.request("/api/tasks", order, token="wrong")[0], 401)
+        self.assertEqual(self.request("/api/tasks", order, origin="https://unrelated.invalid")[0], 403)
+        status, body, _ = self.request("/api/tasks", order, origin=self.base)
+        self.assertEqual(status, 200)
+        shared = json.loads(self.request("/api/state")[1])["tasks"]
+        self.assertEqual([t["id"] for t in shared if t["kind"] == "closeout"][:2], ids[::-1])
+        self.assertIn("Living room", [t["room"] for t in shared])
+        self.assertEqual(self.request("/api/tasks", {"action": "reorder", "ids": ["x"]}, origin=self.base)[0], 400)
 
     def test_dns_rebinding_host_denied_and_ui_escapes_task_text(self):
         self.assertEqual(self.request(host="unrelated.invalid")[0], 403)
