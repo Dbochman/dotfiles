@@ -23,6 +23,7 @@ Implementation plans, specs, and proposals for OpenClaw integrations.
 
 | Record | Summary |
 | --- | --- |
+| [ArtCraft for The Cabin](artcraft-magazine.md) | Monthly visual planning, Winter Sampler, fillable worksheets and local proofing with DesignCraft and PhotoCraft |
 | [Google OAuth maintenance](../GOOGLE-OAUTH-MAINTENANCE.md) | November 3 inactivity-notice review, Workspace classification, and Nest production migration completed and pushed |
 | [nest-agent-oauth-migration](nest-agent-oauth-migration.md) | Separate agent credentials and caller routing deployed; known non-wired Living Room camera availability issue tracked separately |
 

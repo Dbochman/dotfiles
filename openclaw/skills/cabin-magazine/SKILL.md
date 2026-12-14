@@ -1,6 +1,6 @@
 ---
 name: cabin-magazine
-description: Create, revise, and troubleshoot The Cabin magazine for Julia and Dylan, including monthly issues, project and recipe catalogs, journal persistence, documentary photos, and instructional illustrations. Use for cabin magazine or issue requests, not cabin device routines.
+description: Create, revise, and troubleshoot The Cabin magazine for Julia and Dylan, including monthly issues, Winter Sampler pages, printables, project and recipe catalogs, journal persistence, documentary photos and instructional illustrations. Excludes cabin device routines.
 metadata: {"openclaw":{"requires":{"bins":["node","npm","git"]}}}
 ---
 
@@ -45,6 +45,26 @@ Read [data and editing](references/data-and-editing.md) for backend state,
 catalog APIs, persistence, and refresh boundaries. Read
 [illustrations](references/illustrations.md) when adding or changing artwork.
 
+## Choose a visual for each new issue
+
+Once the stories are selected, read [visuals and printables](references/visuals.md).
+Choose one place where the reader can see a change, compare options or use a
+page while doing the work. An existing dated photo strip or instructional
+figure can do this job. Use this month's evidence. Skip a weak idea.
+
+- For a new authored `-v2` issue, build the feature into the relevant page.
+  Keep the copy accessible and the journal, recipe and project controls usable.
+- For a schema draft, review the generated selection and use supported content
+  and illustration slots. Leave generated HTML reproducible. If the idea needs
+  a custom layout, suggest a separate companion at handoff.
+- For local photo derivatives, “like the Winter Sampler”, a worksheet, labels,
+  a spread or a reading copy, use the [ArtCraft skill](../artcraft/SKILL.md)
+  with the visual guide. Make requested pieces directly. Keep other PDF
+  extras optional.
+
+Keep previews, refreshes and narrow edits focused on the request. This visual
+review adds no model calls. Respect offline and illustration settings.
+
 ## Start a new month's multi-page issue
 
 A new `-v2` issue continues the previous month's issue; it is not a fresh
@@ -64,7 +84,7 @@ issue" in `docs/MAGAZINE_STYLE_GUIDE.md`. Dylan asked for these on November 27,
   first (for example the brush behind the shed, October to November).
 - **The calendar.** Look ahead keeps "Two months at a glance" for the issue month
   and the next one, with the category legend. Cabin work dates are provisional.
-- **Drawings.** One to five instructional watercolors placed in their steps.
+- **Drawings.** When enabled, one to five instructional watercolors placed in their steps.
   Write `site/<issue>/illustration-briefs.json`, then run
   `node scripts/generate-v2-illustrations.js --issue=<issue>`.
 - **Record links.** Every project card carries `data-project-id`, and each such
@@ -112,5 +132,7 @@ not just a successful image-generation response.
   and `issue veto` are explicit local editorial actions and do not publish.
 
 Report what changed, the exact preview URL, saved-state/illustration verification,
-and any remaining failures. Keep private runtime databases, spool files, photo
-catalog projections, and credentials out of Git.
+and any remaining failures. For a new issue, point out the visual and what it
+helps Julia do. If useful, give one sentence she can use to request a matching
+extra. Link any local pieces already made. Keep private runtime databases,
+spool files, photo catalog projections and credentials out of Git.
