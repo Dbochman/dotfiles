@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 import importlib.util
 import json
@@ -272,6 +273,76 @@ class HomeDashboardSecurityTests(unittest.TestCase):
                     self.assertEqual(status, 400)
                     self.assertFalse(response["success"])
         run.assert_not_called()
+
+    def write_nest(self, stamp, *rooms):
+        directory = Path(self.dashboard.NEST_HISTORY_DIR)
+        directory.mkdir(parents=True, exist_ok=True)
+        record = {"timestamp": stamp.isoformat().replace("+00:00", "Z"), "rooms": rooms}
+        with (directory / f"{stamp.date()}.jsonl").open("a") as handle:
+            handle.write(json.dumps(record) + "\n")
+
+    def test_nest_uses_latest_thermostat_across_utc_rollover_and_sensor_backfills(self):
+        now = datetime(2026, 12, 14, 0, 5, tzinfo=timezone.utc)
+        room = {"source": "nest", "room": "Philly Solarium", "eco": "MANUAL_ECO"}
+        self.write_nest(now, {"source": "airthings", "room": "Sensor"})
+        with patch.object(self.dashboard, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = now
+            self.assertIn("error", self.dashboard.collect_nest())
+            clock.now.assert_called_with(timezone.utc)
+            self.write_nest(now - timedelta(minutes=10), room)
+            self.assertEqual(self.dashboard.collect_nest()["rooms"], [room])
+            updated = dict(room, eco="OFF")
+            self.write_nest(now, updated)
+            self.write_nest(now - timedelta(minutes=1), room)
+            self.write_nest(now + timedelta(minutes=1), {"source": "airvalent", "room": "Sensor"})
+            with (Path(self.dashboard.NEST_HISTORY_DIR) / f"{now.date()}.jsonl").open("a") as handle:
+                handle.write('{"timestamp":')
+            self.assertEqual(self.dashboard.collect_nest()["rooms"], [updated])
+
+    def test_nest_temperature_failure_guides_user_without_changing_eco_or_retrying(self):
+        now = datetime.now(timezone.utc)
+        self.write_nest(now, {"room": "Philly Solarium", "source": "nest", "eco": "MANUAL_ECO"})
+        payload = {"device": "nest", "action": "set", "args": {"room": "Solarium", "temp": 65}}
+        failed = SimpleNamespace(returncode=1, stdout="",
+                                 stderr="Nest API request failed\nNest temperature command failed")
+        with patch.object(self.dashboard.subprocess, "run", return_value=failed) as run:
+            status, response = self.dashboard.execute_command(payload)
+            run.assert_called_once()
+            self.assertEqual(run.call_args.args[0], ["nest", "set", "Solarium", "65"])
+        self.assertEqual(status, 502)
+        self.assertFalse(response["success"])
+        self.assertIn("Solarium to 65°F", response["error"])
+        self.assertIn("Eco Off, then Set Temp", response["error"])
+        self.assertEqual(self.dashboard.NEST_CONFIRMED, {})
+
+    def test_nest_error_distinguishes_off_unknown_and_unconfirmed(self):
+        payload = {"device": "nest", "action": "set", "args": {"room": "Solarium", "temp": 65}}
+        failed = SimpleNamespace(returncode=1, stdout="", stderr="Nest temperature command failed")
+        with patch.object(self.dashboard.subprocess, "run", return_value=failed):
+            self.write_nest(datetime.now(timezone.utc), {"room": "Philly Bedroom", "eco": "MANUAL_ECO"})
+            self.assertIn("Check that Eco is off", self.dashboard.execute_command(payload)[1]["error"])
+            self.write_nest(datetime.now(timezone.utc), {"room": "Solarium", "mode": "OFF"})
+            self.assertIn("Select Heat", self.dashboard.execute_command(payload)[1]["error"])
+            failed.stderr = "The requested Nest state could not be verified"
+            self.assertIn("before retrying", self.dashboard.execute_command(payload)[1]["error"])
+
+    def test_nest_confirmed_changes_last_until_newer_snapshot_and_only_affect_selected_room(self):
+        now = datetime.now(timezone.utc)
+        room = {"room": "Philly Solarium", "source": "nest", "eco": "MANUAL_ECO"}
+        bedroom = dict(room, room="Philly Bedroom")
+        self.write_nest(now - timedelta(minutes=5), room, bedroom)
+        success = SimpleNamespace(returncode=0, stdout="", stderr="")
+        with patch.object(self.dashboard.subprocess, "run", return_value=success) as run:
+            for action, args in (("eco", {"mode": "off"}), ("set", {"temp": 65})):
+                code, _ = self.dashboard.execute_command({
+                    "device": "nest", "action": action, "args": {"room": "Solarium", **args}})
+                self.assertEqual(code, 200)
+            solarium, other = self.dashboard.collect_nest()["rooms"]
+            self.assertEqual(run.call_count, 2)
+        self.assertEqual(solarium["confirmed"], {"eco": "OFF", "setpoint_f": 65})
+        self.assertEqual(other, bedroom)
+        self.write_nest(now + timedelta(minutes=10), room)
+        self.assertEqual(self.dashboard.collect_nest()["rooms"], [room])
 
     def test_midea_collector_uses_safe_json_status_contract(self) -> None:
         expected = {"ok": True, "devices": []}

@@ -103,10 +103,10 @@ history cannot be validated.
 | System | CLI | Action |
 |--------|-----|--------|
 | Eight Sleep Pods | Presence-driven `home` reconciliation | Each returning person's detected location becomes current independently |
-| Nest comfort heating | `cabin-arrival-comfort.py` via `nest-agent` | After confirmed vacancy and a fresh unambiguous arrival, disable Eco and select HEAT at 70°F in Philly Living Room and 68°F in Philly Bedroom |
+| Nest comfort heating | `cabin-arrival-comfort.py` via `nest-agent` | After confirmed vacancy and a fresh unambiguous arrival, disable Eco in all three Cabin rooms. Select HEAT at 70°F in Philly Living Room and 68°F in Philly Bedroom. Leave the Solarium mode and target to Nest. |
 
-The general Cabin vacancy marker is also cleared. Solarium settings, lights,
-and other devices are not restored by the heating controller.
+The general Cabin vacancy marker is also cleared. The heating controller leaves
+lights and other devices alone.
 
 ### Cabin arrival comfort
 
@@ -118,17 +118,17 @@ resident directly detected there with a sticky Cabin assignment; ambiguous
 positives at both homes never trigger heating. Initial installation while
 occupied only baselines the stay. A possibly-vacant interval does not rearm it.
 
-The existing welcome-home temperatures are applied only to **Philly Living
-Room (70°F)** and **Philly Bedroom (68°F)**. The solarium retains its settings.
+Arrival targets are **Philly Living Room (70°F)** and **Philly Bedroom (68°F)**.
+For **Philly Solarium**, the only command is **Eco Off**. Nest controls its mode and target.
 The helper uses the dedicated `nest-agent` context, validates the exact Cabin
 inventory with a read-only `eco-site cabin off --dry-run`, then disables Eco,
-selects HEAT, and sets the temperature for each of those two exact rooms.
+selects HEAT and sets the temperature in the Living Room and Bedroom, then turns off Solarium Eco.
 Every mutation uses the CLI's independent readback and presence is revalidated
 before each command. Missing agent credentials never fall back to conventional
 credentials.
 
-Commands are spaced by 20 seconds, including after preflight, so restoring both
-rooms takes about two to three minutes. Each CLI resolves inventory separately;
+Commands are spaced by 20 seconds, including after preflight, so the seven
+steps take at least 140 seconds. Each CLI resolves inventory separately.
 Google's Sandbox allows only five `devices.list` and `structures.list` calls per
 minute. See [Nest rate limits](https://developers.google.com/nest/device-access/project/limits).
 Presence is checked after each delay and before the command.

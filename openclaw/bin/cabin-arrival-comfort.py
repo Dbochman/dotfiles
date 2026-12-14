@@ -14,7 +14,8 @@ import time
 from datetime import datetime, timezone
 
 
-ROOMS = (("Philly Living Room", "70"), ("Philly Bedroom", "68"))
+# A room without an arrival target only leaves Eco. Nest resumes its own settings.
+ROOMS = (("Philly Living Room", "70"), ("Philly Bedroom", "68"), ("Philly Solarium", None))
 
 
 class SafetyError(Exception):
@@ -150,8 +151,10 @@ class Controller:
                   "confirmed_steps": 0}
         save(self.state, record)
         for room, degrees in ROOMS:
-            for args in (["eco", room, "off"], ["mode", room, "HEAT"],
-                         ["set", room, degrees]):
+            commands = [["eco", room, "off"]]
+            if degrees is not None:
+                commands.extend([["mode", room, "HEAT"], ["set", room, degrees]])
+            for args in commands:
                 # Each CLI resolves inventory again. Nest Sandbox permits
                 # only five devices.list/structures.list calls per minute.
                 # Space commands (including after preflight) to leave room
@@ -171,7 +174,8 @@ class Controller:
         record["status"] = "complete"
         record["completed_at"] = self.clock().isoformat()
         save(self.state, record)
-        return {"ok": True, "status": "complete", "living_room_f": 70, "bedroom_f": 68}
+        return {"ok": True, "status": "complete", "living_room_f": 70, "bedroom_f": 68,
+                "solarium_eco": "OFF"}
 
 
 def main():

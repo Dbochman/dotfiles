@@ -27,7 +27,8 @@ receive full-width 44px touch targets, room chips use a bounded two-column grid,
 and automation actions stack beneath their labels. Very narrow screens reduce
 rooms and commands to one column rather than overflowing horizontally.
 
-Command feedback appears inline under the section header for the card that triggered the action.
+Nest command feedback stays beside the thermostat controls until the next
+edit or command. Other cards show feedback under their section header.
 
 ## API and Runtime
 
@@ -103,7 +104,12 @@ All controls use selectors with predefined room/device values.
 
 - **Nest:** set temp (45–90°F), set mode, eco on/off. A write is reported as
   successful only after the API response is valid and a bounded device readback
-  confirms the requested state.
+  confirms the requested state. The card shows Eco status and hides inactive
+  targets. To change a target while Eco is on, select the room, choose
+  **Eco Off**, check that the mode is Heat, then use **Set Temp**. A failed
+  temperature request never automatically changes Eco or retries the write.
+  The dashboard keeps verified changes in memory until a newer snapshot
+  supersedes them or the service restarts.
 - **Cielo:** on/off, set temp, set mode
 - **Midea AC:** exact-device on/off, set temp (60–86°F), set mode, set fan,
   and eco on/off. The local CLI sends a control once and verifies it with one
@@ -129,7 +135,9 @@ All controls use selectors with predefined room/device values.
 
 - Presence state: `~/.openclaw/presence/state.json`
 - Safe vacancy-action status: `~/.openclaw/bin/home-event-action status`
-- Nest latest snapshot: `~/.openclaw/nest-history/*.jsonl`
+- Nest uses the most recent thermostat reading in today's or yesterday's UTC
+  files under `~/.openclaw/nest-history/`. Sensor-only samples and older
+  backfills do not replace it. The displayed snapshot time is local.
 - Dog walk state: `~/.openclaw/dog-walk/state.json`
 - Camera snapshots: `~/.openclaw/camera-snaps/*.jpg`
 - Device CLIs: `hue`, `nest`, `midea-ac`, `cielo`, `mysa`, `august`, `crosstown-roomba`, `roomba`, `samsung-tv`, `speaker`, `litter-robot`, `petlibro`, `8sleep`, `ring`

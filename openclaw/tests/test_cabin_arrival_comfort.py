@@ -62,9 +62,12 @@ class ArrivalTests(unittest.TestCase):
         self.assertEqual(self.controller.evaluate()["status"], "armed")
         self.write_presence("occupied")
 
-    def test_arrival_restores_only_two_rooms_and_deduplicates(self):
+    def test_arrival_restores_two_targets_and_only_disables_solarium_eco_once(self):
         self.arm()
-        self.assertTrue(self.controller.evaluate()["ok"])
+        result = self.controller.evaluate()
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["solarium_eco"], "OFF")
+        self.assertNotIn("solarium_f", result)
         self.assertEqual(self.calls, [
             ["eco-site", "cabin", "off", "--dry-run"],
             ["eco", "Philly Living Room", "off"],
@@ -72,13 +75,31 @@ class ArrivalTests(unittest.TestCase):
             ["set", "Philly Living Room", "70"],
             ["eco", "Philly Bedroom", "off"],
             ["mode", "Philly Bedroom", "HEAT"],
-            ["set", "Philly Bedroom", "68"]])
+            ["set", "Philly Bedroom", "68"],
+            ["eco", "Philly Solarium", "off"]])
         self.calls.clear()
         self.controller.evaluate()
         self.assertEqual(self.calls, [])
         record = comfort.read_private(self.controller.state)
-        self.assertEqual(record["confirmed_steps"], 6)
-        self.assertEqual(self.delays, [20] * 6)
+        self.assertEqual(record["confirmed_steps"], 7)
+        self.assertEqual(self.delays, [20] * 7)
+
+    def test_completed_two_room_stay_is_not_replayed_on_upgrade(self):
+        self.controller.evaluate()
+        comfort.save(self.controller.state, {"schema_version": 1, "armed": False,
+                                             "status": "complete", "confirmed_steps": 6})
+        self.assertEqual(self.controller.evaluate()["status"], "complete")
+        self.assertEqual(self.calls, [])
+        self.assertEqual(comfort.read_private(self.controller.state)["confirmed_steps"], 6)
+
+    def test_solarium_failure_preserves_confirmed_steps_without_replay(self):
+        self.arm()
+        self.fail = ["eco", "Philly Solarium", "off"]
+        self.assertEqual(self.controller.evaluate()["status"], "failed")
+        self.assertEqual(comfort.read_private(self.controller.state)["confirmed_steps"], 6)
+        self.calls.clear()
+        self.assertFalse(self.controller.evaluate()["ok"])
+        self.assertEqual(self.calls, [])
 
     def test_next_vacancy_rearms(self):
         self.arm()
@@ -86,7 +107,8 @@ class ArrivalTests(unittest.TestCase):
         self.calls.clear()
         self.arm()
         self.controller.evaluate()
-        self.assertEqual(len(self.calls), 7)
+        self.assertEqual(len(self.calls), 8)
+        self.assertEqual(self.calls[-1], ["eco", "Philly Solarium", "off"])
 
     def test_initial_occupied_is_baselined(self):
         self.assertEqual(self.controller.evaluate()["status"], "baselined")
@@ -94,6 +116,8 @@ class ArrivalTests(unittest.TestCase):
 
     def test_explicit_current_stay_restore(self):
         self.assertEqual(self.controller.evaluate(True)["status"], "complete")
+        self.assertEqual([call for call in self.calls if "Philly Solarium" in call],
+                         [["eco", "Philly Solarium", "off"]])
         self.calls.clear()
         self.controller.evaluate()
         self.assertEqual(self.calls, [])
@@ -210,7 +234,7 @@ class ArrivalTests(unittest.TestCase):
             self.assertFalse(thread.is_alive())
         self.assertEqual(len(results), 2)
         self.assertTrue(all(result["ok"] for result in results))
-        self.assertEqual(len(self.calls), 7)
+        self.assertEqual(len(self.calls), 8)
 
 
 if __name__ == "__main__":

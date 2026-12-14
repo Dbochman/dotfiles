@@ -624,7 +624,7 @@ Browser → home-dashboard.py (port 8558)
 - **Secrets loading** — sources `~/.openclaw/.secrets-cache` at startup for CLI env vars (Petlibro, 8sleep, etc.)
 - **Custom renderers** — all device categories have dedicated JS renderers with room-chip card layout; TV and Speakers show friendly messages when devices are off/asleep; Hue shows human-readable color temp (Warm White, Daylight, etc.) only when lights are on
 - **Camera snapshots** — Nest (WebRTC) and Ring snapshots saved to `~/.openclaw/camera-snaps/`, served via `/api/camera-snap/<name>` with timestamp header; loaded on page refresh
-- **Inline feedback** — command status messages appear below the section header of the clicked card, auto-dismiss success/error after 4s
+- **Inline feedback** — Nest keeps results and recovery instructions beside the controls until the next edit or command. Other cards show feedback under the section header for four seconds.
 - **Midea verified refresh** — successful Midea controls update the device card and server cache from the CLI's verified readback, avoiding a redundant immediate LAN session
 
 ### Controls
@@ -635,7 +635,7 @@ All controls use dropdown selectors (not text inputs) with pre-populated room/de
 |--------|---------------------|----------------|
 | Hue Crosstown | 9 rooms + **All Lights** dropdown; 7 exact standing routines | Brightness, Color, routine Enable/Disable. In **All Lights** mode, brightness/color inputs are disabled; use On/Off for global toggle. The card marks vacancy-managed suspension. |
 | Hue Cabin | 8 rooms + **All Lights** dropdown; currently no standing routines | Brightness, Color, and exact routine controls when routines exist. In **All Lights** mode, brightness/color inputs are disabled; use On/Off for global toggle. |
-| Nest | 3 rooms dropdown | Temp °F, Mode (HEAT/OFF), Eco on/off |
+| Nest | 3 rooms dropdown | Temp °F, Mode (HEAT/OFF), Eco on/off. Verified settings appear immediately. Choose Eco Off before Set Temp for rooms in Eco. |
 | Midea AC | 2 exact-device aliases | Temp °F (60–86), Mode (auto/cool/dry/heat/fan), Fan (auto/silent/low/medium/high/full), Eco on/off |
 | Cielo | 4 devices dropdown | Temp °F, Mode (cool/heat/auto/dry/fan) |
 | Eight Sleep | Location-specific card + side (Dylan/Julia) | Level (-100 to +100), On / Off; writes require the selected person to be Home on that exact Pod |
@@ -655,7 +655,7 @@ All controls use dropdown selectors (not text inputs) with pre-populated room/de
 |--------|------|------|
 | `~/.openclaw/presence/state.json` | File | Occupancy per location |
 | `hue --crosstown/--cabin status` | CLI | Room-by-room light status |
-| `~/.openclaw/nest-history/*.jsonl` | File | Latest Nest snapshot |
+| `~/.openclaw/nest-history/*.jsonl` | File | Latest thermostat snapshot across the current and previous UTC day, skipping sensor-only samples |
 | `midea-ac status --json` | CLI | Locally enrolled Cabin AC status and energy telemetry |
 | `cielo status --json` | CLI | Minisplit status (JSON) |
 | `mysa` | CLI | Baseboard heater status (JSON) |

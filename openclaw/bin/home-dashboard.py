@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from urllib.error import HTTPError, URLError
@@ -70,6 +70,8 @@ def _load_secrets():
 _load_secrets()
 STATUS_CACHE = {}
 STATUS_CACHE_LOCK = threading.Lock()
+# Per-room fields confirmed by the Nest CLI since the last climate snapshot.
+NEST_CONFIRMED = {}
 
 
 def _iso_timestamp(timestamp=None):
@@ -88,32 +90,6 @@ def _read_json_file(path):
         return {"error": f"unable to read {path}: {exc}"}
     except json.JSONDecodeError as exc:
         return {"error": f"invalid JSON in {path}: {exc}"}
-
-    if isinstance(data, dict):
-        return data
-    return {"data": data}
-
-
-def _read_latest_jsonl_record(path):
-    try:
-        latest_line = ""
-        with open(path) as handle:
-            for line in handle:
-                stripped = line.strip()
-                if stripped:
-                    latest_line = stripped
-    except FileNotFoundError:
-        return {"error": f"file not found: {path}"}
-    except OSError as exc:
-        return {"error": f"unable to read {path}: {exc}"}
-
-    if not latest_line:
-        return {"error": f"no records in {path}"}
-
-    try:
-        data = json.loads(latest_line)
-    except json.JSONDecodeError as exc:
-        return {"error": f"invalid JSONL record in {path}: {exc}"}
 
     if isinstance(data, dict):
         return data
@@ -216,9 +192,56 @@ def collect_hue_cabin():
     return _collect_hue("cabin")
 
 
+def _latest_nest_snapshot():
+    # History rotates at UTC midnight. Sensor-only samples and backfills
+    # can follow the newest thermostat reading in either file.
+    today = datetime.now(timezone.utc).date()
+    for day in (today, today - timedelta(days=1)):
+        latest = None
+        try:
+            with open(os.path.join(NEST_HISTORY_DIR, f"{day}.jsonl"), "rb") as handle:
+                for line in handle:
+                    try:
+                        record = json.loads(line)
+                        stamp = datetime.fromisoformat(record["timestamp"].replace("Z", "+00:00"))
+                    except (KeyError, TypeError, AttributeError, ValueError):
+                        continue
+                    if stamp.tzinfo is None or (latest and stamp < latest[0]):
+                        continue
+                    rooms = record.get("rooms")
+                    if isinstance(rooms, list) and any(
+                        isinstance(room, dict) and room.get("source", "nest") == "nest"
+                        and (room.get("room") or room.get("name"))
+                        for room in rooms
+                    ):
+                        latest = (stamp, record)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return None
+        if latest:
+            return latest
+    return None
+
+
 def collect_nest():
-    today = datetime.now().strftime("%Y-%m-%d")
-    return _read_latest_jsonl_record(os.path.join(NEST_HISTORY_DIR, f"{today}.jsonl"))
+    latest = _latest_nest_snapshot()
+    if not latest:
+        return {"error": "No recent Nest thermostat readings available."}
+    stamp, record = latest
+    with STATUS_CACHE_LOCK:
+        for room in record["rooms"]:
+            if not isinstance(room, dict) or room.get("source", "nest") != "nest":
+                continue
+            name = room.get("room") or room.get("name")
+            if not isinstance(name, str):
+                continue
+            confirmed = NEST_CONFIRMED.get(name.removeprefix("Philly "), {})
+            updates = {field: value for field, (when, value) in confirmed.items()
+                       if when > stamp.timestamp()}
+            if updates:
+                room["confirmed"] = updates
+    return record
 
 
 def collect_cielo():
@@ -596,6 +619,22 @@ def _build_nest_eco_command(args):
     return ["nest", "eco", room, mode]
 
 
+def _nest_temperature_error(command):
+    room, degrees = command[2:]
+    message = f"Nest couldn't set {room} to {degrees}°F."
+    for item in collect_nest().get("rooms", []):
+        if not isinstance(item, dict) or item.get("source", "nest") != "nest":
+            continue
+        if (item.get("room") or item.get("name")) not in (room, f"Philly {room}"):
+            continue
+        settings = {**item, **item.get("confirmed", {})}
+        if settings.get("eco") == "MANUAL_ECO":
+            return f"{message} The last reading showed Eco on. Select Eco Off, then Set Temp."
+        if settings.get("mode") == "OFF":
+            return f"{message} The last reading showed Off. Select Heat, then Set Mode, then Set Temp."
+    return f"{message} Check that Eco is off and the mode is Heat, then try Set Temp again."
+
+
 def _build_nest_camera_command(args):
     _require_args(args, required=("room",))
     room = _require_choice(args["room"], _NEST_CAMERA_ROOMS, "camera room")
@@ -828,6 +867,12 @@ def execute_command(payload):
     stdout = (result.stdout or "").strip()
     stderr = (result.stderr or "").strip()
 
+    if device == "nest" and action == "set" and result.returncode != 0:
+        if "Nest temperature command failed" in stderr:
+            stderr = _nest_temperature_error(command)
+        elif "requested Nest state could not be verified" in stderr:
+            stderr = f"Nest couldn't confirm {command[2]} at {command[3]}°F. Check the thermostat before retrying."
+
     response = {
         "success": result.returncode == 0,
         "output": stdout,
@@ -842,6 +887,14 @@ def execute_command(payload):
         with STATUS_CACHE_LOCK:
             previous_midea = STATUS_CACHE.get("midea", {}).get("data", {})
             STATUS_CACHE.clear()
+            if device == "nest":
+                room, value = command[2:]
+                field = {"eco": "eco", "mode": "mode", "set": "setpoint_f"}[action]
+                if action == "set":
+                    value = float(value)
+                elif action == "eco":
+                    value = "MANUAL_ECO" if value == "on" else "OFF"
+                NEST_CONFIRMED.setdefault(room, {})[field] = (time.time(), value)
             if device == "midea" and isinstance(structured_output, dict):
                 verified_status = structured_output.get("status")
                 if isinstance(verified_status, dict):
@@ -1041,6 +1094,9 @@ body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple
 .feedback { margin-bottom: 20px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .feedback.error { border-color: #ef4444; color: #fca5a5; }
 .feedback.success { border-color: #22c55e; color: #86efac; }
+#nestFeedback { margin: 0; font-size: 0.9rem; line-height: 1.4; }
+#nestFeedback.success { color: var(--positive); }
+@media (prefers-color-scheme: light) { #nestFeedback.error { color: #b91c1c; } }
 .card-feedback { margin: 0 0 8px; font-size: 0.85rem; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; min-height: 220px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08); }
@@ -1264,6 +1320,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
           <span class="location-pill">Cabin</span>
         </div>
         <div id="nestContent" class="content"></div>
+        <div id="nestFeedback" class="feedback hidden" role="status"></div>
         <div class="controls">
           <form id="nest-form" class="controls-grid">
             <select name="room">
@@ -1763,6 +1820,13 @@ function formatTimestamp(value) {
 }
 
 function showFeedback(message, kind, button) {
+  // Keep Nest recovery instructions next to the controls until the next edit.
+  if (button?.dataset.device === 'nest') {
+    const notice = document.getElementById('nestFeedback');
+    notice.className = `feedback ${kind}`.trim();
+    notice.textContent = message;
+    return;
+  }
   // Clear any previous inline feedback
   document.querySelectorAll('.card-feedback').forEach(el => el.remove());
   // Also clear the global fallback
@@ -1872,7 +1936,7 @@ function renderPresence(result) {
 
 function roomLabel(name) {
   if (!name) return 'Room';
-  return String(name).replace(/^19Crosstown\s+/i, '').replace(/^Philly\s+/i, '');
+  return String(name).replace(/^19Crosstown\s+/i, 'Crosstown ').replace(/^Philly\s+/i, '');
 }
 
 function roomTemp(room) {
@@ -1884,11 +1948,17 @@ function roomTemp(room) {
 }
 
 function roomMeta(room) {
+  const settings = { ...room, ...room.confirmed };
   const parts = [];
-  if (room.humidity !== undefined && room.humidity !== null) parts.push(`Humidity ${room.humidity}%`);
-  const setpoint = room.setpoint_f ?? room.target_f;
-  if (Number.isFinite(setpoint) && setpoint > 32) parts.push(`Target ${setpoint}°`);
-  if (room.mode) parts.push(String(room.mode));
+  const ecoOn = settings.eco === 'MANUAL_ECO';
+  if (ecoOn) parts.push('Eco on');
+  if (settings.eco === 'OFF') parts.push('Eco off');
+  if (settings.mode) parts.push(String(settings.mode));
+  const setpoint = settings.setpoint_f ?? settings.target_f;
+  if (!ecoOn && settings.mode !== 'OFF' && Number.isFinite(setpoint) && setpoint > 32) {
+    parts.push(`Target ${setpoint}°F`);
+  }
+  if (room.humidity != null) parts.push(`Humidity ${room.humidity}%`);
   return parts.join(' · ') || 'No extra metrics';
 }
 
@@ -2397,7 +2467,8 @@ function renderNest(result) {
   if (isPending(result)) return renderPending();
   if (result.error) return renderError(result);
   if (!Array.isArray(result.rooms)) return renderSimpleObject(result);
-  const rooms = result.rooms.filter((room) => !room.source || room.source === 'nest').map((room) => `
+  const thermostats = result.rooms.filter(Boolean).filter((room) => !room.source || room.source === 'nest');
+  const rooms = thermostats.map((room) => `
     <div class="room-chip">
       <div class="room-name">${escapeHtml(roomLabel(room.room || room.name))}</div>
       <div class="room-temp">${escapeHtml(roomTemp(room))}</div>
@@ -2405,7 +2476,10 @@ function renderNest(result) {
     </div>
   `).join('');
   const timestamp = result.timestamp ? `<div class="muted">Snapshot: ${escapeHtml(formatTimestamp(result.timestamp))}</div>` : '';
-  return `${timestamp}<div class="room-grid">${rooms}</div>`;
+  const hint = thermostats.some((room) => (room.confirmed?.eco ?? room.eco) === 'MANUAL_ECO'
+    && !String(room.room || room.name).startsWith('19Crosstown '))
+    ? '<div class="muted">For a room in Eco, select the room and choose Eco Off before Set Temp.</div>' : '';
+  return `${timestamp}<div class="room-grid">${rooms}</div>${hint}`;
 }
 
 function setContent(id, html) {
@@ -2561,7 +2635,8 @@ async function postCommand(button) {
     if (!response.ok || !data.success) {
       throw new Error(data.error || data.output || `Command failed (${response.status})`);
     }
-    showFeedback(`${device} ${action} succeeded`, 'success', button);
+    const message = device === 'nest' && data.output ? data.output : `${device} ${action} succeeded`;
+    showFeedback(message, 'success', button);
     if (device === 'nest_camera' && action === 'snap') {
       const room = args.room || 'kitchen';
       const containerId = 'nest' + room.charAt(0).toUpperCase() + room.slice(1) + 'Content';
@@ -2625,6 +2700,9 @@ document.getElementById('locationSelector').addEventListener('click', (event) =>
 });
 
 document.getElementById('refreshButton').addEventListener('click', () => fetchStatus(true));
+document.getElementById('nest-form').addEventListener('input', () => {
+  document.getElementById('nestFeedback').className = 'feedback hidden';
+});
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-command]');
