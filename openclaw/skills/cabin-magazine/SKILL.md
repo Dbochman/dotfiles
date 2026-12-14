@@ -1,6 +1,6 @@
 ---
 name: cabin-magazine
-description: Create, revise, and troubleshoot The Cabin magazine for Julia and Dylan, including monthly issues, Winter Sampler pages, printables, project and recipe catalogs, journal persistence, documentary photos and instructional illustrations. Excludes cabin device routines.
+description: Create, revise, and troubleshoot The Cabin magazine for Julia and Dylan, including interactive web editions, monthly issues, Winter Sampler pages, printables, project and recipe catalogs, journal persistence, documentary photos and instructional illustrations. Excludes cabin device routines.
 metadata: {"openclaw":{"requires":{"bins":["node","npm","git"]}}}
 ---
 
@@ -45,7 +45,24 @@ Read [data and editing](references/data-and-editing.md) for backend state,
 catalog APIs, persistence, and refresh boundaries. Read
 [illustrations](references/illustrations.md) when adding or changing artwork.
 
-## Choose a visual for each new issue
+## Plan the web edition
+
+For new issues, redesigns and interactive features, follow the
+[web edition guide](references/web-edition.md). Before layout, identify what
+Julia can notice, compare, do and return to. Give the issue a mix of quiet
+reading and useful actions. Check the previous month's private plan for
+explicit feedback. Reuse proven patterns with fresh material.
+
+Read `docs/EDITION-COMPONENTS.md` in the Cabin checkout. Try the local
+`/design-system/` gallery. Use the site's shared `edition.css` and
+`edition.js` for photo stories, diagrams, guided steps, checklist totals
+and illustrated indexes. Preserve the ordinary HTML and its state owners.
+
+For web revisions inventory the existing issue before editing with
+`scripts/web_review.py`. Use its private plan for substantial changes.
+For new issues, inventory the first working shell. Keep expressive art
+separate from selectable text and the site's working controls. Every
+interactive feature needs a useful fallback and a clear owner for any state.
 
 Once the stories are selected, read [visuals and printables](references/visuals.md).
 Choose one place where the reader can see a change, compare options or use a
@@ -54,9 +71,9 @@ figure can do this job. Use this month's evidence. Skip a weak idea.
 
 - For a new authored `-v2` issue, build the feature into the relevant page.
   Keep the copy accessible and the journal, recipe and project controls usable.
-- For a schema draft, review the generated selection and use supported content
-  and illustration slots. Leave generated HTML reproducible. If the idea needs
-  a custom layout, suggest a separate companion at handoff.
+- For a schema draft, use supported content and illustration slots. When the
+  request includes site development, build reusable behavior in the renderer
+  or shared assets. Keep generated HTML reproducible.
 - For local photo derivatives, “like the Winter Sampler”, a worksheet, labels,
   a spread or a reading copy, use the [ArtCraft skill](../artcraft/SKILL.md)
   with the visual guide. Make requested pieces directly. Keep other PDF
@@ -114,6 +131,9 @@ not just a successful image-generation response.
 
 ## Verify and hand off
 
+- Compare saved controls and assets against the starting inventory. Exercise
+  the reader's action in a browser, including after dynamic content loads.
+  Record what to keep or change next month and distinguish tests from proposals.
 - Confirm the intended issue URL, selected content, image placement, image URLs,
   and absence of stale recipe artwork. Check all affected pages, not only the cover.
 - For interactive changes, test typing, immediate reload/navigation, save failures,

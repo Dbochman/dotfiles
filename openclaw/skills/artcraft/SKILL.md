@@ -1,6 +1,6 @@
 ---
 name: artcraft
-description: Prepare local artwork and photos with PhotoCraft or build and proof editable DesignCraft pages. Use for The Cabin Winter Sampler, dated photo stories, recipe cards, gift labels, fillable worksheets and single-page or facing-page PDF editions.
+description: Prepare local artwork, web images and photos with PhotoCraft or build and proof editable DesignCraft pages. Use for The Cabin interactive web artwork, Winter Sampler, dated photo stories, recipe cards, gift labels, fillable worksheets and PDF editions.
 ---
 
 # ArtCraft on the Mac mini
@@ -29,6 +29,15 @@ selected copies, preserve the interactive pages and leave the catalog,
 approved illustrations and manifests intact. Check each illustration against
 its exact source step and hash. Keep captions editable and distinguish
 illustrations from documentary photos.
+
+For a website, start with the [web edition plan](../cabin-magazine/references/web-edition.md)
+and [web export guide](references/photocraft.md#web-editions). Deliver individual
+assets sized for their role. Keep typography, labels, navigation, quantities
+and controls in the site. Hand back source IDs, web paths, dimensions, alt
+intent and the conditions that would make the artwork stale.
+For The Cabin, match each piece to `docs/EDITION-COMPONENTS.md` in the
+magazine checkout. Use the site's existing pattern and ID. For a shared
+edition check that the local export includes and sanitizes the chosen format.
 
 The December 2026 Preserved Lemons master under
 `~/ArtCraft/The Cabin/December 2026/Preserved Lemons/` demonstrates a facing
