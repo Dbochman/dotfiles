@@ -19,31 +19,42 @@ fail() {
   exit 1
 }
 
-owner_mode() {
-  /usr/bin/stat -f '%u %Lp' "$1" 2>/dev/null
+require_private_dirs() {
+  local path metadata line
+  for path in "$@"; do
+    [ -d "$path" ] && [ ! -L "$path" ] || fail "protected runtime is unavailable"
+  done
+  metadata=$(/usr/bin/stat -f '%u %Lp' "$@" 2>/dev/null) \
+    || fail "protected runtime is unavailable"
+  while IFS= read -r line; do
+    [ "$line" = "$EUID 700" ] || fail "protected runtime is unavailable"
+  done <<< "$metadata"
 }
 
-require_private_dir() {
-  [ -d "$1" ] && [ ! -L "$1" ] \
-    && [ "$(owner_mode "$1")" = "$(/usr/bin/id -u) 700" ] || fail
-}
-
-require_private_file() {
-  [ -f "$1" ] && [ ! -L "$1" ] \
-    && [ "$(owner_mode "$1")" = "$(/usr/bin/id -u) 600" ] || fail
+require_private_files() {
+  local path metadata line
+  for path in "$@"; do
+    [ -f "$path" ] && [ ! -L "$path" ] || fail
+  done
+  metadata=$(/usr/bin/stat -f '%u %Lp' "$@" 2>/dev/null) || fail
+  while IFS= read -r line; do
+    [ "$line" = "$EUID 600" ] || fail
+  done <<< "$metadata"
 }
 
 prepare_log() {
   [ -d "$LOG_DIR" ] && [ ! -L "$LOG_DIR" ] || fail
-  [ "$(/usr/bin/stat -f '%u' "$LOG_DIR" 2>/dev/null)" = "$(/usr/bin/id -u)" ] \
-    || fail
+  [ -O "$LOG_DIR" ] || fail
   [ ! -L "$LOG" ] || fail
   if [ ! -e "$LOG" ]; then
     (set -o noclobber; : > "$LOG") 2>/dev/null || fail
   fi
   [ -f "$LOG" ] || fail
-  /bin/chmod 600 "$LOG"
-  if [ "$(/usr/bin/stat -f '%z' "$LOG")" -gt "$LOG_LIMIT" ]; then
+  local metadata log_mode log_size
+  metadata=$(/usr/bin/stat -f '%Lp %z' "$LOG") || fail
+  read -r log_mode log_size <<< "$metadata"
+  if [ "$log_mode" != 600 ]; then /bin/chmod 600 "$LOG"; fi
+  if [ "$log_size" -gt "$LOG_LIMIT" ]; then
     local temporary
     temporary=$(/usr/bin/mktemp "$LOG_DIR/.home-event-camera.XXXXXX") || fail
     /usr/bin/tail -c "$LOG_KEEP" "$LOG" > "$temporary" \
@@ -76,14 +87,10 @@ run_camera() (
   /usr/bin/env -i "${child_env[@]}" "$PYTHON" -I "$CAMERA"
 )
 
-require_private_dir "$ROOT"
-require_private_dir "$ROOT/config"
-require_private_dir "$ROOT/spool"
-require_private_dir "$ROOT/state"
-require_private_dir "$ROOT/state/camera-images"
-require_private_file "$ROOT/state/events.sqlite3"
-require_private_file "$ROOT/state/delivery.lock"
-require_private_file "$SECRETS_CACHE"
+require_private_dirs "$ROOT" "$ROOT/config" "$ROOT/spool" "$ROOT/state" \
+  "$ROOT/state/camera-images"
+require_private_files "$ROOT/state/events.sqlite3" "$ROOT/state/delivery.lock" \
+  "$SECRETS_CACHE"
 [ -f "$CAMERA" ] && [ ! -L "$CAMERA" ] || fail
 [ -x "$PYTHON" ] || fail
 prepare_log

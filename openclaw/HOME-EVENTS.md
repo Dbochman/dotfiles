@@ -100,6 +100,15 @@ An enabled origin under an old ownership cycle still fails closed; manual
 pauses and uncertain attempts are never adopted or replayed. The selected
 policy's normal return evidence remains required before resuming an owned pause.
 
+December 14 wrapper optimization batches ownership/mode metadata reads for
+private directories and files, uses Bash's effective-user ownership check for
+the log directory, and only runs `chmod` when the log mode needs correction.
+Type, symlink, owner, and exact `0700`/`0600` checks still precede the worker or
+cache load. The service, camera, and delivery wrappers retain the same bounded
+logs, sanitized environments, five-second schedules, durable locks, and worker
+entry points. No status-refresh throttling, queue shortcut, or daemon was added.
+See the [measured rollout](plans/health-alerts-and-load-2026-12-14.md).
+
 Safe status projection schema 10 separates overall health from core ingestion
 health. `bus_health` retains the durable ingestion status; `health` is degraded
 when that status, any observed source, camera evaluation, or delivery is

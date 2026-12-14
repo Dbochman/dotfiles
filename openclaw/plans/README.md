@@ -6,6 +6,7 @@ Implementation plans, specs, and proposals for OpenClaw integrations.
 
 | Plan | Summary |
 |------|---------|
+| [health-alerts-and-load-2026-12-14](health-alerts-and-load-2026-12-14.md) | Deployed lightweight health probe, distinct timeout alerts, and measured Mac Mini load-reduction candidates |
 | [post-upgrade-review-2026-10-11](post-upgrade-review-2026-10-11.md) | Claude authentication/permissions audit, plugin provenance follow-up, and protected backup review |
 | [maintenance-repairs-2026-10](maintenance-repairs-2026-10.md) | Queued dashboard, cron deployment, authentication, finance, Roomba, and heartbeat repairs from the October 10 review |
 | [camera-dashboard](camera-dashboard.md) | Image-first Cabin/Crosstown camera wall with exact still capture, protected caching, and session-scoped refresh |

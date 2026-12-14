@@ -10,6 +10,25 @@ Most service logs live at `~/.openclaw/logs/` on the Mac Mini (and MacBook Pro f
 
 ## Logging Model
 
+The home-event service, camera, and delivery wrappers now batch preflight
+metadata reads and correct log permissions only when needed. Each invocation
+still validates path types, symlinks, ownership and private modes; normal pass
+records and 256 KiB/128 KiB rotation thresholds are unchanged. Idle passes are
+still recorded, and status publication is not throttled. See the
+[December 14 measurements](../plans/health-alerts-and-load-2026-12-14.md).
+
+`imsg-bridge-ensure.log` includes timestamped `health-probe` JSON diagnostics
+from the independent email monitor. The watchdog's existing rotation bounds
+this log. The atomic mode-`0600` snapshot at
+`~/.openclaw/run/imsg-bridge-ensure/health-probe.json` retains 24 recent probes
+and the last failure after recovery. Records contain fixed reasons, stage
+durations and limits, host load, safe channel flags, and optional numeric status
+or allowlisted CLI error types. They exclude raw stdout/stderr, exception text,
+account identities, credentials, and message content.
+The direct Node WebSocket helper records `rpc_stage` and `rpc_timings_ms` for
+socket-connect, handshake, and channel-RPC phases. A timeout is an inconclusive
+check and has distinct email wording; it does not establish an iMessage outage.
+
 Financial scrape operational receipts live outside the logs directory under
 `~/.openclaw/financial-dashboard/`: `weekly-scrape-status.json` records the
 weekly run, while `boa-recovery-status.json` records only the latest manual BoA

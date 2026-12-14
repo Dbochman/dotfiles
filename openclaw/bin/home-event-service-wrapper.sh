@@ -18,28 +18,32 @@ fail() {
   exit 1
 }
 
-owner_mode() {
-  /usr/bin/stat -f '%u %Lp' "$1" 2>/dev/null
-}
-
-require_private_dir() {
-  [ -d "$1" ] && [ ! -L "$1" ] \
-    && [ "$(owner_mode "$1")" = "$(/usr/bin/id -u) 700" ] \
+require_private_dirs() {
+  local path metadata line
+  for path in "$@"; do
+    [ -d "$path" ] && [ ! -L "$path" ] || fail "protected runtime is unavailable"
+  done
+  metadata=$(/usr/bin/stat -f '%u %Lp' "$@" 2>/dev/null) \
     || fail "protected runtime is unavailable"
+  while IFS= read -r line; do
+    [ "$line" = "$EUID 700" ] || fail "protected runtime is unavailable"
+  done <<< "$metadata"
 }
 
 prepare_log() {
-  /bin/mkdir -p "$LOG_DIR"
+  [ -d "$LOG_DIR" ] || /bin/mkdir -p "$LOG_DIR"
   [ -d "$LOG_DIR" ] && [ ! -L "$LOG_DIR" ] || fail "log directory is unsafe"
-  [ "$(/usr/bin/stat -f '%u' "$LOG_DIR")" = "$(/usr/bin/id -u)" ] \
-    || fail "log directory is unsafe"
+  [ -O "$LOG_DIR" ] || fail "log directory is unsafe"
   [ ! -L "$LOG" ] || fail "log file is unsafe"
   if [ ! -e "$LOG" ]; then
     (set -o noclobber; : > "$LOG") 2>/dev/null || fail "log file is unavailable"
   fi
   [ -f "$LOG" ] || fail "log file is unsafe"
-  /bin/chmod 600 "$LOG"
-  if [ "$(/usr/bin/stat -f '%z' "$LOG")" -gt "$MAX_LOG_BYTES" ]; then
+  local metadata log_mode log_size
+  metadata=$(/usr/bin/stat -f '%Lp %z' "$LOG") || fail "log metadata is unavailable"
+  read -r log_mode log_size <<< "$metadata"
+  if [ "$log_mode" != 600 ]; then /bin/chmod 600 "$LOG"; fi
+  if [ "$log_size" -gt "$MAX_LOG_BYTES" ]; then
     local temporary
     temporary=$(/usr/bin/mktemp "$LOG_DIR/.home-events.XXXXXX") \
       || fail "log compaction failed"
@@ -116,10 +120,7 @@ run_component() {
   esac
 }
 
-require_private_dir "$ROOT"
-require_private_dir "$ROOT/config"
-require_private_dir "$ROOT/spool"
-require_private_dir "$ROOT/state"
+require_private_dirs "$ROOT" "$ROOT/config" "$ROOT/spool" "$ROOT/state"
 prepare_log
 
 set +e

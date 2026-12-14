@@ -504,6 +504,14 @@ Payroll data may still be unavailable, but the linked Plaid sources should popul
 | `com.openclaw.cielo-refresh` | 30min | `cielo-refresh.sh` | Atomically rotates the Cielo AC token through the current `/web/token/refresh/1` contract; only authentication rejection reaches the dedicated PinchTab fallback, whose managed login uses a six-hour failure backoff |
 | `ai.openclaw.oauth-refresh` | 6hr | `oauth-refresh.sh` | Isolated enterprise Anthropic OAuth refresh; requires one attended `--login` bootstrap, no personal CLI/keychain token reuse |
 
+The December 14 home-event wrapper optimization keeps these intervals and
+installed enable flags intact. The shared service wrapper (including ingest,
+correlate, and Nest) and camera/delivery wrappers batch private-path metadata
+checks and avoid repeated permission rewrites. Their owner/mode/symlink checks
+and worker environments are preserved. Atomic wrapper replacement takes effect
+on the next normal scheduled invocation; no LaunchAgent reload, manual delivery
+pass, or gateway restart is needed. See the [rollout measurements and caveats](plans/health-alerts-and-load-2026-12-14.md).
+
 Presence identities are site-local protected JSON bindings. Routine deployment
 validates the exact candidate scanner and requires a site-local mode-`0600`
 approval containing that candidate's canaried SHA-256 before replacing a
@@ -623,8 +631,16 @@ quiet chats and other channel failures never trigger this action. If the single
 attempt fails, inspect the gateway and channel before manually intervening.
 
 The watchdog also runs `openclaw-health-email.py` before checking the bridge.
-It probes gateway readiness and the authenticated default iMessage account;
-after two consecutive unhealthy checks it sends one fixed Gmail alert directly,
+It probes gateway readiness and the authenticated default iMessage account.
+The sibling `openclaw-channel-probe.mjs` uses the pinned Node runtime's native
+WebSocket to call only `channels.status` with `probe=true`, over fixed loopback
+with the existing service token/password and `operator.read` scope. It avoids
+loading the OpenClaw CLI and never reads or changes device/pairing state. Install
+the helper before the Python monitor. Its 15-second transport deadline and
+20-second parent process budget retain bounded execution without adding retries.
+The normal health path needs no additional packages or daemon.
+
+After two consecutive unhealthy checks the monitor sends one fixed Gmail alert directly,
 without using the gateway or iMessage. It uses the exact recipient in the
 owner-only `run/imsg-bridge-ensure/health-email-recipient` file, which must
 match the existing `DYLAN_EMAIL` account. A healthy check clears the incident.
@@ -634,6 +650,23 @@ attempt. Insufficient Gmail send permission can cause a failed attempt and
 requires operator attention. Provider errors and credentials are not logged. Gmail availability,
 authorization, this machine, and its scheduled watchdog remain dependencies;
 this is not an external machine-offline monitor. No synthetic iMessage is sent.
+
+Each check now emits a timestamped `health-probe` JSON record into the existing
+bounded watchdog log, with fixed failure reasons, readiness/channel stage timing,
+timeout budgets, exit/HTTP status when available, channel flags, and host load.
+The direct probe also identifies socket-connect, handshake, and channel-RPC timing.
+Only explicitly allowlisted error categories are retained; raw output, exception
+messages, credentials, identities, and message content are excluded. The atomic
+mode-`0600` `run/imsg-bridge-ensure/health-probe.json` snapshot keeps 24 checks and
+the last failure across recovery. `openclaw-health-email.py --probe` prints a
+read-only diagnostic without changing alert state, writing a snapshot, or sending
+email. Timeout pairs use the subject `OpenClaw health check timed out` and state
+that availability could not be verified. Definite readiness/channel failure pairs
+retain the original outage alert. Authentication, malformed-response, mixed
+failure pairs, and other inconclusive results use `OpenClaw health check could
+not verify status`. A process timeout identifies the overall helper budget;
+the `rpc_stage`/`rpc_timings_ms` fields locate transport timeouts. One-attempt
+incident deduplication, the two-check threshold, and recovery remain unchanged.
 
 Bridge readiness does not verify inbound Apple push delivery. The usage
 dashboard's existing 60-second read-only probe separately reports recent

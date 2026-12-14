@@ -180,6 +180,26 @@ by retaining the hour's oldest timestamp and gauge values.
 
 ### iMessage timing and health semantics
 
+The [December 14 Mini load record](plans/health-alerts-and-load-2026-12-14.md)
+tracks developer/cache search exclusions, a temporary media-analysis priority
+trial, and lower-overhead home-event preflight. Home-event status publication
+and its freshness checks retain their existing cadence and authority; this
+optimization does not change dashboard health thresholds.
+
+For independent email-alert failures, inspect the timestamped `health-probe`
+records in `~/.openclaw/logs/imsg-bridge-ensure.log` and the owner-only
+`~/.openclaw/run/imsg-bridge-ensure/health-probe.json` snapshot. It retains the
+latest 24 checks and last failure, including stage/reason, durations, timeout
+budgets, safe channel flags, exit/HTTP status, and host load. The lightweight
+authenticated loopback WebSocket helper additionally records socket-connect,
+handshake, and channel-RPC timings without booting the OpenClaw CLI. Timeout
+alerts say `OpenClaw health check timed out`; inconclusive checks use separate
+verification-failure wording and do not claim a confirmed outage. These explain probe
+failures separately from this dashboard's cached worker observation. Raw provider
+output and message content are never recorded. Run `openclaw-health-email.py
+--probe` in the existing authorized service environment for a read-only check;
+it does not send email or change incident state.
+
 `/api/imessage-health` separates `component_status` from overall `status`.
 Ready components alone do not establish working Apple push delivery. Overall
 health requires a matching inbound admission in the last 15 minutes; quiet chat,
