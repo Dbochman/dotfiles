@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -eu
+exec "$HOME/.openclaw/venvs/cabin-projector/bin/python" -I -B \
+    "$HOME/.openclaw/skills/cabin-projector/projector.py" "$@"

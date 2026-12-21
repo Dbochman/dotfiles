@@ -88,6 +88,13 @@ A user's request to open/play/control content authorizes that ordinary action;
 perform it without an extra confirmation. Stop for login, purchases, ambiguous
 content selection, or a new on-screen authorization that needs the owner.
 
+## RM4 Pro moved to the cabin on December 21, 2026
+
+The cabin Epson now uses this bridge via `cabin-projector`. Expect Crosstown
+IR discovery to fail while the bridge is away. Use the usual verified power
+helper and let it fall back to network wake. Never redirect Samsung commands
+to the cabin or reset the bridge to repair Samsung wake.
+
 ## Before opening or playing content
 
 1. Run `samsung-tv power frame on` and require `power_on_verified: true`
@@ -227,8 +234,8 @@ acknowledgment nor a WoL packet alone confirms power-on.
 
 The RM4 Pro is identified by MAC `EC:0B:AE:8C:38:AF` and model/type, with
 local control unlocked. Its IP is discovered on the current Crosstown LAN
-for every IR request; do not use a remembered IP. **All BroadLink requests also run through `dylans-macbook-pro`**,
-using its isolated BroadLink environment. Do not send directly from the Mini,
+for every IR request; do not use a remembered IP. **Samsung IR requests run through `dylans-macbook-pro`**,
+using its isolated BroadLink environment. Do not send Samsung IR directly from the Mini,
 learn a toggle as a wake command, reset the bridge, or re-pair the TV to fix wake.
 On October 26, Ethernet wake passed a short test; RM4 discrete ON restored the
 picture in two seconds and did not switch off an already-on TV. The owner

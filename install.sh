@@ -837,6 +837,7 @@ install_openclaw_guarded_helpers() {
     "bluetooth/pyproject.toml|bluetooth/pyproject.toml|644|Airvalent runtime manifest"
     "bluetooth/uv.lock|bluetooth/uv.lock|644|Airvalent runtime lock"
     "bin/august|bin/august|755|August guarded unlock wrapper"
+    "bin/cabin-projector|bin/cabin-projector|755|Cabin Epson remote wrapper"
     "bin/cielo|bin/cielo|755|Cielo guarded control wrapper"
     "bin/cielo-auth.py|bin/cielo-auth.py|755|Cielo atomic auth helper"
     "bin/cielo-reauth|bin/cielo-reauth|755|Cielo attended recovery helper"
@@ -898,6 +899,7 @@ publish_openclaw_standalone_skill_wrappers() {
     nest-camera-image
     airthings
     airvalent
+    cabin-projector
     cielo
     cielo-reauth
     litter-robot

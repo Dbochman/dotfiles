@@ -624,6 +624,7 @@ STANDALONE_SKILL_WRAPPERS=(
   nest-camera-image
   airthings
   airvalent
+  cabin-projector
   cielo
   cielo-reauth
   litter-robot

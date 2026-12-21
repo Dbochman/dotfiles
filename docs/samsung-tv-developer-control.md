@@ -15,6 +15,14 @@ Use SSH host `dylans-macbook-pro`; `dylans-mac` is a different machine.
 
 ## Current maintenance state
 
+### RM4 Pro moved to the cabin (2026-12-21)
+
+The bridge now serves the [cabin Epson projector](cabin-projector.md).
+The October reservations and IR tests below describe the previous setup.
+Samsung IR wake is unavailable while the bridge is away. Use the normal
+verified power helper and its network fallback. Do not route TV wake
+requests through the cabin Mini.
+
 ### DHCP address drift after Ethernet/IR setup
 
 A subsequent Japanese-jazz request failed after DHCP moved the Crosstown Mac
@@ -65,7 +73,7 @@ Wi-Fi evidence. DHCP reservation status has not been checked.
 The owner's existing BroadLink RM4 Pro was discovered on the Crosstown LAN at
 `192.168.165.167`, MAC `EC:0B:AE:8C:38:AF`, device type `0x5213`. The owner
 disabled its local-control lock in the app, and local authentication succeeded.
-All BroadLink discovery/authentication/transmission runs on the always-on
+Samsung BroadLink discovery, authentication and transmission run on the always-on
 `dylans-macbook-pro`, invoked over SSH from the Mini; no cloud account is used.
 The isolated environment is
 `~/.local/share/samsung-tv-tools/broadlink-0.19.0/` on that Mac, with
