@@ -2,6 +2,20 @@
 import AppKit
 import ApplicationServices
 
+enum AudioStep { case ready, unverified, openSound, select, wait }
+
+// A selected row can precede the AirPlay handshake. Don't restart it.
+func audioStep(rowSelected: Bool?, airplay: Bool, checkOnly: Bool,
+               opened: Bool, requested: Bool) -> AudioStep {
+    if rowSelected == true && airplay { return .ready }
+    if checkOnly { return .unverified }
+    if requested { return .wait }
+    if rowSelected == nil && !opened { return .openSound }
+    if rowSelected == false { return .select }
+    return .wait
+}
+
+#if !OFFLINE_TEST
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
@@ -41,7 +55,8 @@ guard args.count == 4, args[1] == "Living Room speaker",
       let url = URLComponents(string: args[2]), url.scheme == "https",
       url.host == "www.youtube.com", url.path == "/watch",
       let video = url.queryItems?.first(where: { $0.name == "v" })?.value,
-      args[3] == "check" || (1...100).contains(Int(args[3]) ?? -1) else { fail("Use cabin-projector youtube.") }
+      ["check", "prepare"].contains(args[3]) || (1...100).contains(Int(args[3]) ?? -1)
+      else { fail("Use cabin-projector youtube.") }
 let receiver = args[1], check = args[3] == "check"
 guard AXIsProcessTrusted() else { fail("The Mini desktop's Accessibility controls are unavailable.") }
 guard NSScreen.screens.first?.localizedName == "EPSON PJ" else { fail("EPSON PJ must be the main display.") }
@@ -71,25 +86,43 @@ func soundRow() -> AXUIElement? {
 func selected(_ row: AXUIElement) -> Bool { get(row, "Selected") as? Bool == true }
 func airplay() -> Bool { run("/opt/homebrew/bin/SwitchAudioSource", ["-c", "-t", "output"]) == "AirPlay" }
 func connect() -> AXUIElement {
-    if let row = soundRow(), selected(row), airplay() { return row }
-    if check { fail("Cannot verify AMBEO selection. Sound Settings must already be on Sound for --check.") }
-    run("/usr/bin/open", ["-g", "-a", "System Settings", "x-apple.systempreferences:com.apple.Sound-Settings.extension"])
-    var requested = false
-    for _ in 0..<30 {
-        if let row = soundRow() {
-            if selected(row) && airplay() { return row }
-            if !requested {
-                guard AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success
-                    else { fail("Could not select AMBEO AirPlay.") }
-                requested = true
+    var opened = false, requested = false, hideSound = false
+    let deadline = ProcessInfo.processInfo.systemUptime + 12
+    repeat {
+        let row = soundRow()
+        let active = row.map(selected)
+        switch audioStep(rowSelected: active, airplay: active == true && airplay(),
+                         checkOnly: check, opened: opened, requested: requested) {
+        case .ready:
+            if hideSound, let settings = app("com.apple.systempreferences"), settings.isActive,
+               let first = windows(settings).first, text(first, "Title") == "Sound" {
+                settings.hide()
             }
+            if let row { return row }
+        case .unverified:
+            fail("Cannot verify AMBEO selection. Sound Settings must already be on Sound for --check.")
+        case .openSound:
+            // On the Mini a background launch can leave the output list unloaded.
+            hideSound = app("com.apple.systempreferences")?.isActive != true
+            run("/usr/bin/open", ["-a", "System Settings", "x-apple.systempreferences:com.apple.Sound-Settings.extension"])
+            opened = true
+        case .select:
+            guard let row, AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success
+                else { fail("Could not select AMBEO AirPlay.") }
+            requested = true
+        case .wait:
+            break
         }
-        Thread.sleep(forTimeInterval: 0.25)
-    }
+        Thread.sleep(forTimeInterval: 0.1)
+    } while ProcessInfo.processInfo.systemUptime < deadline
     fail("AMBEO AirPlay did not connect.")
 }
 
 let row = connect()
+if args[3] == "prepare" {
+    print("AMBEO AirPlay ready. Playback and volume left alone.")
+    exit(0)
+}
 func volume() -> String {
     guard selected(row), airplay() else { fail("The active audio route changed.") }
     return run("/usr/bin/osascript", ["-e", "tell (get volume settings) to return {output volume, output muted}"])
@@ -214,3 +247,4 @@ repeat {
     RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
 } while Date().timeIntervalSince(start) < 15
 fail("Cannot confirm Premium playback. Check the requested Firefox tab, YouTube sign-in and player controls.")
+#endif

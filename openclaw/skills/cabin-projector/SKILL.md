@@ -1,6 +1,6 @@
 ---
 name: cabin-projector
-description: Check or change cabin Epson PowerLite 1795F power over Wi-Fi with automatic BroadLink IR fallback. Play Firefox YouTube Premium with AMBEO audio. Use samsung-tv for the Crosstown TV.
+description: Put a video on the cabin projector, including Epson startup, Firefox YouTube Premium and AMBEO audio. Check or change Epson PowerLite 1795F power over Wi-Fi with automatic BroadLink IR fallback. Use samsung-tv for the Crosstown TV.
 allowed-tools: Bash(cabin-projector:*)
 metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}}}
 ---
@@ -12,21 +12,30 @@ metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}
 Use the cabin Mac mini's signed-in **Firefox** session. Skip browser discovery,
 temporary profiles, test chimes and Bluetooth pairing. Use the supplied URL.
 
-1. For a request to play on the Epson, follow [startup](#start-the-epson)
-   first. Begin playback setup while the lamp warms up. Do not ask for
-   permission to use IR.
-2. When turning the projector back on during the same video, use
+1. Treat “put this on the projector” as a request to start the Epson and
+   play the content. Assume it needs waking unless already known on.
+   Go straight to [startup](#start-the-epson) without asking the viewer
+   to check power or approve IR.
+2. For a new video, while the startup command is waiting for the Epson,
+   run `cabin-projector youtube 'URL' --prepare-audio` once in parallel.
+   This reuses the verified AMBEO connection or connects it without
+   starting Firefox or setting volume. Wait for both commands before
+   playback. Skip preparation if the Epson is already on. Never run it
+   for a power-only request or repeat startup to fix sound.
+3. When turning the projector back on during the same video, use
    `cabin-projector youtube 'URL' --check` first. If the video is already
    playing, stop here to preserve the viewer's position and volume. The check
    leaves volume and playback alone. It needs the Sound pane to remain open
    (it may be hidden) and Firefox to be in front. Report software state
    separately from what the viewer sees and hears.
-3. For a new start, run `cabin-projector youtube 'URL'`. This sets the verified
+4. For a new start, run `cabin-projector youtube 'URL'`. This sets the verified
    AMBEO AirPlay output to **50%** once. Pass `--volume 35` for a requested 35%.
    The command targets the Epson main display, checks YouTube Premium and
    uses the requested video's Play, Unmute and Full screen controls as needed.
 
-If the soundbar check fails, see the [AirPlay guide](../bluetooth/references/cabin-airplay.md).
+Leave the soundbar selected between videos. If preparation timed out,
+the normal playback command checks the connection again. For a failed
+soundbar check see the [AirPlay guide](../bluetooth/references/cabin-airplay.md).
 If Premium is unavailable, flag the Firefox sign-in issue. Do not fall back
 to a signed-out player.
 
@@ -42,15 +51,28 @@ Standby Mode under ECO. Wi-Fi ON remains unverified. One IR wake
 restored an `on` reply after warm-up.
 
 Only for an explicit request to turn on or play on the cabin Epson. If the
-viewer just confirmed it is on, skip Power. During a known transition or
-after an uncertain command, stop. Never use a power command to check status.
+viewer just confirmed it is on or the Epson just reported on, skip Power.
+During a known transition or after an uncertain command, leave Power alone.
+Never use a power command to check status.
 
-For an eligible startup with unknown power, run
-`cabin-projector --desktop power-on --allow-camera` **once**. Omit
-`--allow-camera` when the [camera rules](#live-projector-check) exclude it
-or the viewer declines. Add `--verify` for a standalone wake. For playback,
-begin setup on `already_on`, `skip_power` or `acknowledged`.
-Skip separate status, camera and bridge checks.
+For **playback** with unknown power, run this **once** when the
+[camera rules](#live-projector-check) permit the Kitchen check.
+
+```bash
+cabin-projector --desktop power-on --allow-camera --for-playback --verify
+```
+
+For a standalone wake omit `--for-playback`. If the viewer declines the
+camera or is ineligible, omit both `--allow-camera` and `--for-playback`.
+Skip separate camera, status and bridge checks. Allow time for verification.
+
+**Do not ask the viewer to verify power.** Proceed to playback on
+`already_on`, `skip_power`, verified `on` or a `warming` reply. After an
+IR attempt, if verification remains inconclusive, continue playback and
+report that lamp power is unconfirmed. Silence alone does not mean the
+wake failed. Ask for manual intervention only if automatic wake failed
+and the viewer must act, for example if the bridge can't send or the
+Epson still reports standby after warm-up. Never add another Power press.
 
 ## Automatic IR fallback
 
@@ -59,7 +81,13 @@ fallback. No separate approval is needed. The command checks Wi-Fi first.
 Only a standby reply permits `PWR ON`. Only an on reply permits `PWR OFF`.
 Once either write is attempted, the command cannot fall back to IR.
 
-- **Wake** uses one IR Power press when a fresh Kitchen standby match
+- **Playback** checks the Kitchen lens once if Wi-Fi is ambiguous. A
+  projecting match skips Power. Otherwise the Mini rechecks Wi-Fi and
+  leaves an on, warming or cooling Epson alone. Even if the lens check
+  was inconclusive or unavailable, `--for-playback` assumes off and tries
+  one IR wake if power remains unknown. `assumed_off` is a playback
+  preference, never a confirmed standby reading.
+- **Standalone wake** uses one IR Power press when a fresh Kitchen standby match
   agrees with two healthy router checks. The enrolled Epson must be absent
   on both nodes or quiet on both with two failed connection attempts.
 - **Shutdown** can use a fresh projecting match with recent traffic on
@@ -88,15 +116,15 @@ separately from the verified state.
 | `unavailable`, `blocked` | No Power was sent. Report the unresolved state. Do not ask for IR permission or force a toggle. |
 | `uncertain`, `rejected`, error or missing result | Check the read-only verification if present. No automatic retry, transport switch or extra key. |
 
-Never infer standby from silence, a lease or a dark lens. The older
+Never report standby based on silence, a lease or a dark lens. The older
 `startup` interface remains available for legacy Quick mode. Do not use
 it to retry a network start.
 
 ## Live projector check
 
 For a power-status question, run `cabin-projector --desktop power-status`
-once. Report `projector_power` as the Epson's reply. `on` is verified on
-this model. `standby`, `warming` and `cooling` are protocol readings still
+once. Report `projector_power` as the Epson's reply. `on` and `warming`
+have been observed. `standby` and `cooling` are protocol readings still
 awaiting field confirmation. `unknown` is inconclusive. This read-only
 command checks both Starlink nodes for the enrolled Epson and sends only
 the protocol handshake and `PWR?`. It never opens the camera or sends IR.
@@ -128,8 +156,8 @@ Use a standalone `sample_match` only to report likely projection, likely
 standby or uncertainty. Never reuse it on another request or combine it
 manually with a scan to send IR. A match cannot confirm which video is
 visible, whether sound is audible, or whether a shutdown prompt is present.
-Never toggle based on a camera reading alone. Bare remote keys, playback
-and offline commands do not access the camera.
+Never toggle based on a camera reading alone. Bare remote keys, the
+`youtube` subcommand and offline commands do not access the camera.
 
 `cabin-projector inspect-frame --samples` replays the two saved measurements,
 without opening a camera or sending IR. Never use this as a live reading.
@@ -189,7 +217,8 @@ The checks cannot send any more IR.
 
 A network acknowledgement means the Epson accepted the command. Two IR
 acknowledgements mean the bridge accepted both Power presses. If the final
-state is unclear, report it and stop.
+state is unclear, report it and stop power control. For playback after
+an IR wake attempt, continue with the requested content.
 Never automatically repeat the pair, send another press, switch command
 paths or use `startup` to check shutdown. No check can see an open prompt.
 

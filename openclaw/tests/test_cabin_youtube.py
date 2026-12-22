@@ -1,5 +1,7 @@
 """Playback dispatch tests. Never open Firefox, change volume or send IR."""
 import importlib.util
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -30,7 +32,8 @@ class PlaybackTests(unittest.TestCase):
             self.assertFalse(youtube.is_ambeo(bad))
 
     def test_start_volume_and_read_only_mode(self):
-        for options, mode in [([], "50"), (["--volume", "34"], "34"), (["--check"], "check")]:
+        for options, mode in [([], "50"), (["--volume", "34"], "34"), (["--check"], "check"),
+                              (["--prepare-audio"], "prepare")]:
             with patch.object(youtube, "verify_receiver") as verify, \
                     patch.object(youtube.subprocess, "run") as run:
                 run.return_value.returncode = 0
@@ -42,10 +45,42 @@ class PlaybackTests(unittest.TestCase):
     def test_wrong_receiver_or_invalid_options_block_gui(self):
         with patch.object(youtube, "verify_receiver", side_effect=SystemExit("wrong device")) as verify, \
                 patch.object(youtube.subprocess, "run") as run, patch("sys.stderr"):
-            for options in [["--volume", "101"], ["--volume", "0"], ["--check", "--volume", "50"]]:
+            for options in [["--volume", "101"], ["--volume", "0"], ["--check", "--volume", "50"],
+                            ["--prepare-audio", "--volume", "50"], ["--prepare-audio", "--check"]]:
                 with self.assertRaises(SystemExit):
                     youtube.main([URL, *options])
             verify.assert_not_called()
             with self.assertRaisesRegex(SystemExit, "wrong device"):
                 youtube.main([URL])
+            with self.assertRaisesRegex(SystemExit, "wrong device"):
+                youtube.main([URL, "--prepare-audio"])
             run.assert_not_called()
+
+    @unittest.skipUnless(sys.platform == "darwin" and Path("/usr/bin/swift").is_file(), "macOS Swift")
+    def test_soundbar_reuse_and_single_selection_while_connecting(self):
+        harness = """
+        func step(_ selected: Bool?, _ airplay: Bool, check: Bool = false,
+                  opened: Bool = false, requested: Bool = false) -> AudioStep {
+            audioStep(rowSelected: selected, airplay: airplay, checkOnly: check,
+                      opened: opened, requested: requested)
+        }
+        precondition(step(true, true) == .ready)
+        precondition(step(true, true, check: true) == .ready)
+        precondition(step(nil, true, check: true) == .unverified)
+        precondition(step(false, true, check: true) == .unverified)
+        precondition(step(true, false, check: true) == .unverified)
+        precondition(step(nil, true) == .openSound)
+        precondition(step(nil, false, opened: true) == .wait)
+        precondition(step(false, false, opened: true) == .select)
+        precondition(step(false, true) == .select)
+        precondition(step(false, false, requested: true) == .wait)
+        precondition(step(nil, false, requested: true) == .wait)
+        precondition(step(true, false, requested: true) == .wait)
+        precondition(step(true, true, requested: true) == .ready)
+        print("ok")
+        """
+        result = subprocess.run(["/usr/bin/swift", "-D", "OFFLINE_TEST", "-"],
+                                input=youtube.PLAYER.read_text() + "\n" + harness,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "ok\n")

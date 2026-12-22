@@ -183,6 +183,16 @@ class NetworkPowerTests(unittest.TestCase):
         self.device.sendall.side_effect = None
         self.assertEqual(self.exchange("power-on", b"PWR=00\r:"), "start_pending")
 
+    def test_playback_respects_a_live_state_and_never_follows_a_write_with_ir(self):
+        for reply, expected in [(b"01\r:", "already_on"), (b"02\r:", "transition"),
+                                (b"03\r:", "transition"), (b"00\r:", "uncertain")]:
+            self.device.recv.side_effect = io.BytesIO(lan.CONNECT + b"\x20\x00PWR=" + reply).read
+            result = projector.run("power-on", allow_camera=True, for_playback=True)
+            self.assertEqual(result["outcome"], expected)
+            self.assertTrue(projector.valid_power_result(result, "power-on", True, for_playback=True))
+        self.assertEqual(self.device.sendall.call_args_list.count(call(b"PWR ON\r")), 1)
+        self.camera.assert_not_called()
+
     def test_unreachable_device_only_allows_a_requested_startup_camera_check(self):
         self.target.return_value = (vars(lan), None, "unknown")
         for action in projector.LAN_ACTIONS:
@@ -191,9 +201,13 @@ class NetworkPowerTests(unittest.TestCase):
             self.assertEqual(json.loads(out.getvalue())["outcome"], "unavailable")
             verify.assert_not_called()
         self.camera.assert_not_called()
-        for lens, outcome in [("standby", "unavailable"), ("projecting", "skip_power")]:
+        for lens, outcome in [("standby", "unavailable"), ("projecting", "skip_power"),
+                              ("inconclusive", "unavailable"), ("unavailable", "unavailable")]:
+            self.camera.reset_mock()
             self.camera.return_value = lens
             result = projector.run("power-on", allow_camera=True)
+            self.camera.assert_called_once_with()
+            self.assertEqual(result["camera"], lens)
             self.assertTrue(projector.valid_power_result(result, "power-on", True))
             self.assertEqual(result["outcome"], outcome)
             self.assertFalse(result["attempted"])
@@ -239,6 +253,28 @@ class NetworkPowerTests(unittest.TestCase):
         self.assertFalse(projector.valid_power_result(dict(receipt, camera="projecting"), "power-on", True))
         self.camera.assert_not_called()
 
+    def test_desktop_passes_playback_intent_once_and_keeps_verification_in_caller(self):
+        def launch(argv, **kwargs):
+            cmd = Path(argv[-1])
+            self.assertEqual(cmd.read_text().count("cabin-projector power-on --allow-camera --for-playback >"), 1)
+            self.assertNotIn("--verify", cmd.read_text())
+            cmd.with_name("done").write_text(json.dumps(receipt))
+
+        receipt = projector.ir_result("power-on", "unknown", "inconclusive", "assumed_off")
+        with patch.object(projector.subprocess, "run", side_effect=launch) as process, \
+                patch.object(projector, "verify_power", return_value={"outcome": "on"}) as verify, \
+                redirect_stdout(io.StringIO()) as out:
+            projector.main(["--desktop", "power-on", "--for-playback", "--allow-camera", "--verify"])
+        process.assert_called_once()
+        verify.assert_called_once_with(allow_camera=False, via_desktop=True, action="power-on", ir_wake=True)
+        self.assertEqual(json.loads(out.getvalue())["verification"]["outcome"], "on")
+        self.assertFalse(projector.valid_power_result(receipt, "power-on", True))
+        self.assertFalse(projector.valid_power_result(receipt, "power-on", False, for_playback=True))
+        for change in (dict(camera="projecting"), dict(camera="skipped"), dict(before="on"),
+                       dict(outcome="uncertain"), dict(acknowledged_presses=2)):
+            self.assertFalse(projector.valid_power_result(dict(receipt, **change), "power-on", True,
+                                                          for_playback=True))
+
 
 class AutomaticFallbackTests(unittest.TestCase):
     def setUp(self):
@@ -251,6 +287,50 @@ class AutomaticFallbackTests(unittest.TestCase):
         self.discover = self.enterContext(patch.object(projector, "find_bridge"))
         self.send = self.discover.return_value.send_data
         self.power = call(projector.packet(projector.KEYS["power"]))
+
+    def test_playback_checks_camera_then_rechecks_ambiguous_network_before_one_guarded_press(self):
+        self.target.return_value = (vars(lan), None, "unknown")
+        self.camera.return_value = "inconclusive"
+        events = Mock()
+        events.attach_mock(self.target, "network")
+        events.attach_mock(self.camera, "lens")
+        events.attach_mock(self.send, "press")
+        result = projector.run("power-on", allow_camera=True, for_playback=True)
+        self.assertEqual(result, projector.ir_result("power-on", "unknown", "inconclusive", "assumed_off"))
+        self.assertEqual(events.mock_calls, [call.network(), call.lens(), call.network(),
+                                             call.press(projector.packet(projector.KEYS["power"]))])
+        self.assertEqual(projector.run("power-on", allow_camera=True, for_playback=True)["outcome"],
+                         "start_pending")
+        self.camera.assert_called_once()
+        self.assertEqual(self.send.call_args_list, [self.power])
+
+    def test_playback_skips_power_if_lens_is_lit_or_network_recovers_during_capture(self):
+        self.camera.return_value = "projecting"
+        self.assertEqual(projector.run("power-on", allow_camera=True, for_playback=True)["outcome"], "skip_power")
+        self.camera.return_value = "inconclusive"
+        for state, expected in [("on", "already_on"), ("warming", "transition"), ("cooling", "transition")]:
+            with patch.object(projector, "power_status", return_value=state) as recheck:
+                result = projector.run("power-on", allow_camera=True, for_playback=True)
+            recheck.assert_called_once()
+            self.assertEqual((result["before"], result["outcome"]), (state, expected))
+            self.assertTrue(projector.valid_power_result(result, "power-on", True, for_playback=True))
+            self.assertFalse(projector.valid_power_result(result, "power-on", True))
+        self.discover.assert_not_called()
+
+    def test_playback_lost_ir_reply_verifies_without_repeating_power_or_camera(self):
+        self.camera.return_value = "unavailable"
+        self.send.side_effect = TimeoutError("private")
+        with patch.object(projector, "power_status", side_effect=["unknown", "warming", "on"]), \
+                patch.object(projector.time, "sleep"), redirect_stdout(io.StringIO()) as out:
+            projector.main(["power-on", "--allow-camera", "--for-playback", "--verify"])
+        receipt = json.loads(out.getvalue())
+        self.assertEqual(receipt.pop("verification")["outcome"], "on")
+        self.assertEqual(receipt["outcome"], "uncertain")
+        self.assertEqual(receipt["acknowledged_presses"], 0)
+        self.assertTrue(projector.valid_power_result(receipt, "power-on", True, for_playback=True))
+        self.assertFalse(projector.valid_power_result(receipt, "power-on", True))
+        self.camera.assert_called_once()
+        self.assertEqual(self.send.call_args_list, [self.power])
 
     def test_stale_lease_and_fresh_standby_wake_once_with_guard(self):
         self.assertFalse(projector.run("power-on")["attempted"])
@@ -680,8 +760,22 @@ class PowerVerificationTests(unittest.TestCase):
         self.assertEqual(result["transport"], "ir")
         self.assertEqual(result["verification"]["outcome"], "on")
         self.assertEqual(self.clock.sleep.call_args_list, [call(30), call(35)])
-        self.assertEqual(desktop.call_args_list, [call("power-on", allow_camera=True), call("power-status"),
-                                                  call("power-status")])
+        self.assertEqual(desktop.call_args_list, [call("power-on", allow_camera=True, for_playback=False),
+                                                  call("power-status"), call("power-status")])
+        self.camera.assert_not_called()
+
+    def test_playback_verification_distinguishes_failed_wake_from_silence_without_retry(self):
+        for last, expected in [("standby", "still_off"), ("unknown", "inconclusive")]:
+            self.now = 0
+            responses = [projector.ir_result("power-on", "unknown", "inconclusive", "assumed_off"),
+                         dict(projector_power="unknown", sent=None), dict(projector_power=last, sent=None)]
+            with patch.object(projector, "desktop", side_effect=responses) as desktop, \
+                    redirect_stdout(io.StringIO()) as out:
+                projector.main(["--desktop", "power-on", "--allow-camera", "--for-playback", "--verify"])
+            self.assertEqual(json.loads(out.getvalue())["verification"]["outcome"], expected)
+            self.assertEqual(self.now, 65)
+            self.assertEqual(desktop.call_args_list, [call("power-on", allow_camera=True, for_playback=True),
+                                                      call("power-status"), call("power-status")])
         self.camera.assert_not_called()
 
     def test_discrete_commands_verify_with_status_only_and_no_automatic_camera(self):
@@ -700,7 +794,7 @@ class PowerVerificationTests(unittest.TestCase):
             self.assertEqual(result["outcome"], "uncertain")
             self.assertEqual(result["verification"]["outcome"], outcome)
             self.assertEqual(self.now, 15 * len(readings))
-            self.assertEqual(desktop.call_args_list, [call(action, allow_camera=False)]
+            self.assertEqual(desktop.call_args_list, [call(action, allow_camera=False, for_playback=False)]
                              + [call("power-status")] * len(readings))
         self.camera.assert_not_called()
         self.wifi.assert_not_called()
@@ -722,7 +816,7 @@ class PowerVerificationTests(unittest.TestCase):
             self.assertEqual(check["power"], states)
             self.assertEqual(check["outcome"], expected)
             self.assertEqual(self.now, 15 * len(states))
-            self.assertEqual(desktop.call_args_list, [call("shutdown", allow_camera=False)]
+            self.assertEqual(desktop.call_args_list, [call("shutdown", allow_camera=False, for_playback=False)]
                              + [call("power-status")] * len(states))
         self.camera.assert_not_called()
         self.wifi.assert_not_called()
@@ -800,7 +894,7 @@ class PowerVerificationTests(unittest.TestCase):
         with patch.object(projector, "desktop", return_value=pair.copy()) as desktop, \
                 redirect_stdout(io.StringIO()) as out:
             projector.main(["--desktop", "shutdown", "--verify", "--allow-camera"])
-        desktop.assert_called_once_with("shutdown", allow_camera=False)
+        desktop.assert_called_once_with("shutdown", allow_camera=False, for_playback=False)
         receipt = json.loads(out.getvalue())
         self.assertEqual(receipt.pop("verification")["outcome"], "inconclusive")
         self.assertEqual(receipt, pair)
@@ -997,6 +1091,8 @@ class StartupTests(unittest.TestCase):
 
     def test_invalid_invocations_are_inert(self):
         for argv in (["wifi-status", "--allow-camera"], ["power", "--allow-camera"],
+                     ["power-on", "--for-playback"], ["power-off", "--allow-camera", "--for-playback"],
+                     ["startup", "--allow-camera", "--for-playback"], ["power-status", "--for-playback"],
                      ["power-status", "--verify"], ["power-status", "--allow-camera"],
                      ["power-off", "--allow"], ["power-on", "--allow"], ["power-on", "power-off"],
                      ["startup", "--allow"], ["--desktop", "startup", "--help"],

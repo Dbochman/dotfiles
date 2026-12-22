@@ -61,13 +61,15 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--volume", type=int, default=50, help="AMBEO startup volume from 1 to 100 (default 50)")
     mode.add_argument("--check", action="store_true", help="Inspect existing playback only, without changes")
+    mode.add_argument("--prepare-audio", action="store_true",
+                      help="Connect AMBEO during projector warm-up without starting playback or setting volume")
     args = parser.parse_args(argv)
     if not 1 <= args.volume <= 100:
         parser.error("Volume must be between 1 and 100.")
     verify_receiver()
+    action = "check" if args.check else "prepare" if args.prepare_audio else str(args.volume)
     try:
-        result = subprocess.run(["/usr/bin/swift", str(PLAYER), RECEIVER, args.url,
-                                 "check" if args.check else str(args.volume)], timeout=35)
+        result = subprocess.run(["/usr/bin/swift", str(PLAYER), RECEIVER, args.url, action], timeout=35)
     except subprocess.TimeoutExpired:
         raise SystemExit("Playback check timed out. Check Firefox and AirPlay on the Mini.")
     return result.returncode

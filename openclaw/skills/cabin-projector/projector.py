@@ -46,6 +46,7 @@ LAN_BINDING = Path.home() / ".openclaw" / "cabin-projector-lan.sha256"
 POWER_STATES = ("on", "standby", "warming", "cooling", "unknown")
 LAN_ACTIONS = ("power-on", "power-off")
 LAN_ATTEMPTS = ("acknowledged", "rejected", "uncertain")
+PLAYBACK_LENS_RESULTS = ("standby", "inconclusive", "unavailable")
 LAN_WRITE_WINDOW = 12
 LAST_START = Path.home() / ".openclaw" / "state" / "cabin-projector-start"
 
@@ -292,13 +293,15 @@ def ir_result(action, before, camera, evidence, **pair):
     return result
 
 
-def ir_eligible(action, before, camera, evidence, allow_camera):
+def ir_eligible(action, before, camera, evidence, allow_camera, *, for_playback=False):
     waking = action == "power-on"
     if evidence == "reply":
         return camera == "skipped" and before == ("standby" if waking else "on")
     if not allow_camera or before != "unknown":
         return False
     if waking:
+        if evidence == "assumed_off":
+            return for_playback and camera in PLAYBACK_LENS_RESULTS
         return evidence in ("quiet", "absent") and camera == "standby"
     return evidence == "recent" and camera == "projecting"
 
@@ -320,7 +323,7 @@ def corroborated(address, evidence, before):
         return False
 
 
-def fallback_ir(action, before, camera, evidence, fresh):
+def fallback_ir(action, before, camera, evidence, fresh, *, for_playback=False):
     """Only called under the shared command lock, before any network write."""
     device = connected_bridge()
     device.timeout = 0.7
@@ -331,7 +334,14 @@ def fallback_ir(action, before, camera, evidence, fresh):
     if action == "power-on":
         if not reserve_start() or not fresh():
             return None
-        send_once(device, packet(KEYS["power"]), "IR wake uncertain. Do not retry.")
+        try:
+            send_once(device, packet(KEYS["power"]), "IR wake uncertain. Do not retry.")
+        except SystemExit:
+            if not for_playback:
+                raise
+            # A lost acknowledgement can still mean the lamp is warming.
+            # Let the caller verify over Wi-Fi without sending another key.
+            return ir_result(action, before, camera, evidence, outcome="uncertain", acknowledged_presses=0)
         return ir_result(action, before, camera, evidence)
     # The 1795F cancels its Power Off prompt on any other key. Dismiss a
     # possible old prompt so the first Power press opens a new prompt.
@@ -343,7 +353,7 @@ def fallback_ir(action, before, camera, evidence, fresh):
     return ir_result(action, before, camera, evidence, esc_acknowledged=True, **pair)
 
 
-def network_power(action, allow_camera):
+def network_power(action, allow_camera, *, for_playback=False):
     """Prefer a discrete LAN write. Never switch transports after an attempt."""
     wall, start = time.time(), time.monotonic()
     waking = action == "power-on"
@@ -395,31 +405,47 @@ def network_power(action, allow_camera):
         camera = camera_match()
         if waking and camera == "projecting":
             outcome = "skip_power"
-    # Silence alone, a lease alone and a lens match alone never authorize IR.
-    eligible = ir_eligible(action, before, camera, evidence, allow_camera)
 
     def ir_fresh(reserve=0):
         return fresh(START_WINDOW - reserve)
 
-    if eligible and ir_fresh() and corroborated(address, evidence, before) and ir_fresh():
-        receipt = fallback_ir(action, before, camera, evidence, ir_fresh)
+    if for_playback and waking and camera in PLAYBACK_LENS_RESULTS:
+        # Playback requests assume off after the authorized lens check.
+        # Recheck for a projector that came online during capture.
+        evidence = "assumed_off"
+    eligible = ir_eligible(action, before, camera, evidence, allow_camera, for_playback=for_playback)
+    if not eligible or not ir_fresh():
+        return lan_result(action, before, outcome, camera)
+    if evidence == "assumed_off":
+        state = power_status()
+        if state == "on":
+            return lan_result(action, state, "already_on", camera)
+        if state in ("warming", "cooling"):
+            return lan_result(action, state, "transition", camera)
+    elif not corroborated(address, evidence, before):
+        return lan_result(action, before, outcome, camera)
+    if ir_fresh():
+        receipt = fallback_ir(action, before, camera, evidence, ir_fresh, for_playback=for_playback)
         if receipt:
             return receipt
     return lan_result(action, before, outcome, camera)
 
 
-def valid_power_result(result, action, allow_camera):
+def valid_power_result(result, action, allow_camera, *, for_playback=False):
     if not isinstance(result, dict) or type(result.get("attempted")) is not bool:
         return False
     before, outcome, camera = (result.get(k) for k in ("before", "outcome", "camera"))
     waking = action == "power-on"
     if result.get("transport") == "ir":
         evidence = result.get("evidence")
-        if not ir_eligible(action, before, camera, evidence, allow_camera):
+        if not ir_eligible(action, before, camera, evidence, allow_camera, for_playback=for_playback):
             return False
         if type(result.get("acknowledged_presses")) is not int:
             return False
         if waking:
+            if for_playback and outcome == "uncertain":
+                return result == ir_result(action, before, camera, evidence,
+                                           outcome="uncertain", acknowledged_presses=0)
             return result == ir_result(action, before, camera, evidence)
         interval = result.get("interval_ms")
         return (type(interval) is int and SHUTDOWN_GAP_NS <= interval * 1_000_000 <= SHUTDOWN_LIMIT_NS
@@ -429,7 +455,12 @@ def valid_power_result(result, action, allow_camera):
     if before not in POWER_STATES or result != lan_result(action, before, outcome, camera):
         return False
     if camera != "skipped":
-        if not allow_camera or before != "unknown":
+        if not allow_camera:
+            return False
+        if for_playback and waking and camera in PLAYBACK_LENS_RESULTS and before != "unknown":
+            return ((before == "on" and outcome == "already_on") or
+                    (before in ("warming", "cooling") and outcome == "transition"))
+        if before != "unknown":
             return False
         if waking and camera == "projecting":
             return outcome == "skip_power"
@@ -579,7 +610,7 @@ def verify_power(*, allow_camera: bool, via_desktop=False, action="shutdown", ir
         return dict(result, reason="verification_interrupted")
 
 
-def run(action: str, *, allow_camera=False) -> dict:
+def run(action: str, *, allow_camera=False, for_playback=False) -> dict:
     if action == "power-status":
         return dict(projector_power=power_status(), sent=None)
     if action == "wifi-status":
@@ -590,7 +621,7 @@ def run(action: str, *, allow_camera=False) -> dict:
         if not acquired:
             raise SystemExit(BUSY)
         if action in LAN_ACTIONS:
-            return network_power(action, allow_camera)
+            return network_power(action, allow_camera, for_playback=for_playback)
         if action == "startup":
             return startup(allow_camera)
         device = connected_bridge()
@@ -631,11 +662,13 @@ def valid_startup_result(result, allow_camera: bool) -> bool:
     return result == startup_result(wifi, camera, power=power, sent=sent, pending=pending)
 
 
-def desktop(action: str, *, allow_camera=False) -> dict:
+def desktop(action: str, *, allow_camera=False, for_playback=False) -> dict:
     """Use the Mini's logged-in Terminal when direct LAN discovery fails."""
     if action not in ("status", "power-status", "power", "startup", "shutdown", *LAN_ACTIONS):
         raise SystemExit("Desktop mode supports only status and power commands.")
     option = " --allow-camera" if action in ("startup", *LAN_ACTIONS) and allow_camera else ""
+    if for_playback:
+        option += " --for-playback"
     needs_caller = action == "startup" or action in LAN_ACTIONS
     with tempfile.TemporaryDirectory(prefix="epson-") as directory, ExitStack() as caller:
         root = Path(directory)
@@ -678,7 +711,7 @@ def desktop(action: str, *, allow_camera=False) -> dict:
                 except ValueError:
                     break
                 if action in LAN_ACTIONS:
-                    if valid_power_result(result, action, allow_camera):
+                    if valid_power_result(result, action, allow_camera, for_playback=for_playback):
                         return result
                     break
                 if action == "power-status":
@@ -715,7 +748,7 @@ def main(argv=None):
         prog="cabin-projector", allow_abbrev=False,
         description=__doc__,
         epilog=("power-status reads the enrolled Epson. power-on and power-off prefer Wi-Fi. "
-                "Automatic IR needs corroborated state and no attempted LAN write. "
+                "Automatic IR requires no attempted LAN write. Only playback can assume off. "
                 "wifi-status only checks the old Quick broadcast. "
                 "In Quick mode startup --allow-camera can press Power on a valid Wi-Fi miss plus "
                 "one fresh standby match. power sends one press. shutdown sends two Power "
@@ -731,7 +764,12 @@ def main(argv=None):
                         help="Check power at 15 and 30 seconds if needed, or 30 and 65 after IR wake.")
     parser.add_argument("--allow-camera", action="store_true",
                         help="Permit one authorized Kitchen check for power-on, power-off, startup or shutdown --verify.")
+    parser.add_argument("--for-playback", action="store_true",
+                        help="For requested playback only. If Wi-Fi remains ambiguous after the Kitchen check, "
+                             "assume off and try one IR wake. Requires power-on --allow-camera.")
     args = parser.parse_args(argv)
+    if args.for_playback and (args.action != "power-on" or not args.allow_camera):
+        parser.error("--for-playback requires power-on --allow-camera.")
     if args.verify and args.action not in ("shutdown", *LAN_ACTIONS):
         parser.error("--verify requires power-on, power-off or shutdown.")
     request_camera = args.allow_camera and args.action in ("startup", *LAN_ACTIONS)
@@ -739,7 +777,7 @@ def main(argv=None):
         parser.error("--allow-camera requires power-on, power-off, startup or shutdown --verify.")
     try:
         handler = desktop if args.desktop else run
-        result = handler(args.action, allow_camera=request_camera)
+        result = handler(args.action, allow_camera=request_camera, for_playback=args.for_playback)
         if args.verify and (args.action == "shutdown" or result["outcome"] in ("acknowledged", "uncertain")):
             # Verification can never send another press or take a second still.
             camera = (args.allow_camera and args.action != "power-on"

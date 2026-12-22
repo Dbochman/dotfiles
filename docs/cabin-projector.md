@@ -8,10 +8,24 @@ and learned **217700200** remote commands for [automatic IR fallback](#automatic
 
 ## Play YouTube on the Epson and AMBEO
 
-Use the logged-in cabin Mac mini. If the Epson is already on, go straight to
-playback. Otherwise follow [startup](#start-the-epson) once. Begin playback
-setup during warm-up after an acknowledged network or IR wake.
-Set `video_url` to the viewer's HTTPS YouTube link and run the playback command.
+Use the logged-in cabin Mac mini. A request to put something on the
+projector includes waking it. Assume the Epson needs startup unless it
+is already known to be on. Follow [startup](#start-the-epson) once without
+asking the viewer to check power first. Set `video_url` to the viewer's
+HTTPS YouTube link.
+
+For a new video, run this in parallel while startup waits for the lamp.
+Skip it when the Epson is already on.
+
+```bash
+cabin-projector youtube "$video_url" --prepare-audio
+```
+
+This verifies the AMBEO and selects it if needed without starting Firefox
+or changing volume. Leave the soundbar selected between videos. The Mini
+checks the live Sound output row and AirPlay route each time, so a dropped
+connection can be restored on demand. No background job overrides manual
+output changes. Once startup and audio preparation finish, start playback.
 
 ```bash
 cabin-projector youtube "$video_url"
@@ -58,32 +72,41 @@ preferences alone. Window cleanup never resends a projector command.
 | `warming` or `cooling` | Report the transition from `02` or `03`. Wait without sending IR. |
 | `unknown` | The lookup, connection or response was inconclusive. Never interpret silence as off. |
 
-Only `01` has been observed on this unit. The other readings follow
+This unit has reported `02` during warm-up and then `01`. The other readings follow
 [Epson's command table](https://files.support.epson.com/pdf/pl600p/pl600pcm.pdf#page=13).
 Power status cannot establish playback, sound or whether a prompt is open.
 
 ## Start the Epson
 
-For an explicit request to turn on or play on the Epson, the
+For a playback request, the
 [agent](../openclaw/skills/cabin-projector/SKILL.md#start-the-epson)
-uses a single command that includes the power check. Skip it if the viewer
-has just confirmed the Epson is on. Wait during a known transition. For
-an unknown state and an [eligible camera fallback](#live-projector-check),
-run the following on the Mini.
+uses one command on the Mini. Skip it if the Epson is known on. Leave
+Power alone during a transition or after an uncertain attempt.
+For unknown power and an [eligible camera fallback](#live-projector-check),
+run the following.
 
 ```bash
-cabin-projector --desktop power-on --allow-camera
+cabin-projector --desktop power-on --allow-camera --for-playback --verify
 ```
 
-Omit `--allow-camera` if the request is ineligible or the viewer declines.
-Use `--verify` for a standalone wake. For playback, proceed immediately on
-`already_on`, `skip_power` or `acknowledged`. Only a live standby reply can permit one
-`PWR ON`. See [power results](#how-the-power-command-travels).
+Omit `--for-playback` for a standalone wake. If camera use is ineligible
+or declined, omit both `--allow-camera` and `--for-playback`.
 
-The Mini can check the lens once if the network check fails before a write.
-A lit lens allows playback setup without Power. A standby match requires
-independent network evidence before an IR wake. The requested action
-already authorizes the fallback. Skip extra approval and separate checks.
+The Mini checks Wi-Fi first. If power is unknown before a write, it checks
+the Kitchen lens once. A projecting match skips Power. Otherwise playback
+mode reads power again in case the Epson came online during capture.
+An on, warming or cooling reply prevents a press. If the projector still
+appears off or its state is unknown, the Mini tries one IR wake even if
+the camera comparison was inconclusive or the camera was unavailable.
+This preference accepts the risk of opening a shutdown prompt if an
+already running projector goes undetected. Never send a second press.
+
+Proceed on `already_on`, `skip_power`, verified `on` or a `warming` reply.
+After an IR attempt, inconclusive [verification](#power-verification)
+allows playback with lamp power reported as unconfirmed. Do not ask for
+a power check. Request manual help only if automatic wake failed and
+intervention is needed, such as a bridge that cannot send or a verified
+`still_off` result.
 
 ### Legacy Quick startup
 
@@ -223,7 +246,7 @@ attempting a network power command.
 | `acknowledged` | The Epson accepted the network command or the bridge accepted the IR sequence. Check the separate verification result. |
 | `rejected` or `uncertain` | The Epson returned an error or delivery could not be confirmed. Never retry automatically. |
 
-`before` is the initial reading. `attempted` records whether the Mini
+`before` describes the power state before an action. `attempted` records whether the Mini
 attempted a write. Neither establishes the final state. Check `transport`
 for `lan` or `ir`. A missing result is uncertain. Never repeat the command.
 
@@ -236,12 +259,13 @@ background activity never send IR.
 
 | `evidence` | Required observations | Automatic action |
 | --- | --- | --- |
+| `assumed_off` | Playback only. Wi-Fi was ambiguous, the authorized Kitchen check did not detect projection and a fresh power query found standby or remained inconclusive. | One wake press. |
 | `quiet` | Both nodes show the enrolled lease idle for at least 30 seconds, connection attempts fail before a handshake, and a fresh Kitchen frame matches standby. | One wake press. |
 | `absent` | Both healthy client lists omit the enrolled Epson and a fresh frame matches standby. | One wake press. |
 | `recent` | Both show activity within 5 seconds, connections fail before a handshake and an explicitly requested visual check matches projection. | Esc followed by one shutdown pair. |
 | `reply` | A complete power reading was received but the socket stopped responding before the ready prompt. A separate read confirms the same state. | Wake only from standby or shut down only from on. No camera needed. |
 
-For a camera decision the Mini rechecks both nodes after the still. The
+For standalone wake and shutdown the Mini rechecks both nodes after the still. The
 address and evidence must be unchanged. With a retained address, the
 second connection must also fail before connecting. A clean absence
 requires readable client IDs and a shared active main-network client on
@@ -327,6 +351,7 @@ Use `--verify` on the original request. After an acknowledged or uncertain
 network write, or both IR shutdown acknowledgements, the Mini checks
 power at 15 seconds and again at 30 seconds if needed. After an automatic
 IR wake the checks run at 30 and 65 seconds to allow Wi-Fi to rejoin.
+Playback mode also verifies a lost IR acknowledgement without resending.
 These read-only queries appear in `verification.power`. A reply matching the target ends
 the check early. With Quick restored, IR shutdown uses the enrolled
 broadcast and reports `verification.wifi`.
@@ -414,8 +439,9 @@ cabin-projector inspect-frame --samples
 This replay reads no images and sends no IR. Each `sample_match` describes
 a past frame. Only `camera-status` and authorized fallbacks on `power-on`,
 `power-off`, `startup` or `shutdown --verify` with `--allow-camera`
-can open a camera. Playback, individual remote keys, Wi-Fi checks and
-offline replay never do.
+can open a camera. During playback setup only the startup step can
+check the lens. The `youtube` subcommand, individual remote keys,
+Wi-Fi checks and offline replay never open a camera.
 
 Without `--samples`, the [Swift reader](../openclaw/skills/cabin-projector/inspect-frame.swift)
 accepts one existing image on standard input. It measures the lens, its
@@ -491,6 +517,12 @@ The Mini discovers and authenticates the RM4 only for bridge requests.
 An online bridge tells you nothing about projector power.
 
 ## What was verified
+
+On December 22, 2026, Wi-Fi and the lens check were inconclusive. After
+the viewer confirmed the Epson was off, one IR wake produced a `warming`
+reply followed by `on`. The Mini also verified an existing AMBEO route
+without changing playback or volume. The new automatic wake decision
+and audio selection from a disconnected state were tested offline.
 
 On December 21, 2026, in Advanced mode, the Epson reported on and
 acknowledged one `PWR OFF`. Both follow-up reads were inconclusive. The

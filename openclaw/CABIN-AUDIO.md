@@ -1,19 +1,22 @@
 # Cabin audio and projection
 
-## YouTube playback — December 21, 2026
+## YouTube playback
 
-For playback on the Epson, skip Power if it is already on. Otherwise follow
-[Epson startup](../docs/cabin-projector.md#start-the-epson) using
-`cabin-projector --desktop power-on --allow-camera` for eligible requests.
-Omit the camera flag for an opt-out or an ineligible request. The Mini
-checks Wi-Fi first. If the Epson is unreachable in standby, matching
-router and lens evidence can trigger one automatic IR wake. No extra IR
-approval is required. For [shutdown](../docs/cabin-projector.md#turn-off-the-epson)
+Playback includes [Epson startup](../docs/cabin-projector.md#start-the-epson).
+Skip Power if already on. For eligible playback requests with unknown power use
+`cabin-projector --desktop power-on --allow-camera --for-playback --verify`.
+The Mini checks Wi-Fi, checks the Kitchen lens if needed and tries one IR
+wake if power remains ambiguous. Omit both camera and playback flags for
+an opt-out or an ineligible request. Ask for manual help only if wake fails
+and intervention is needed. For [shutdown](../docs/cabin-projector.md#turn-off-the-epson)
 use `cabin-projector --desktop power-off --verify`. Power requests leave
 HDMI, playback, mute and the soundbar alone.
 
 Use [the projector playback command](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
-on the cabin Mini. `cabin-projector youtube 'URL'` uses the signed-in Firefox
+on the cabin Mini. For a new video run `cabin-projector youtube 'URL' --prepare-audio`
+while startup waits for the lamp. This connects the AMBEO if needed and
+leaves volume and playback alone. Keep the soundbar selected between videos.
+`cabin-projector youtube 'URL'` uses the signed-in Firefox
 YouTube Premium session and starts the AMBEO at **50%** over AirPlay. Pass
 `--volume N` to override it or `--check` to inspect without changes. The
 AirPlay receiver now advertises **Living Room speaker**. Verify manufacturer
@@ -104,8 +107,8 @@ changing the working route during a documentation or read-only status request.
 - Complete room calibration and check firmware when Smart Control is usable.
 - Long-term AirPlay reconnection after sleep/reboot and direct Spotify Connect
   control of the individual AMBEO have not been verified. Direct OpenClaw Cast
-  group/member controls also need verification. Do not add automatic reconnect
-  or power routines based solely on this attended setup.
+  group/member controls also need verification. Keep reconnection tied to
+  playback requests. This setup has no background reconnect or power job.
 
 ## Manufacturer references
 
