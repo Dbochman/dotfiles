@@ -101,3 +101,6 @@
 - Google OAuth "Testing" mode expires refresh tokens after 7 days — use "In production"
 - Use `trash` not `rm` — recoverable beats gone forever
 - npm path on Mini: `/opt/homebrew/opt/node@22/bin/npm` (not on default PATH)
+
+## Cabin Magazine
+- [Cabin repo publishing gotchas](cabin-repo-publishing-gotchas.md) — npm test rewrites tracked drafts; server runs from live checkout; publish via PR
