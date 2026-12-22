@@ -40,12 +40,48 @@ The Mini's Terminal reached the bridge when direct discovery from Codex
 reported “No route to host.” Use `cabin-projector --desktop status` to test
 that path without sending a key. Avoid retries after uncertain delivery.
 
-During the December 21 attended shutdown, waiting for a chat response let
-the confirmation prompt expire. The viewer reported that shutdown requires
-two presses in slow succession. With the viewer present, two acknowledged
-presses **2.7 seconds apart** worked. The viewer confirmed the Epson was off.
-This timing is a single observation. Use the prompt and viewer confirmation
-to guide shutdown. Never send a second press for startup.
+## Turn off the Epson
+
+Use `cabin-projector shutdown` for an explicit, attended shutdown when the
+viewer confirms the Epson is fully on and no shutdown prompt is open. From
+Codex on the Mini, use the Terminal path instead.
+
+```bash
+cabin-projector --desktop shutdown
+```
+
+Run just one of these commands. Both use the same sequence. Power is a
+toggle, so an attempt to shut down a projector in standby can wake it.
+
+| Current situation | Action |
+| --- | --- |
+| Viewer confirms the projector is off | Leave it off. |
+| State or prompt is uncertain | Ask before sending IR. |
+| Viewer sees the shutdown prompt and wants to confirm | Send a single `power` press. Do not start a new pair. |
+| Viewer requests startup from standby | Send a single `power` press. |
+
+On December 21, waiting for a chat response let the shutdown prompt expire.
+The viewer explained that two presses in slow succession were needed.
+Two Power presses **2.7 seconds apart** worked with the viewer present, and
+the viewer confirmed the Epson was off. That was one observed success.
+
+The [shutdown command](../openclaw/skills/cabin-projector/projector.py)
+discovers and authenticates the bridge once, then sends the same learned
+Power frame twice. It measures the gap between the starts of the two sends.
+Time waiting for the first acknowledgement counts toward the gap. A missing
+acknowledgement stops the sequence. Interruption, a clock stall or a delay
+beyond 3 seconds skips the confirmation. The extra 300 ms is a local guard
+against late sends. The actual prompt timeout is unknown.
+
+Overlapping bridge commands are rejected. The command does not access the
+camera, control playback or change soundbar volume. Never add a third press,
+automatically repeat the command or try the other path after uncertainty.
+Ask the viewer what is visible before taking further action.
+
+On success, `acknowledged_presses` is 2 and `interval_ms` reports the measured
+spacing. `projector_power` stays `unknown` because the RM4 cannot observe
+the lamp. Confirm the outcome with the viewer. The Kitchen lens check
+cannot establish that a shutdown prompt is visible.
 
 ## Live projector check
 
@@ -105,7 +141,7 @@ cabin-projector inspect-frame --samples
 ```
 
 This replay reads no images and sends no IR. Each `sample_match` describes
-a past frame. The `youtube`, `status`, `power` and `inspect-frame` commands
+a past frame. The `youtube`, `status`, `power`, `shutdown` and `inspect-frame` commands
 never open a camera. Only the separate `camera-status` command captures.
 
 Without `--samples`, the [Swift reader](../openclaw/skills/cabin-projector/inspect-frame.swift)
@@ -180,15 +216,19 @@ native 640 × 360 JPEGs before pursuing a separate mobile integration.
 
 The Mini discovers the enrolled RM4 on the cabin LAN and authenticates before
 each request. An online bridge tells you nothing about projector power.
-The physical Power button toggles state. Check the screen before using it.
-Avoid automatic retries or a fixed double press. If the Epson asks to confirm
-shutdown, confirm only when someone sees the prompt and wants it off.
+For Power, follow the [attended shutdown procedure](#turn-off-the-epson).
+The command for a single button press remains `power`.
 
 ## What was verified
 
-The owner saw Menu open after the Mini sent one IR command. The following
-13 buttons produced matching repeated frames from the handheld remote.
-The rest of the local commands still need an on-screen check. Each frame
+The owner saw Menu open after the Mini sent one IR command and confirmed
+the single-press startup and two-press shutdown. The new combined command
+was tested with a simulated bridge. To verify it on hardware, wait for a
+requested, attended shutdown, check both acknowledgements and the reported
+interval, then have the viewer confirm that projection ended.
+
+The following 13 buttons produced matching repeated frames from the handheld
+remote. The other local commands still need an on-screen check. Each frame
 uses address bytes `83 55`, the command byte below, and its complement.
 
 | Remote controls | CLI arguments | Command bytes in order |

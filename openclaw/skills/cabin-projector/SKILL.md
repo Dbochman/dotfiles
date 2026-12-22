@@ -1,6 +1,6 @@
 ---
 name: cabin-projector
-description: Play YouTube on the cabin Epson and AMBEO with Firefox Premium, check whether the Epson is projecting using the Kitchen camera, or control the remote via BroadLink. Use samsung-tv for the Crosstown TV.
+description: Play YouTube on the cabin Epson and AMBEO with Firefox Premium, check the lens with the Kitchen camera, or use BroadLink for the Epson remote, startup and shutdown. Use samsung-tv for the Crosstown TV.
 allowed-tools: Bash(cabin-projector:*)
 metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}}}
 ---
@@ -62,10 +62,34 @@ offline commands do not access the camera.
 `cabin-projector inspect-frame --samples` replays the two saved measurements,
 without opening a camera or sending IR. Never use this as a live reading.
 
+## Turn off the Epson
+
+Power is a toggle. Use the viewer's current confirmation before sending IR.
+If the projector is already off, leave it off. If its state or the presence
+of a shutdown prompt is unclear, ask before the first press. A camera reading
+alone cannot authorize a toggle.
+
+| Viewer request and current state | Action on the Mini |
+| --- | --- |
+| Explicit shutdown, Epson fully on with no prompt | Run `cabin-projector --desktop shutdown` once. |
+| Shutdown prompt already visible and the viewer wants to confirm | Run `cabin-projector --desktop power` once. |
+| Startup from confirmed standby or a request for one Power press | Run `cabin-projector --desktop power` once. |
+
+The shutdown command sends Power twice **2.7 seconds apart** through one
+bridge session. The first press opens the prompt and the second confirms it.
+Waiting for a chat reply between presses let the prompt expire in the
+attended test. Never add a separate Power press, a sleep or a camera check
+to the pair. Do not schedule it or run it unattended.
+
+Two acknowledgements mean the bridge accepted both presses. Report that
+separately from the viewer confirming the lamp went off. If interrupted,
+late or uncertain, stop and check with the viewer. Do not retry the pair,
+switch command paths or assume a prompt is still visible.
+
 ## Infrared remote
 
-Each remote key sends one press. `status` only checks the bridge. On the Mini,
-use `--desktop` for status and power when running from Codex. Terminal can
+Each individual remote key sends one press. `status` only checks the bridge.
+On the Mini, use `--desktop` for status, power and shutdown from Codex. Terminal can
 reach the bridge even when direct discovery reports "No route to host".
 Never switch paths to retry an uncertain power press.
 
@@ -95,12 +119,7 @@ are separate from the AMBEO soundbar. Leave Mac audio unchanged for IR requests.
 
 - Google Home also has the Epson in Living Room. The owner verified voice-off.
   This does not establish the current power state.
-- Power is a **toggle**. Only send it for a requested press or when the user
-  confirms the current state is opposite their request. If the current state
-  is unknown, ask before toggling. For shutdown, send another press only if
-  someone sees the shutdown confirmation and wants to proceed.
-- Never retry a missed acknowledgement automatically. Avoid timers and unattended
-  power routines. A connected HDMI display alone cannot establish power state.
+- A connected HDMI display alone cannot establish power state.
 - If the bridge is unavailable, check the cabin network, power and placement.
   Preserve the existing RM4 pairing. The same bridge previously served the
   Crosstown Samsung, so its IR wake is unavailable while the RM4 is here.
