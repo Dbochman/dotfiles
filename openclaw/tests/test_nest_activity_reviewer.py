@@ -601,13 +601,13 @@ class AnalysisContractTests(ActivityReviewerTestCase):
             "capability": "image.describe",
             "transport": "local",
             "provider": "codex",
-            "model": "gpt-5.6-sol",
+            "model": "gpt-6-astra",
             "outputs": [
                 {
                     "path": str(self.image),
                     "text": json.dumps(inner, separators=(",", ":")),
                     "provider": "codex",
-                    "model": "gpt-5.6-sol",
+                    "model": "gpt-6-astra",
                     "kind": "image.description",
                 }
             ],
@@ -633,7 +633,11 @@ class AnalysisContractTests(ActivityReviewerTestCase):
             "confidence": "high",
             "summary": "",
         }
-        self.assertFalse(review.parse_analysis(self.envelope(silent), self.image).should_notify)
+        commands = review.ProcessCommands(self.settings)
+        with mock.patch.object(commands, "_run", return_value=self.envelope(silent)) as run:
+            self.assertFalse(commands.analyze(self.image).should_notify)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--model") + 1], "codex/gpt-6-astra")
 
     def test_low_confidence_and_unknown_reports_fail_silent(self) -> None:
         for category, confidence in (("person", "low"), ("unknown", "high")):
@@ -683,8 +687,11 @@ class AnalysisContractTests(ActivityReviewerTestCase):
         other.chmod(0o600)
         payloads = [
             self.envelope(inner, transport="gateway"),
-            self.envelope(inner, model="other"),
+            self.envelope(inner, model="gpt-5.6-sol"),
         ]
+        model_payload = json.loads(self.envelope(inner))
+        model_payload["outputs"][0]["model"] = "gpt-5.6-sol"
+        payloads.append(json.dumps(model_payload).encode("utf-8"))
         path_payload = json.loads(self.envelope(inner))
         path_payload["outputs"][0]["path"] = str(other)
         payloads.append(json.dumps(path_payload).encode("utf-8"))

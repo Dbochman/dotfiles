@@ -286,8 +286,9 @@ The active reviewer has a deliberately narrow contract:
 - The model receives only the fresh image and a fixed prompt through
   `openclaw infer image describe`; it gets no agent session, tools, household
   memory, chat transcript, or delivery capability. Local orchestration still
-  sends the image to the pinned OpenAI model through OpenClaw's Codex
-  app-server image route.
+  sends the image to `codex/gpt-6-astra` through OpenClaw's Codex app-server
+  image route. The reviewer checks the provider and model on both the
+  response and the image description.
 - Empty, static, blurry, uncertain, or malformed results are silent. A valid
   result must be medium/high confidence, factual, single-line, and grounded in
   visibly present people, animals, work/delivery activity, or a safety concern.

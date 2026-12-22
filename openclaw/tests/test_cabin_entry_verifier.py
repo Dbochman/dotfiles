@@ -10,6 +10,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 OPENCLAW = Path(__file__).resolve().parents[1]
@@ -210,6 +211,35 @@ class CabinEntryVerifierTests(unittest.TestCase):
         return int(
             self.verifier.state.status(registered=True)["pendingJobs"]
         )
+
+    def test_vision_requests_and_verifies_astra_for_each_image(self) -> None:
+        image = self.state_dir / "model-input.jpg"
+        image.touch(mode=0o600)
+        identity = {"provider": "codex", "model": "gpt-6-astra"}
+        output = {
+            **identity,
+            "kind": "image.description",
+            "path": str(image),
+            "text": json.dumps({"person_visible": False, "confidence": "high"}),
+        }
+        envelope = {
+            **identity,
+            "ok": True,
+            "capability": "image.describe",
+            "transport": "local",
+            "outputs": [output],
+        }
+        commands = verifier_module.VerifierCommands(self.settings)
+        with mock.patch.object(commands, "_run", return_value=json.dumps(envelope).encode()) as run:
+            decision = commands.analyze_person(image)
+        command = run.call_args.args[0]
+        self.assertEqual(command[command.index("--model") + 1], "codex/gpt-6-astra")
+        self.assertEqual(decision, verifier_module.VisionDecision(False, "high"))
+
+        for section in (envelope, output):
+            with mock.patch.dict(section, model="gpt-5.6-sol"):
+                with self.assertRaisesRegex(verifier_module.VerifierError, "analysis_envelope_invalid"):
+                    verifier_module.parse_analysis(json.dumps(envelope).encode(), image)
 
     def test_requires_driveway_then_front_door_and_uses_front_door_offsets(self) -> None:
         self.enqueue_ring("front_door")

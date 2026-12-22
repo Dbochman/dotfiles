@@ -99,9 +99,9 @@ RUNTIME_PATH = (
     "/Users/dbochman/.local/share/openclaw/runtimes/node-v24.22.1-darwin-arm64/bin:/opt/homebrew/bin:"
     "/usr/local/bin:/usr/bin:/bin"
 )
-MODEL = "codex/gpt-5.6-sol"
 MODEL_PROVIDER = "codex"
-MODEL_NAME = "gpt-5.6-sol"
+MODEL_NAME = "gpt-6-astra"
+MODEL = f"{MODEL_PROVIDER}/{MODEL_NAME}"
 
 CHAT_TARGET_RE = re.compile(r"^chat_id:([1-9][0-9]{0,17})$")
 SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{1,63}$")

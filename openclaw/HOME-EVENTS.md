@@ -903,8 +903,10 @@ to confirm. `arm-canary` grants only the next complete sequence a short-lived
 vacancy bypass for an attended test; either Ring event alone cannot consume
 the bypass.
 
-The two images are mode `0600`, never leave the Mini, and are deleted after
-analysis even when capture, analysis, or delivery fails. Vision returns only
+The verifier saves each still with mode `0600` and sends it with a fixed
+prompt to `codex/gpt-6-astra` through OpenClaw. It checks the provider and
+model on both the response and the image description. It deletes local
+stills even when capture, analysis, or delivery fails. Vision returns only
 `person_visible` plus `low|medium|high` confidence. Either medium/high positive
 produces `person_visible`; two medium/high negatives produce
 `no_person_visible`; every partial, failed, or low-confidence pair is
