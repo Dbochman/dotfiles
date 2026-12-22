@@ -84,9 +84,21 @@ action.
 
 ```bash
 home-events incidents --state open --json
+home-events incidents --state expired_unresolved --since 30d --json
 home-events incidents --site crosstown --state all --since 24h --json
 home-events explain 'inc_<opaque-id>' --json
 ```
+
+Use `delivery` for actual attempts, send outcomes and manual review.
+A reservation alone does not establish a send. Use `camera[].checks` for
+each provider and scheduled offset. Partial clear frames cannot establish an
+empty house. A Ring sighting alone cannot establish indoor entry. Older
+evaluations may only have an aggregate result.
+
+In status, `camera.last_30_days` separates presence cancellations, failed
+evaluations and individual checks. Count evaluations separately from frames.
+Use `attention.pending_incidents` for retained expiry details. Never infer
+details for older missing records.
 
 Explain what evidence was correlated, the canonical presence state used by the
 policy, and why an action was shadowed, reserved, delivered, burned,

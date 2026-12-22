@@ -374,6 +374,27 @@ PRESENCE_FINALIZE
   fi
 fi
 
+BIN_SRC="$REPO/openclaw/bin"
+BIN_DST="$HOME/.openclaw/bin"
+
+atomic_install_managed_file() {
+  local src="$1"
+  local dst="$2"
+  local mode="$3"
+  local tmp
+
+  tmp=$(mktemp "$(dirname "$dst")/.${dst##*/}.XXXXXX")
+  if cp "$src" "$tmp" && chmod "$mode" "$tmp" && mv -f "$tmp" "$dst"; then
+    return 0
+  fi
+  rm -f "$tmp"
+  return 1
+}
+
+# Install both imports before replacing Dog Walk or any vacancy script.
+atomic_install_managed_file "$BIN_SRC/presence_state.py" "$BIN_DST/presence_state.py" 644
+atomic_install_managed_file "$BIN_SRC/roomba_automation.py" "$BIN_DST/roomba_automation.py" 644
+
 # Deploy skills as real copies (OpenClaw rejects symlinks via realPath check)
 SKILLS_SRC="$REPO/openclaw/skills"
 SKILLS_DST="$HOME/.openclaw/skills"
@@ -476,9 +497,6 @@ fi
 echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) airthings: locked runtime and reader app ready" >> "$LOG"
 
 # Deploy CLI wrappers and scripts to ~/.openclaw/bin/
-BIN_SRC="$REPO/openclaw/bin"
-BIN_DST="$HOME/.openclaw/bin"
-
 # Schema changes are attended migrations. A routine pull may refresh the
 # tracked source, but it must preserve the last compatible runtime binaries
 # and loaded jobs until the protected production database has already been
@@ -532,20 +550,6 @@ if ! protected_sqlite_schema_matches \
   NEST_EVENT_SCHEMA_DEPLOY_READY=0
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) schema-guard: WARN Nest listener migration required; preserving prior runtime" >> "$LOG"
 fi
-
-atomic_install_managed_file() {
-  local src="$1"
-  local dst="$2"
-  local mode="$3"
-  local tmp
-
-  tmp=$(mktemp "$(dirname "$dst")/.${dst##*/}.XXXXXX")
-  if cp "$src" "$tmp" && chmod "$mode" "$tmp" && mv -f "$tmp" "$dst"; then
-    return 0
-  fi
-  rm -f "$tmp"
-  return 1
-}
 
 atomic_install_executable() {
   atomic_install_managed_file "$1" "$2" 755
@@ -669,6 +673,7 @@ for script in "$BIN_SRC"/*.py "$BIN_SRC"/*.sh; do
   [ -f "$script" ] || continue
   fname=$(basename "$script")
   case "$fname" in
+    presence_state.py|roomba_automation.py) continue ;;  # Installed before its consumers.
     home_event_bus.py|home-event-correlator.py|home-event-service-wrapper.sh|home-event-delivery.py|home-event-delivery-wrapper.sh|home-event-camera.py|home-event-camera-wrapper.sh|august-event-adapter.py|presence-local-event-adapter.py|vacancy-event-adapter.py|whisker-event-adapter.py|home_event_action.py|home-event-action-wrapper.sh)
       [ "$HOME_EVENT_SCHEMA_DEPLOY_READY" -eq 1 ] || continue
       ;;
@@ -1470,6 +1475,11 @@ if [ -d "$WORKSPACE_SRC" ] && [ -d "$WORKSPACE_DST" ]; then
             echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) workspace: WARN Cabin presence scanner approval is invalid; preserved prior scanner" >> "$LOG"
           fi
           continue
+        fi
+        if ! openclaw_install_presence_runtime "$PRESENCE_CANDIDATE" "$SCRIPTS_SRC" "$SCRIPTS_DST"; then
+          /bin/rm -f "$PRESENCE_CANDIDATE"
+          echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) workspace: FATAL approved presence runtime mismatch; preserved prior scanner" >> "$LOG"
+          exit 1
         fi
         if ! openclaw_atomic_install_presence_scanner \
             "$PRESENCE_CANDIDATE" "$SCRIPTS_DST/$fname" "$PRESENCE_SCANNER_HASH"; then

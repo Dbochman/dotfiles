@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Read household presence or explicitly observe one site without a state refresh."""
+
+import argparse
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import (OCCUPANCIES, PEOPLE, SITES, Presence, read_private,
+                            scan_people, timestamp)
+
+ROOT = Path.home() / ".openclaw" / "presence"
+CONTRACT = 'PRESENCE_SCANNER_DEPLOYMENT_CONTRACT="strict-site-bindings-v1"'
+SCANNER = ".openclaw/workspace/scripts/presence-detect.sh"
+
+
+def observe(site):
+    if site == "cabin":
+        scanner = Path.home() / SCANNER
+        if CONTRACT not in scanner.read_text().splitlines():
+            raise ValueError("contract")
+        command = [str(scanner), "observe", "cabin"]
+    else:
+        remote = (f'/usr/bin/grep -Fqx {shlex.quote(CONTRACT)} ~/{SCANNER} && '
+                  f'~/{SCANNER} observe crosstown')
+        command = ["/usr/bin/ssh", "-oBatchMode=yes", "-oConnectTimeout=8",
+                   "dylans-macbook-pro", remote]
+    result = subprocess.run(command, capture_output=True, timeout=90, check=True)
+    payload = json.loads(result.stdout)
+    if not isinstance(payload, dict):
+        raise ValueError("observation")
+    at = timestamp(payload.get("timestamp"))
+    if not -60 <= (datetime.now(timezone.utc) - at).total_seconds() <= 300:
+        raise ValueError("observation")
+    return {"site": site, "observed_at": at.isoformat(), "observed": scan_people(payload, site)}
+
+
+def history(since, now):
+    match = re.fullmatch(r"([1-9][0-9]{0,2})([mhd])", since)
+    if not match:
+        raise ValueError("duration")
+    cutoff = now - timedelta(seconds=int(match[1]) * {"m": 60, "h": 3600, "d": 86400}[match[2]])
+    records = read_private(ROOT / "events.json")
+    if not isinstance(records, list) or len(records) > 100:
+        raise ValueError("history")
+    events = []
+    for row in records:
+        if not isinstance(row, dict):
+            continue
+        at = timestamp(row.get("timestamp"))
+        if not cutoff <= at <= now:
+            continue
+        if row.get("location") in SITES:
+            subject = {"site": row["location"]}
+            choices = OCCUPANCIES
+        elif row.get("person") in PEOPLE and row.get("event") == "relocated":
+            subject = {"person": row["person"]}
+            choices = SITES
+        else:
+            continue
+        if row.get("from") in choices and row.get("to") in choices:
+            events.append({**subject, "timestamp": at.isoformat(),
+                           "from": row["from"], "to": row["to"]})
+    return {"events": events, "history_limit": 100}
+
+
+def status(snapshot):
+    result = {"freshness": snapshot.freshness, "sites": {}, "people": {}}
+    for site in SITES:
+        row = snapshot.state.get(site)
+        occupancy = row.get("occupancy") if isinstance(row, dict) else None
+        result["sites"][site] = {
+            "last_occupancy": occupancy if occupancy in OCCUPANCIES else "unknown",
+            "current": snapshot.modes[site],
+        }
+    for name in PEOPLE:
+        seen = [site for site, people in snapshot.observations.items() if people[name]]
+        result["people"][name] = {
+            "last_assigned": snapshot.location(name),
+            "observed_at_sites": seen, "ambiguous": len(seen) > 1,
+        }
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status")
+    commands.add_parser("health")
+    commands.add_parser("history").add_argument("--since", default="24h")
+    commands.add_parser("observe").add_argument("site", choices=SITES)
+    args = parser.parse_args()
+    now = datetime.now(timezone.utc)
+    try:
+        if args.command == "observe":
+            response = observe(args.site)
+        elif args.command == "history":
+            response = history(args.since, now)
+        else:
+            snapshot = Presence(ROOT / "state.json", now)
+            response = snapshot.freshness if args.command == "health" else status(snapshot)
+    except (ValueError, OverflowError, RecursionError, OSError, subprocess.SubprocessError):
+        print(json.dumps({"error": args.command + "_unavailable"}))
+        return 1
+    print(json.dumps(response, separators=(",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

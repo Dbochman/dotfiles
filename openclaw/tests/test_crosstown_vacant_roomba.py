@@ -158,6 +158,12 @@ class CrosstownVacantRoombaTests(unittest.TestCase):
             "state_hash": automation_module.state_hash(state),
             "evaluated_at": timestamp,
         }
+        self.presence_dir.chmod(0o700)
+        for site in ("cabin", "crosstown"):
+            self.write_private(self.presence_dir / f"{site}-scan.json", {
+                "timestamp": timestamp, "location": site,
+                "presence": {k: {"present": False} for k in ("Dylan", "Julia")},
+            })
         self.write_private(self.presence_dir / "state.json", state)
         self.write_private(self.outbox / "producer-state.json", producer)
 
@@ -174,6 +180,75 @@ class CrosstownVacantRoombaTests(unittest.TestCase):
                 / ".openclaw/vacant-roomba/crosstown/latest-status.json"
             ).read_text(encoding="utf-8")
         )
+
+    def walk_controller(self):
+        return automation_module.RoombaController(
+            site="crosstown", home=self.home, clock=lambda: self.now,
+            command_runner=self.commands,
+        )
+
+    def test_walk_then_vacancy_uses_one_durable_start_per_robot(self):
+        self.assertTrue(self.walk_controller().walk("start")["success"])
+        code, result = self.automation.run("vacancy_transition")
+        self.assertEqual(code, 0)
+        self.assertEqual(result["reason"], "cooldown")
+        self.assertEqual(self.latest_status()["reason"], "cooldown")
+        self.assertEqual(self.walk_controller().walk("start")["skipped"], "cooldown")
+        self.assertEqual(sum(call[1] == "start" for call in self.commands.calls), 2)
+        self.now += timedelta(hours=2)
+        self.assertTrue(self.walk_controller().walk("start")["success"])
+
+    def test_scheduled_then_walk_suppresses_uncertain_start_after_restart(self):
+        self.commands.start_failure = "scoomba"
+        code, result = self.automation.run("scheduled")
+        self.assertEqual(code, 1)
+        self.assertEqual(result["started_robots"], ["roomba"])
+        self.commands.calls.clear()
+        self.assertEqual(self.walk_controller().walk("start")["skipped"], "cooldown")
+        self.assertFalse(self.commands.calls)
+
+    def test_walk_does_not_queue_a_stale_start_behind_a_vacancy_run(self):
+        with self.automation.locked():
+            self.assertEqual(self.walk_controller().walk("start")["skipped"], "busy")
+        self.assertFalse(self.commands.calls)
+
+    def test_walk_checks_readiness_without_applying_daily_litter_gate(self):
+        self.commands.phases["scoomba"] = "stuck"
+        self.assertEqual(self.walk_controller().walk("start")["skipped"], "robot_not_ready")
+        self.assertEqual([c[1] for c in self.commands.calls], ["state", "state"])
+
+    def test_vacancy_ends_during_readiness_check(self):
+        real = self.automation._robot_state
+        def arrival(alias):
+            state = real(alias)
+            self.write_presence(occupancy="occupied")
+            return state
+        with mock.patch.object(self.automation, "_robot_state", side_effect=arrival):
+            code, result = self.automation.run("scheduled")
+        self.assertEqual(code, 1)
+        self.assertEqual(result["reason"], "site_not_confirmed_vacant")
+        self.assertFalse(any(c[1] == "start" for c in self.commands.calls))
+
+    def test_cabin_requires_same_cycle_and_shares_per_robot_receipts(self):
+        command = mock.Mock(return_value=subprocess.CompletedProcess([], 0))
+        def controller():
+            return automation_module.RoombaController(
+                site="cabin", home=self.home, clock=lambda: self.now, command_runner=command,
+            )
+        path = self.presence_dir / "state.json"
+        state = json.loads(path.read_text())
+        state["cabin"].update(occupancy="confirmed_vacant", stateChangedAt=state["timestamp"])
+        state["crosstown"]["occupancy"] = "occupied"
+        self.write_private(path, state)
+        with self.assertRaisesRegex(automation_module.AutomationError, "presence_state_mismatch"):
+            controller().cabin_vacancy("floomba", "2026-08-20T00:00:00Z")
+        command.assert_not_called()
+        self.assertEqual(controller().cabin_vacancy("floomba", state["timestamp"]), "started")
+        self.assertTrue(controller().walk("start")["success"])
+        self.assertEqual(controller().cabin_vacancy("philly", state["timestamp"]), "cooldown")
+        self.assertEqual(command.call_args_list, [
+            mock.call(["roomba", "start", name]) for name in ("floomba", "philly")
+        ])
 
     def test_occupied_house_is_noop_and_does_not_consume_the_day(self) -> None:
         self.write_presence(occupancy="occupied")

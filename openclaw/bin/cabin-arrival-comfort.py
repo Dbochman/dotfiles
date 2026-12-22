@@ -8,10 +8,14 @@ import json
 import os
 from pathlib import Path
 import stat
+import sys
 import subprocess
 import tempfile
 import time
 from datetime import datetime, timezone
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import Presence  # noqa: E402
 
 
 # A room without an arrival target only leaves Eco. Nest resumes its own settings.
@@ -76,6 +80,9 @@ class Controller:
         age = (self.clock() - timestamp(state["timestamp"])).total_seconds()
         if not 0 <= age <= 1800 or state["cabin"].get("fresh") is not True:
             raise SafetyError("presence_stale")
+        snapshot = Presence(self.presence / "state.json", self.clock())
+        if snapshot.state != state or not snapshot.current:
+            raise SafetyError("presence_stale")
         cabin = state["cabin"]
         changed = cabin["stateChangedAt"]
         if timestamp(changed) > timestamp(state["timestamp"]):
@@ -83,13 +90,16 @@ class Controller:
         residents = [state["people"][name] for name in ("Dylan", "Julia")]
         # Direct evidence at both houses is ambiguous even if sticky location
         # still says Cabin. Unknown or stale evidence cannot trigger heat.
+        if any(snapshot.observations["cabin"][name] and snapshot.observations["crosstown"][name]
+               for name in ("Dylan", "Julia")):
+            return "uncertain", changed
         if any(p.get("cabin") is True and p.get("crosstown") is True for p in residents):
             return "uncertain", changed
         if cabin.get("occupancy") == "occupied" and any(
                 p.get("location") == "cabin" and p.get("cabin") is True
                 and p.get("crosstown") is False for p in residents):
             return "occupied", changed
-        if (cabin.get("occupancy") == "confirmed_vacant"
+        if (snapshot.modes["cabin"] == "vacant"
                 and state["crosstown"].get("fresh") is True
                 and all(p.get("location") == "crosstown" for p in residents)):
             return "vacant", changed

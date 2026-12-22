@@ -190,7 +190,7 @@ restaurant-book run --job-id <canonical-job-id>
 - August Wi-Fi Smart Lock (5th gen, front door — cloud API via august-api on MBP)
 
 ### Vacancy Automation
-When a house becomes `confirmed_vacant` (both people detected at the other location), the `vacancy-actions` LaunchAgent turns off lights, sets thermostat to eco, turns off Cielos (Crosstown only), locks the Crosstown front door, and starts all Roombas. For Crosstown, the event-bus action worker also disables the exact standing Hue routines selected in its protected policy, remembers only those that were previously enabled, keeps the set disabled during confident vacancy, and restores that prior set after a fresh sticky-resident return. Independently, each person's sticky detected location is made current on Eight Sleep and their side on the other Pod becomes away. iMessage notification is sent for lock status.
+On a fresh confirmed vacancy, the vacancy runner handles climate controls and checks the Crosstown lock. It notifies after a lock attempt or failure. The installed action policy selects the lighting executor at each home. The tracked policy assigns both homes to the bus worker and leaves standing Hue routines retired. Dog Walk and vacancy cleaning use the shared Roomba controller. Eight Sleep follows each person's sticky location independently.
 
 The event bus also has disabled-by-default `feeding_schedule` targets for
 `cabin-feeder` and `crosstown-feeder`. They require continuous future-only
@@ -506,7 +506,7 @@ Script at `~/.openclaw/workspace/scripts/presence-detect.sh`. Sticky/arrival-bas
 - States: **occupied** / **confirmed_vacant** / **possibly_vacant**
 - For device fingerprints, output files, and gotchas: `qmd query "presence detection"`
 
-**Read presence data with Bash, not node tools.** The presence files live locally on the Mac Mini gateway — just `cat ~/.openclaw/presence/state.json`. Never use `dir_list` or `file_fetch` for this; those are node tools for remote paired devices and will always fail here (zero nodes paired).
+Use `presence status` on the Mini for sticky assignments, direct observations and current occupancy. Use `presence health` to check original scan ages. Use `presence history --since 24h` for transitions. Only the explicit `presence observe` subcommand may perform a fresh read for the presence skill. Scheduled scans can trigger vacancy actions. See `~/dotfiles/openclaw/PRESENCE.md`.
 
 ## Node Tools (dir_list, file_fetch, dir_fetch, file_write)
 

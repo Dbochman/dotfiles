@@ -14,6 +14,7 @@ import re
 import secrets
 import sqlite3
 import stat
+import sys
 import threading
 import time
 import uuid
@@ -23,6 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import Presence  # noqa: E402
 
 
 PORT = 8556
@@ -111,16 +115,17 @@ def read_presence(directory, now=None):
         age = (now - evaluated).total_seconds()
         if not -60 <= age <= 1800:
             return {**unavailable, "status": "stale", "timestamp": state["timestamp"]}
+        snapshot = Presence(directory / "state.json", now)
+        if snapshot.state != state:
+            return {**unavailable, "status": "updating"}
+        if not snapshot.current:
+            return {**unavailable, "status": "stale", "timestamp": state["timestamp"]}
         sites = {}
         for site in SITES:
             raw = state[site]
             if raw.get("occupancy") not in OCCUPANCIES:
                 raise ValueError("unknown occupancy")
-            scan_age = raw.get("scanAge", "")
-            match = re.fullmatch(r"(\d+)min", scan_age) if isinstance(scan_age, str) else None
-            fresh = (raw.get("fresh") is True and match is not None
-                     and int(match[1]) * 60 + max(0, age) < 1800)
-            sites[site] = {"occupancy": raw["occupancy"], "fresh": fresh}
+            sites[site] = {"occupancy": raw["occupancy"], "fresh": True}
         people = state["people"]
         for person in ("Julia", "Dylan"):
             row = people[person]
@@ -137,7 +142,7 @@ def read_presence(directory, now=None):
         candidates = []
         for site in SITES:
             other = next(s for s in SITES if s != site)
-            if (sites[site]["occupancy"] == "confirmed_vacant"
+            if (snapshot.modes[site] == "vacant"
                     and sites[other]["fresh"]
                     and all(people[p][other] for p in ("Julia", "Dylan"))):
                 candidates.append({"site": site, "at": state[site]["stateChangedAt"]})

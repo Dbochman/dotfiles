@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+umask 077
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 SCRIPT="$REPO_ROOT/openclaw/workspace/scripts/vacancy-actions.sh"
@@ -86,10 +87,18 @@ write_state() {
   local crosstown_occupancy="$1" cabin_occupancy="$2"
   local dylan_location="$3" julia_location="$4"
 
+  local site now
+  now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  for site in cabin crosstown; do
+    cat > "$PRESENCE_DIR/$site-scan.json" <<JSON
+{"location":"$site","timestamp":"$now","presence":{"Dylan":{"present":false},"Julia":{"present":false}}}
+JSON
+  done
   cat > "$PRESENCE_DIR/state.json" <<JSON
 {
-  "crosstown": {"occupancy": "$crosstown_occupancy"},
-  "cabin": {"occupancy": "$cabin_occupancy"},
+  "timestamp": "$now",
+  "crosstown": {"occupancy": "$crosstown_occupancy", "fresh": true, "stateChangedAt": "$now"},
+  "cabin": {"occupancy": "$cabin_occupancy", "fresh": true, "stateChangedAt": "$now"},
   "people": {
     "Dylan": {"location": "$dylan_location"},
     "Julia": {"location": "$julia_location"}
@@ -133,6 +142,14 @@ assert_call_count() {
     exit 1
   fi
 }
+
+# A fresh evaluation cannot outlive either of its original scans.
+write_state confirmed_vacant occupied cabin cabin
+: > "$CALLS_FILE"
+rm "$PRESENCE_DIR/crosstown-scan.json"
+run_vacancy_actions
+assert_call_count 0
+test ! -f "$MARKER_DIR/crosstown"
 
 # Missing home markers reconcile both people to their sticky location.
 write_state possibly_vacant possibly_vacant crosstown crosstown
@@ -383,6 +400,11 @@ FAKE_8SLEEP_API_RESPONSE='{"success":true,"state":"home","side":"dylan","locatio
   > "$CLI_OUTPUT" 2>&1
 grep -Fqx 'Dylan home at Cabin, both sides (updated)' "$CLI_OUTPUT"
 
+# The next independent vacancy fixture occurs outside the automatic cooldown.
+for robot in floomba philly; do
+  printf '%s\n' '{"at":"2020-01-01T00:00:00Z"}' > "$TEST_HOME/.openclaw/vacant-roomba/cabin/last-$robot.json"
+done
+
 # Observation-only journaling wraps the exact legacy commands without changing
 # their count, arguments, order, or marker behavior.
 rm -f "$TEST_HOME/.openclaw/dog-walk/snooze.json" "$MARKER_DIR/cabin"
@@ -440,7 +462,9 @@ export FAKE_NEST_FAIL_ARGS="eco-site cabin on"
 run_vacancy_actions
 unset FAKE_NEST_FAIL_ARGS
 assert_call nest eco-site cabin on
-assert_call_count 4
+assert_call hue --cabin all-off
+# The previous run just dispatched both starts.
+assert_call_count 2
 test -f "$MARKER_DIR/cabin"
 grep -Fqx \
   'finish-action --run-id run_11111111111111111111111111111111 --attempt-id attempt_33333333333333333333333333333333 --outcome failed --verification command_exit --reason-code command_failed' \
@@ -456,7 +480,7 @@ if grep -Fq 'begin-run' "$JOURNAL_CALLS_FILE"; then
   exit 1
 fi
 
-# Exact bus ownership removes only Crosstown Hue from the legacy executor.
+# Exact bus ownership removes both Hue targets from the legacy executor.
 mkdir -p \
   "$TEST_HOME/.openclaw/home-events/config" \
   "$TEST_HOME/.openclaw/bin"
@@ -465,9 +489,15 @@ printf '%s\n' '{"active":true}' \
 printf '%s\n' \
   '#!/usr/bin/env bash' \
   'set -euo pipefail' \
+  'if [[ "$1" == accept-light ]]; then' \
+  '  echo attempt >> "$HOME/light-attempts"' \
+  '  [[ ! -f "$HOME/defer-light" ]] || exit 1' \
+  '  echo "{\"ok\":true,\"status\":\"reserved\"}"' \
+  '  exit 0' \
+  'fi' \
   'site=""' \
   'while [[ $# -gt 0 ]]; do case "$1" in --site) site="$2"; shift 2 ;; *) shift ;; esac; done' \
-  'if [[ "$site" == crosstown ]]; then printf "%s\n" '\''{"ok":true,"owner":"bus"}'\''; else printf "%s\n" '\''{"ok":true,"owner":"legacy"}'\''; fi' \
+  'echo "{\"ok\":true,\"owner\":\"bus\"}"' \
   > "$TEST_HOME/.openclaw/bin/home-event-action"
 chmod 600 "$TEST_HOME/.openclaw/home-events/config/action-policy.json"
 chmod +x "$TEST_HOME/.openclaw/bin/home-event-action"
@@ -495,6 +525,32 @@ assert_call_count 6
 grep -Fqx \
   'finish-action --run-id run_11111111111111111111111111111111 --attempt-id attempt_33333333333333333333333333333333 --outcome skipped --verification policy_decision --reason-code delegated_to_event_bus' \
   "$JOURNAL_CALLS_FILE"
+
+# Cabin delegates lighting too. A fresh vacancy during cooldown cannot restart either robot.
+rm -f "$MARKER_DIR/cabin"
+write_state occupied confirmed_vacant crosstown crosstown
+: > "$TEST_HOME/light-attempts"
+: > "$CALLS_FILE"
+run_vacancy_actions
+test "$(wc -l < "$TEST_HOME/light-attempts")" -eq 1
+assert_call nest eco-site cabin on
+assert_call_count 1
+grep -Fq 'Cabin floomba: SKIPPED (cooldown)' "$TEST_HOME/.openclaw/logs/vacancy-actions.log"
+write_state confirmed_vacant occupied crosstown crosstown
+
+# Only the unconfirmed lighting handoff retries. No replay of other devices.
+rm -f "$MARKER_DIR/crosstown"
+: > "$TEST_HOME/light-attempts"
+: > "$TEST_HOME/defer-light"
+run_vacancy_actions
+test -f "$MARKER_DIR/crosstown-lights-pending"
+: > "$CALLS_FILE"
+rm "$TEST_HOME/defer-light"
+run_vacancy_actions
+run_vacancy_actions
+test ! -f "$MARKER_DIR/crosstown-lights-pending"
+test "$(wc -l < "$TEST_HOME/light-attempts")" -eq 2
+assert_call_count 0
 
 # An already-secure front door is intentionally silent. A successful lock
 # attempt still sends its existing notification.

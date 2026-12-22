@@ -26,14 +26,14 @@ Daily at 6:00 AM local
   start each idle Crosstown Roomba once for that local day
 ```
 
-The vacancy system piggybacks on the [presence detection](skills/presence/SKILL.md) system. When `state.json` changes, `launchd` triggers `vacancy-actions.sh`, which reads the occupancy field for each location and acts accordingly.
+The vacancy system piggybacks on the [presence detection](skills/presence/SKILL.md) system. When `state.json` changes, `launchd` triggers `vacancy-actions.sh`, which checks canonical occupancy and both original scan timestamps. Stale,
+invalid or mismatched evidence leaves device actions and markers unchanged.
 
 The runner writes a protected journal around its site-wide vacancy actions.
 The future-only vacancy adapter silently baselines existing history and then
-publishes completed runs into the event bus. A protected ownership policy
-delegates only Crosstown `all_lights` to the separate bus action worker; every
-other target and Cabin lighting retain their existing command order, retry,
-marker, notification, and exit behavior.
+publishes completed runs into the event bus. The tables below describe the
+tracked policy. Each site's installed policy determines [who executes lighting](#lighting-handoff).
+The runner sends cleaning requests to the same controller as Dog Walk.
 
 ## Trigger Conditions
 
@@ -93,10 +93,10 @@ history cannot be validated.
 
 | System | CLI | Action |
 |--------|-----|--------|
-| Hue lights | `hue --cabin all-off` | All lights off |
+| Hue lights | Event-bus reservation and guarded Hue worker | All lights off after fresh vacancy revalidation and exact readback |
 | Nest thermostats | `nest eco-site cabin on` | Preflight the exact site inventory and require confirmed Eco mode on Philly Solarium, Living Room, and Bedroom |
 | Eight Sleep Pods | `8sleep --location crosstown home <side>` | For each person confirmed at Crosstown, make Crosstown current; their Cabin side becomes away |
-| Roombas | `roomba start floomba` / `roomba start philly` | Both Roombas start cleaning |
+| Roombas | `roomba_automation.py --cabin-vacancy` | Recheck the vacancy cycle for each target. Record command acceptance only. |
 
 **On return to occupied:**
 
@@ -198,7 +198,7 @@ and readable traits; it cannot prove the provider will accept a future write.
 The October phone-replacement repair is recorded in the
 [Cabin enrollment record](plans/cabin-starlink-presence-enrollment.md#october-4-phone-replacement-repair)
 and [Crosstown canary record](plans/crosstown-strict-presence-canary.md#october-4-phone-replacement-repair).
-Use the [phone replacement procedure](skills/presence/SKILL.md#phone-replacement-or-transfer)
+Use the [phone replacement procedure](PRESENCE.md#phone-replacement-or-transfer)
 before changing protected bindings; enrollment traffic can otherwise activate
 this routine and Eight Sleep routing.
 
@@ -221,7 +221,22 @@ Roomba starts also honor the per-location Roomba Dashboard snooze at
 start; the remaining vacancy actions and general marker still proceed. An
 invalid snooze policy fails closed for Roomba starts.
 
-Crosstown Roomba decisions additionally use one protected record per local day
+The shared controller takes one lock per site for automatic commands. It
+writes a private `last-<robot>.json` receipt under
+`~/.openclaw/vacant-roomba/<site>/` immediately before each start attempt.
+A second trigger skips that robot for two hours, even after a restart or an
+uncertain command. Docking ignores start cooldowns and snoozes. Dog Walk
+still requires a fresh direct observation with both residents absent.
+Crosstown checks connectivity, battery, bin and mission state for both
+automatic paths. Cabin's CLI only confirms command acceptance. Manual CLI
+and dashboard controls remain independent.
+
+For rollout, choose a time with no active walk or cleaning run. Install the
+shared module before updating the callers and reload Dog Walk while idle so
+the long-running process uses it. Old in-memory cooldowns are unavailable
+after reload. Allow two hours after the last start before switching.
+
+Crosstown vacancy decisions additionally use one protected record per local day
 under `~/.openclaw/vacant-roomba/crosstown/runs/`. The vacancy-transition run
 and the 6:00 AM run share this ledger, so whichever evaluates first consumes
 that day's decision and the other cannot duplicate it. Intent is written
@@ -288,21 +303,42 @@ lights, locks, HVAC, Roombas, or other device actions. Cat transfer eligibility
 therefore resumes from the re-confirmation time and still requires a newer
 destination litter-box event plus its full settle window.
 
-## Crosstown lighting handoff
+## Lighting handoff
 
 `~/.openclaw/home-events/config/action-policy.json` is the exact ownership
-boundary. With the current policy, `vacancy-actions.sh` journals Crosstown Hue
-as `delegated_to_event_bus` and continues every remaining vacancy action. Cabin
-Hue remains legacy-owned. Missing or inactive policy preserves legacy
-ownership; an invalid protected policy fails closed for the affected Hue
-target so two authorities cannot issue the same command.
+boundary. The tracked policy assigns `all_lights` to the bus at both homes.
+An older installed policy can still assign Cabin to the runner. The runner
+requests `accept-light` for the exact vacancy transition and records
+`delegated_to_event_bus` only after a reservation or its duplicate is confirmed.
+A pending marker permits retry for up to ten minutes on subsequent evaluations
+of that same vacancy. The general marker prevents replay of other actions.
+An arrival clears the lighting marker. The journal adapter can independently
+reach the same reservation, deduplicated by cycle and target. Missing or
+inactive policy keeps legacy ownership. An invalid policy blocks that target.
 
 The bus reserves one `all_lights` action for the exact vacancy cycle. Before
 execution it requires the canonical presence file and protected producer state
-to match by hash, be fresh, and still report Crosstown `confirmed_vacant`. It
-reads Hue group 0 first, sends at most one `all-off` command only when needed,
+to match by hash, be fresh, and still report `confirmed_vacant` for that site. It
+reads Hue group 0 first, revalidates the vacancy, sends at most one `all-off` command only when needed,
 and requires an all-off readback. A prior claimed attempt is terminal
 `outcome_unknown` after restart and is never replayed.
+
+### Attended lighting change
+
+1. Deploy the matching worker and runner first. Check the worker is healthy
+   and the vacancy adapter is current. Wait until the runner and worker are
+   idle with no pending handoff, old journal backlog or pending or claimed
+   actions. The policy hash covers all targets.
+2. Save a protected copy of the installed policy. Compare it to the tracked
+   policy, preserve the installed feeder modes and change only the Cabin
+   lighting owner using `home-event-action install-policy` with the reviewed
+   policy on stdin. Routine pulls leave the installed policy alone.
+3. Run `home-event-action ownership --site cabin --target all_lights` and
+   repeat for Crosstown. Expect `bus` for each. At the next natural vacancy
+   verify one reservation and group readback. Keep existing vacancy markers.
+   To roll back, use the same idle checks and restore the saved policy.
+
+### Retired routines
 
 Crosstown's separate `daily_automations` policy was retired on 2026-09-17
 after the owner intentionally deleted its three managed Hue routines. The
@@ -334,7 +370,8 @@ IDs and credentials are never persisted there.
 | `~/.openclaw/bin/vacancy-event-adapter.py` | Future-only journal-to-bus adapter |
 | `~/.openclaw/bin/home-event-action` | Exact ownership, reservation, status, and canary interface |
 | `~/.openclaw/home-events/config/action-policy.json` | Protected per-site target ownership policy |
-| `~/.openclaw/bin/crosstown-vacant-roomba.py` | Shared departure/daily Crosstown Roomba controller |
+| `~/.openclaw/bin/roomba_automation.py` | Shared automatic start and dock controller |
+| `~/.openclaw/bin/crosstown-vacant-roomba.py` | Vacancy and daily Crosstown cleaning policy |
 | `~/.openclaw/vacancy-actions/journal/` | Owner-only bounded run and vacancy-cycle records |
 | `~/.openclaw/vacant-roomba/crosstown/runs/` | Owner-only per-local-day cleaning decisions |
 | `~/.openclaw/vacant-roomba/crosstown/latest-status.json` | Owner-only latest evaluation projection for the Roomba Dashboard |
@@ -362,7 +399,7 @@ tail -50 ~/.openclaw/logs/crosstown-vacant-roomba.log
 
 Check current occupancy:
 ```bash
-cat ~/.openclaw/presence/state.json | python3 -m json.tool
+presence status
 ```
 
 Check marker state:

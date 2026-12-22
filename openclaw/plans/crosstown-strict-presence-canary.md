@@ -102,7 +102,7 @@ receipts, and the Mini's final audit are retained under each host's
 `~/.openclaw/presence-phone-repair-crosstown-20261004/` directory. Full network
 addresses remain on the owning host, not in these docs. See the
 [Cabin correction record](cabin-starlink-presence-enrollment.md#october-4-phone-replacement-repair)
-and [replacement procedure](../skills/presence/SKILL.md#phone-replacement-or-transfer).
+and [replacement procedure](../PRESENCE.md#phone-replacement-or-transfer).
 These checks establish the repair, not a new sleeping-phone or hour-long soak.
 
 ## October 12 registration repair

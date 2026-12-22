@@ -60,7 +60,9 @@ order.
 The dashboard reads `~/.openclaw/presence/state.json` and its
 `home-events-outbox/producer-state.json` integrity receipt every ten seconds.
 Reads require protected, bounded regular files; state hash and evaluation
-timestamp must match. It never invokes a scanner, triggers presence evaluation,
+timestamp must match. The shared reader also checks both original site scans
+for freshness and agreement with the evaluation. The dashboard never invokes
+a scanner, triggers presence evaluation,
 writes presence state, changes bindings, or invokes vacancy actions.
 
 Display follows **home occupancy**, without selecting a preferred resident.

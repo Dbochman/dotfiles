@@ -97,6 +97,9 @@ REQUIRED_HELPERS = {
     "bin/cielo-reauth": "cielo reauth helper\n",
     "bin/cat-dashboard.py": "cat dashboard server\n",
     "bin/tasks-dashboard.py": "household tasks dashboard server\n",
+    "bin/presence": "read-only presence CLI\n",
+    "bin/presence_state.py": "shared presence reader\n",
+    "bin/roomba_automation.py": "shared automatic Roomba controller\n",
     "bin/crosstown-vacant-roomba.py": "vacant roomba controller\n",
     "bin/roomba-dashboard.py": "roomba dashboard server\n",
     "bin/litter-robot": "litter robot wrapper\n",
@@ -332,6 +335,42 @@ class DeploymentContractTests(unittest.TestCase):
 
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assert_skill_copy_is_sanitized(destination)
+
+    def test_presence_runtime_is_pinned_and_cannot_overwrite_an_old_release(self):
+        source = self.root / "source"
+        version = re.search(
+            r'^PRESENCE_RUNTIME_DIR="(presence-v[0-9]+)"$', PRESENCE_SCANNER.read_text(), re.M
+        ).group(1)
+        release = source / version
+        release.mkdir(parents=True)
+        destination = self.root / "scripts"
+        destination.mkdir()
+        for name in ("publisher.cjs", "evaluator.cjs"):
+            (release / name).write_bytes((PRESENCE_SCANNER.parent / version / name).read_bytes())
+
+        def install():
+            return self.run_bash(
+                'source "$1"; openclaw_install_presence_runtime "$2" "$3" "$4"',
+                DEPLOYMENT_LIB, PRESENCE_SCANNER, source, destination,
+            )
+
+        original = (release / "publisher.cjs").read_bytes()
+        (release / "publisher.cjs").write_bytes(original + b" // changed")
+        self.assertNotEqual(install().returncode, 0)
+        self.assertFalse((destination / version).exists())
+        (release / "publisher.cjs").write_bytes(original)
+        for _ in range(2):
+            result = install()
+            self.assertEqual(result.returncode, 0, result.stderr)
+        installed = destination / version / "evaluator.cjs"
+        self.assertEqual(installed.read_bytes(), (release / installed.name).read_bytes())
+        self.assertEqual(stat.S_IMODE(installed.stat().st_mode), 0o600)
+        installed.write_bytes(b"prior version")
+        self.assertNotEqual(install().returncode, 0)
+        self.assertEqual(installed.read_bytes(), b"prior version")
+        pull = DOTFILES_PULL.read_text()
+        self.assertLess(pull.index("openclaw_install_presence_runtime"),
+                        pull.index("openclaw_atomic_install_presence_scanner"))
 
     def test_presence_scanner_exact_hash_approval_fails_closed(self) -> None:
         scanner = self.root / "presence-detect.sh"
@@ -624,7 +663,10 @@ class DeploymentContractTests(unittest.TestCase):
         for relative, contents in REQUIRED_HELPERS.items():
             deployed = destination / relative
             self.assertEqual(deployed.read_text(encoding="utf-8"), contents)
-            mode = 0o644 if relative.startswith(("bin/pinchtab-browser-", "bluetooth/")) or relative in {"bin/nest-oauth.py", "bin/nest_routing.py"} else 0o755
+            mode = 0o644 if relative.startswith(("bin/pinchtab-browser-", "bluetooth/")) or relative in {
+                "bin/nest-oauth.py", "bin/nest_routing.py", "bin/presence_state.py",
+                "bin/roomba_automation.py",
+            } else 0o755
             self.assertEqual(stat.S_IMODE(deployed.stat().st_mode), mode)
         for _, (destination_relative, contents) in REQUIRED_PROTECTED_FILES.items():
             deployed = destination / destination_relative

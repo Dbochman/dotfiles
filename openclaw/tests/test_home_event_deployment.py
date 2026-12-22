@@ -39,8 +39,12 @@ class HomeEventDeploymentTests(unittest.TestCase):
                 path = OPENCLAW / "launchagents" / f"com.openclaw.presence-{site}.plist"
                 payload = plistlib.loads(path.read_bytes())
                 self.assertEqual(payload["StartInterval"], interval)
-                self.assertEqual(payload["ProgramArguments"][-1], site)
-                self.assertTrue(payload["ProgramArguments"][1].endswith("/presence-detect.sh"))
+                wrapper = ("presence-checked-run.py" if site == "cabin"
+                           else "presence-crosstown-run.py")
+                self.assertEqual(payload["ProgramArguments"], [
+                    "/usr/bin/python3", f"/Users/dbochman/.openclaw/bin/{wrapper}",
+                    *(["cabin"] if site == "cabin" else []),
+                ])
         receiver = plistlib.loads(
             (OPENCLAW / "launchagents" / "com.openclaw.presence-receive.plist").read_bytes()
         )

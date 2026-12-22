@@ -24,7 +24,12 @@ import secrets
 import sqlite3
 import stat
 import sys
+import time
 from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Sequence, Tuple
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import Presence  # noqa: E402
 
 
 SCHEMA_VERSION = 8
@@ -50,7 +55,6 @@ ACCESS_ATTENTION_LAST_REVIEWED_EPOCH = "access_attention_last_reviewed_epoch"
 RING_LIVE_MAX_AGE = dt.timedelta(seconds=60)
 RING_BACKFILL_MAX_AGE = dt.timedelta(minutes=15)
 WHISKER_MAX_AGE = dt.timedelta(days=30)
-PRESENCE_MAX_AGE_SECONDS = 30 * 60
 AUGUST_OBSERVE_STAGE_CODES = frozenset(
     {
         "observe_transport_unavailable",
@@ -507,6 +511,10 @@ class RuntimePaths:
     @property
     def delivery_lock(self) -> Path:
         return self.state / "delivery.lock"
+
+    @property
+    def camera_lock(self) -> Path:
+        return self.state / "camera.lock"
 
     @property
     def action_lock(self) -> Path:
@@ -1294,7 +1302,8 @@ def _open_private_regular(path: Path, flags: int, mode: int = 0o600) -> int:
             or stat.S_IMODE(metadata.st_mode) & 0o077
         ):
             raise ConfigError("private_file_permissions")
-        os.fchmod(descriptor, 0o600)
+        if stat.S_IMODE(metadata.st_mode) != 0o600:
+            os.fchmod(descriptor, 0o600)
     except Exception:
         os.close(descriptor)
         raise
@@ -1679,87 +1688,7 @@ def _whisker_adapter_status(paths: RuntimePaths, now: str) -> Mapping[str, Any]:
 
 
 def _presence_freshness(paths: RuntimePaths, now: str) -> Mapping[str, Any]:
-    directory = paths.root.parent / "presence"
-    now_value = _parse_now(now)
-    maximum = 1024 * 1024
-
-    def snapshot(name: str) -> tuple[dict, dict]:
-        result = {
-            "health": "degraded",
-            "observed_at": None,
-            "age_seconds": None,
-            "error_code": "presence_unavailable",
-        }
-        try:
-            _assert_private_directory(directory)
-            descriptor = os.open(
-                directory / name,
-                os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
-            )
-            with os.fdopen(descriptor, "rb") as stream:
-                metadata = os.fstat(stream.fileno())
-                if (
-                    not stat.S_ISREG(metadata.st_mode)
-                    or metadata.st_uid != os.geteuid()
-                    or stat.S_IMODE(metadata.st_mode) & 0o077
-                    or not 0 < metadata.st_size <= maximum
-                ):
-                    return {}, result
-                payload = _decode_json(
-                    stream.read(maximum + 1),
-                    max_bytes=maximum,
-                    code="presence_invalid",
-                )
-            if not isinstance(payload, dict):
-                raise PayloadError("presence_invalid")
-            observed_at, observed = _parse_timestamp(
-                payload.get("timestamp"), "presence_invalid"
-            )
-        except (HomeEventError, OSError, ValueError, OverflowError, RecursionError):
-            return {}, result
-        age = (now_value - observed).total_seconds()
-        result.update(observed_at=observed_at, age_seconds=max(0, int(age)))
-        if age < -300:
-            result["error_code"] = "presence_future"
-        elif age >= PRESENCE_MAX_AGE_SECONDS:
-            result["error_code"] = "presence_stale"
-        else:
-            result.update(health="ok", error_code=None)
-        return payload, result
-
-    canonical, evaluation = snapshot("state.json")
-    sites = {}
-    for site in SITES:
-        payload, result = snapshot(f"{site}-scan.json")
-        if result["health"] == "ok":
-            people = payload.get("presence")
-            site_state = canonical.get(site)
-            if (
-                payload.get("location") != site
-                or not isinstance(people, dict)
-                or any(
-                    not isinstance(people.get(person), dict)
-                    or type(people[person].get("present")) is not bool
-                    for person in ("Dylan", "Julia")
-                )
-                or not isinstance(site_state, dict)
-                or type(site_state.get("fresh")) is not bool
-                or site_state.get("occupancy")
-                not in ("occupied", "confirmed_vacant", "possibly_vacant")
-            ):
-                result.update(health="degraded", error_code="presence_invalid")
-            elif site_state["fresh"] is not True:
-                result.update(health="degraded", error_code="presence_not_fresh")
-        sites[site] = result
-    degraded = evaluation["health"] != "ok" or any(
-        result["health"] != "ok" for result in sites.values()
-    )
-    return {
-        "health": "degraded" if degraded else "ok",
-        "max_age_seconds": PRESENCE_MAX_AGE_SECONDS,
-        "evaluation": evaluation,
-        "sites": sites,
-    }
+    return Presence(paths.root.parent / "presence/state.json", _parse_now(now)).freshness
 
 
 def _fsync_directory(path: Path) -> None:
@@ -3217,7 +3146,7 @@ class EventStore:
         if connection.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
             raise ConfigError("database_foreign_keys")
 
-    def check_schema(self) -> None:
+    def check_schema(self, *, integrity: bool = True, version_only: bool = False) -> None:
         with contextlib.closing(self.connect(read_only=True)) as connection:
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
             if str(journal_mode).lower() != "wal":
@@ -3227,6 +3156,8 @@ class EventStore:
             ).fetchall()
             if [row["version"] for row in versions] != [SCHEMA_VERSION]:
                 raise ConfigError("database_schema")
+            if version_only:
+                return
             tables = {
                 row["name"]
                 for row in connection.execute(
@@ -3244,8 +3175,7 @@ class EventStore:
                 }
                 if actual != expected:
                     raise ConfigError("database_schema")
-            integrity = connection.execute("PRAGMA quick_check").fetchone()[0]
-            if integrity != "ok":
+            if integrity and connection.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 raise ConfigError("database_integrity")
 
     @staticmethod
@@ -3278,15 +3208,15 @@ class EventStore:
         return str(row["mode"])
 
     def set_runtime_mode(self, mode: str) -> Mapping[str, Any]:
-        descriptor = _open_private_regular(self.paths.delivery_lock, os.O_RDONLY)
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
+        # Serialize rollback with both workers without serializing them with
+        # each other. Acquire camera first so slow inference never stalls sends.
+        with contextlib.ExitStack() as stack:
+            for path, flags in ((self.paths.camera_lock, os.O_RDWR | os.O_CREAT),
+                                (self.paths.delivery_lock, os.O_RDONLY)):
+                descriptor = _open_private_regular(path, flags)
+                stack.callback(os.close, descriptor)
+                fcntl.flock(descriptor, fcntl.LOCK_EX)
             return self._set_runtime_mode_locked(mode)
-        finally:
-            try:
-                fcntl.flock(descriptor, fcntl.LOCK_UN)
-            finally:
-                os.close(descriptor)
 
     def _set_runtime_mode_locked(self, mode: str) -> Mapping[str, Any]:
         if mode not in RUNTIME_MODES:
@@ -3930,12 +3860,19 @@ class EventStore:
                 """
                 DELETE FROM incidents
                 WHERE state != 'open' AND updated_at < ?
+                  AND id NOT IN (
+                    SELECT id FROM incidents WHERE state = 'expired_unresolved'
+                      AND summary_code = 'access_expired_unresolved'
+                    ORDER BY updated_at DESC, id DESC
+                    LIMIT MAX(0, COALESCE((SELECT value FROM service_counters WHERE name=?),0)
+                               - COALESCE((SELECT value FROM service_counters WHERE name=?),0))
+                  )
                   AND NOT EXISTS (
                     SELECT 1 FROM notification_outbox n
                     WHERE n.incident_id = incidents.id
                   )
                 """,
-                (accepted_cutoff,),
+                (accepted_cutoff, ACCESS_INCIDENTS_EXPIRED, ACCESS_ATTENTION_REVIEWED),
             )
             deleted["incidents"] = cursor.rowcount
             cursor = connection.execute(
@@ -4152,6 +4089,9 @@ class EventStore:
             )
             if not prune_due:
                 return False
+        # Run the database-wide check before the daily retention transaction.
+        # A failed check leaves the maintenance marker due for the next tick.
+        self.check_schema()
         return (
             self._prune(
                 now=now,
@@ -4313,6 +4253,11 @@ class EventStore:
                 0, counters.get(ACCESS_ATTENTION_REVIEWED, 0)
             )
             pending_attention = max(0, expired_attention - reviewed_attention)
+            attention_details = [dict(row) for row in connection.execute(
+                """SELECT incident_uid, site, updated_at FROM incidents
+                   WHERE state = 'expired_unresolved' AND summary_code = 'access_expired_unresolved'
+                   ORDER BY updated_at DESC, id DESC LIMIT ?""", (min(20, pending_attention),)
+            )]
             latest_attention = connection.execute(
                 """
                 SELECT MAX(updated_at) AS updated_at FROM incidents
@@ -4412,6 +4357,7 @@ class EventStore:
                     },
                 },
                 "camera": {
+                    "last_30_days": _camera_history(connection, checked_at),
                     "health": camera_runtime["health"],
                     "degradation": {
                         "active": camera_degradation_active,
@@ -4473,6 +4419,8 @@ class EventStore:
                         pending_attention > 0 or delivery_attention["pending"] > 0
                     ),
                     "expired_unresolved": expired_attention,
+                    "pending_incidents": attention_details,
+                    "pending_without_displayed_detail": pending_attention - len(attention_details),
                     "reviewed": min(reviewed_attention, expired_attention),
                     "pending": pending_attention,
                     "latest_at": latest_attention,
@@ -4639,6 +4587,25 @@ class EventStore:
                 """,
                 (incident_uid,),
             ).fetchall()
+            delivery = [dict(row) for row in connection.execute(
+                """SELECT n.status, n.attempt_count, n.last_attempt_at, n.sent_at,
+                          n.error_code, n.camera_result, n.reviewed_at, n.review_outcome
+                   FROM notification_outbox n JOIN incidents i ON i.id = n.incident_id
+                   WHERE i.incident_uid = ? ORDER BY n.id DESC LIMIT 20""", (incident_uid,)
+            )]
+            camera = []
+            for row in connection.execute(
+                """SELECT DISTINCT ce.id, ce.state, ce.trigger_at, ce.completed_at,
+                          ce.snapshot_30_result, ce.snapshot_60_result, ce.result, ce.error_code
+                   FROM camera_evaluations ce
+                   JOIN camera_evaluation_events link ON link.evaluation_id = ce.id
+                   JOIN incident_events ie ON ie.event_id = link.event_id
+                   JOIN incidents i ON i.id = ie.incident_id
+                   WHERE i.incident_uid = ? ORDER BY ce.id DESC LIMIT 20""", (incident_uid,)
+            ):
+                evaluation = dict(row)
+                evaluation["checks"] = camera_checks(connection, evaluation.pop("id"))
+                camera.append(evaluation)
         events = []
         for row in rows:
             item = dict(row)
@@ -4647,9 +4614,60 @@ class EventStore:
         return {
             "schema_version": 1,
             "incident": dict(incident),
+            "delivery": delivery,
+            "camera": camera,
             "events": events,
             "decisions": [dict(row) for row in decision_rows],
         }
+
+
+def camera_checks(connection: sqlite3.Connection, evaluation_id: int) -> list[dict]:
+    # Optional, backwards-compatible diagnostics. Old v8 evaluations have no
+    # per-target records. Reading status or explaining them never creates data.
+    if not connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='camera_checks'"
+    ).fetchone():
+        return []
+    return [dict(row) for row in connection.execute(
+        """SELECT offset_seconds, provider, camera, result, error_code
+           FROM camera_checks WHERE evaluation_id = ?
+           ORDER BY offset_seconds, provider, camera LIMIT 12""", (evaluation_id,)
+    )]
+
+
+def _camera_history(connection: sqlite3.Connection, now: str) -> dict:
+    cutoff = _format_timestamp(_parse_now(now) - dt.timedelta(days=30))
+    counts = dict(connection.execute(
+        """SELECT CASE WHEN error_code = 'presence_not_vacant' THEN 'cancelled'
+                       WHEN error_code = 'mode_rollback' THEN 'rolled_back'
+                       ELSE result END AS outcome, COUNT(*)
+           FROM camera_evaluations WHERE completed_at >= ? AND result IS NOT NULL
+           GROUP BY outcome""", (cutoff,)
+    ))
+    history = {
+        "outcomes": counts,
+        "last_conclusive_at": connection.execute(
+            """SELECT MAX(completed_at) FROM camera_evaluations
+               WHERE result IN ('person_visible','no_person_visible')"""
+        ).fetchone()[0],
+        "evaluation_errors": dict(connection.execute(
+            """SELECT error_code, COUNT(*) FROM camera_evaluations
+               WHERE completed_at >= ? AND error_code IS NOT NULL
+                 AND error_code NOT IN ('presence_not_vacant', 'mode_rollback')
+               GROUP BY error_code ORDER BY COUNT(*) DESC, error_code LIMIT 20""", (cutoff,)
+        )),
+        "checks": [],
+    }
+    if connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='camera_checks'"
+    ).fetchone():
+        history["checks"] = [dict(row) for row in connection.execute(
+            """SELECT c.provider, c.result, c.error_code, COUNT(*) AS count
+               FROM camera_checks c JOIN camera_evaluations e ON e.id = c.evaluation_id
+               WHERE e.completed_at >= ?
+               GROUP BY c.provider, c.result, c.error_code ORDER BY 1, 2, 3""", (cutoff,)
+        )]
+    return history
 
 
 def _receipt_uid(secret: bytes, source: str, filename: str) -> str:
@@ -4672,9 +4690,7 @@ def ingest_once(
     if limit < 1 or limit > 1000:
         raise PayloadError("invalid_ingest_limit")
     paths = validate_runtime(root)
-    secret = _load_secret(paths)
     store = EventStore(paths, clock=clock)
-    store.check_schema()
     lock_descriptor = _open_private_regular(paths.ingest_lock, os.O_RDWR)
     try:
         try:
@@ -4690,6 +4706,9 @@ def ingest_once(
                     continue
                 candidates.append((queued_at, source, path))
         candidates.sort(key=lambda item: (item[0], item[2].name, item[1]))
+        store.check_schema(integrity=False, version_only=not candidates)
+        if candidates:
+            secret = _load_secret(paths)
         result = IngestResult()
         for _queued_at, source, path in candidates[:limit]:
             receipt = _receipt_uid(secret, source, path.name)
@@ -4717,7 +4736,13 @@ def ingest_once(
                 cleanup_pending = True
             result = result.incremented(outcome, cleanup_pending)
         store.prune_if_due(checkpoint=False)
-        store.write_status_best_effort()
+        # The ingester owns the idle heartbeat. Interactive status is always live.
+        try:
+            age = time.time() - paths.status.lstat().st_mtime
+        except OSError:
+            age = 30
+        if candidates or not 0 <= age < 30:
+            store.write_status_best_effort()
         return result
     finally:
         try:
@@ -4788,7 +4813,7 @@ def build_parser() -> argparse.ArgumentParser:
     recent.add_argument("--json", action="store_true")
     incidents = agent_commands.add_parser("incidents")
     incidents.add_argument("--site", choices=SITES)
-    incidents.add_argument("--state", choices=("open", "resolved", "all"), default="open")
+    incidents.add_argument("--state", choices=("open", "resolved", "expired_unresolved", "all"), default="open")
     incidents.add_argument("--since", default="24h")
     incidents.add_argument("--json", action="store_true")
     explain = agent_commands.add_parser("explain")
@@ -4813,6 +4838,9 @@ def run_operator(args: argparse.Namespace) -> Mapping[str, Any]:
             "mode": store.runtime_mode(),
             "delivery_policy": delivery_policy_projection(paths),
         }
+    if args.command == "ingest-once":
+        result = ingest_once(root, limit=args.limit)
+        return {"ok": True, **dataclasses.asdict(result)}
     if args.command == "enqueue":
         data = sys.stdin.buffer.read(MAX_STDIN_BYTES + 1)
         event = enqueue_event(root, args.source, data)
@@ -4833,9 +4861,6 @@ def run_operator(args: argparse.Namespace) -> Mapping[str, Any]:
         }
     if args.command == "set-mode":
         return {"ok": True, **store.set_runtime_mode(args.mode)}
-    if args.command == "ingest-once":
-        result = ingest_once(root, limit=args.limit)
-        return {"ok": True, **dataclasses.asdict(result)}
     if args.command == "status":
         return store.status_snapshot()
     if args.command == "prune":

@@ -11,13 +11,13 @@ from pathlib import Path
 import re
 import secrets
 import sqlite3
-import stat
 import sys
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Mapping
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import read_presence  # noqa: E402
 from home_event_bus import (  # noqa: E402
     CAMERA_SNAPSHOT_OFFSETS_SECONDS,
     EventStore,
@@ -35,7 +35,6 @@ from home_event_action import (  # noqa: E402
 
 
 CONSUMER = "correlator"
-PRESENCE_MAX_AGE = timedelta(minutes=30)
 INCIDENT_GRACE = timedelta(minutes=15)
 ROUTINE_QUIET = timedelta(minutes=20)
 ACCESS_MAX_AGE = timedelta(hours=24)
@@ -75,43 +74,6 @@ def parse_time(value: Any) -> datetime:
 
 def format_time(value: datetime) -> str:
     return value.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-
-
-def read_presence(path: Path, now: datetime) -> Mapping[str, str]:
-    """Return fail-closed per-site modes without exposing resident details."""
-
-    unknown = {"cabin": "uncertain", "crosstown": "uncertain"}
-    try:
-        metadata = path.lstat()
-        if (
-            stat.S_ISLNK(metadata.st_mode)
-            or not stat.S_ISREG(metadata.st_mode)
-            or metadata.st_uid != os.geteuid()
-            or stat.S_IMODE(metadata.st_mode) & 0o077
-            or metadata.st_size <= 0
-            or metadata.st_size > 1024 * 1024
-        ):
-            return unknown
-        payload = json.loads(path.read_text(encoding="utf-8"))
-        observed = parse_time(payload.get("timestamp"))
-        if observed > now + timedelta(minutes=5) or now - observed > PRESENCE_MAX_AGE:
-            return unknown
-        result: dict[str, str] = {}
-        for site in ("cabin", "crosstown"):
-            site_state = payload.get(site)
-            if not isinstance(site_state, dict) or site_state.get("fresh") is not True:
-                result[site] = "uncertain"
-                continue
-            occupancy = site_state.get("occupancy")
-            if occupancy == "confirmed_vacant":
-                result[site] = "vacant"
-            elif occupancy == "occupied":
-                result[site] = "occupied"
-            else:
-                result[site] = "uncertain"
-        return result
-    except (OSError, ValueError, TypeError, json.JSONDecodeError, CorrelatorError):
-        return unknown
 
 
 class ShadowCorrelator:
@@ -988,8 +950,22 @@ class ShadowCorrelator:
         return shadow_decisions, reservations
 
     def run_once(self, *, limit: int = 20) -> Mapping[str, Any]:
-        presence = read_presence(self.presence_state, self.now())
-        claimed = self.store.claim_deliveries(CONSUMER, limit=limit)
+        # A read-only hint can defer newly queued work by at most one tick.
+        # Real claims still validate leases under the store's write lock.
+        with closing(self.store.connect(read_only=True)) as connection:
+            enabled, queued, incidents = connection.execute(
+                """SELECT enabled,
+                          EXISTS(SELECT 1 FROM consumer_deliveries
+                                 WHERE consumer_name = ? AND status IN ('pending','leased')),
+                          EXISTS(SELECT 1 FROM incidents WHERE state='open')
+                   FROM consumers WHERE name = ?""",
+                (CONSUMER, CONSUMER),
+            ).fetchone() or (False, False, False)
+        if queued or not enabled or not 1 <= limit <= 100:
+            claimed = self.store.claim_deliveries(CONSUMER, limit=limit)
+        else:
+            claimed = {"deliveries": []}
+        presence = read_presence(self.presence_state, self.now()) if queued or incidents else {}
         acknowledged = 0
         dead = 0
         deliveries = sorted(
@@ -1019,7 +995,9 @@ class ShadowCorrelator:
         }
         try:
             with closing(self.store.connect()) as connection:
-                connection.execute("BEGIN IMMEDIATE")
+                # Settlement and relocation can become eligible without
+                # new bus events. Acquire a writer only for a real reservation.
+                connection.execute("BEGIN")
                 cat_transfers = reserve_cat_transfers(
                     connection,
                     root=self.paths.root,
@@ -1036,9 +1014,12 @@ class ShadowCorrelator:
                 "retries": 0,
                 "shadowed": 0,
             }
-        expired = self._expire_incidents()
-        shadow_decisions, reservations = self._finalize_decisions(presence)
-        self.store.write_status_best_effort()
+        expired = shadow_decisions = reservations = 0
+        if incidents or acknowledged:
+            expired = self._expire_incidents()
+            shadow_decisions, reservations = self._finalize_decisions(presence)
+        if acknowledged or dead or expired or shadow_decisions or reservations or cat_transfers["reserved"]:
+            self.store.write_status_best_effort()
         return {
             "ok": True,
             "mode": self.store.runtime_mode(),

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
+umask 077
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 EVALUATOR="$REPO_ROOT/openclaw/workspace/scripts/presence-detect.sh"
@@ -276,8 +277,8 @@ rm -f \
   "$MARKER_DIR/crosstown" \
   "$MARKER_DIR/8sleep-dylan-home" \
   "$MARKER_DIR/8sleep-julia-home"
-printf '%s\n' cabin > "$MARKER_DIR/8sleep-dylan-home"
-printf '%s\n' crosstown > "$MARKER_DIR/8sleep-julia-home"
+printf '%s:both\n' cabin > "$MARKER_DIR/8sleep-dylan-home"
+printf '%s:both\n' crosstown > "$MARKER_DIR/8sleep-julia-home"
 : > "$CALLS_FILE"
 
 write_scan "$PRESENCE_DIR/cabin-scan.json" cabin "$fresh_1" true false
@@ -371,8 +372,8 @@ exercise_marker_ambiguity() {
     "$occupied" "$cabin_vacancy_occupancy" "$crosstown_vacancy_occupancy"
 
   printf '%s\n' existing-vacancy > "$MARKER_DIR/$vacant"
-  printf '%s\n' "$occupied" > "$MARKER_DIR/8sleep-dylan-home"
-  printf '%s\n' "$occupied" > "$MARKER_DIR/8sleep-julia-home"
+  printf '%s:own\n' "$occupied" > "$MARKER_DIR/8sleep-dylan-home"
+  printf '%s:own\n' "$occupied" > "$MARKER_DIR/8sleep-julia-home"
   : > "$CALLS_FILE"
 
   # Fresh positives at both locations only veto vacancy. They retain the last
@@ -398,8 +399,8 @@ exercise_marker_ambiguity() {
   # clear its marker. Mark the newly vacant opposite side to suppress its
   # already-dispatched actions while this branch is exercised.
   printf '%s\n' existing-vacancy > "$MARKER_DIR/$occupied"
-  printf '%s\n' "$vacant" > "$MARKER_DIR/8sleep-dylan-home"
-  printf '%s\n' "$vacant" > "$MARKER_DIR/8sleep-julia-home"
+  printf '%s:own\n' "$vacant" > "$MARKER_DIR/8sleep-dylan-home"
+  printf '%s:own\n' "$vacant" > "$MARKER_DIR/8sleep-julia-home"
   if [[ "$vacant" == "cabin" ]]; then
     write_all_presence "$fresh_3" true "$fresh_4" false
     cabin_vacancy_occupancy=occupied

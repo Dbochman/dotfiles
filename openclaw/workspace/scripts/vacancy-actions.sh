@@ -19,7 +19,7 @@ PRESENCE_DIR="$HOME/.openclaw/presence"
 STATE_FILE="$PRESENCE_DIR/state.json"
 MARKER_DIR="$PRESENCE_DIR/vacancy-dispatched"
 LOG_FILE="$HOME/.openclaw/logs/vacancy-actions.log"
-ROOMBA_SNOOZE_FILE="${ROOMBA_SNOOZE_FILE:-$HOME/.openclaw/dog-walk/snooze.json}"
+ROOMBA_CONTROLLER="$(dirname "$0")/../../bin/roomba_automation.py"
 VACANCY_ACTION_JOURNAL="${VACANCY_ACTION_JOURNAL:-$HOME/.openclaw/bin/vacancy-action-journal.py}"
 VACANCY_JOURNAL_PYTHON="${VACANCY_JOURNAL_PYTHON:-/opt/homebrew/bin/python3}"
 CROSSTOWN_VACANT_ROOMBA="${CROSSTOWN_VACANT_ROOMBA:-$HOME/.openclaw/bin/crosstown-vacant-roomba.py}"
@@ -183,6 +183,65 @@ action_owner() {
   esac
 }
 
+# Only an accepted reservation or an existing reservation for this exact
+# cycle counts as delegated. The bus worker owns command execution and readback.
+accept_light() {
+  local site="$1" changed="$2" output
+  output=$("$HOME_EVENT_ACTION" accept-light --site "$site" --changed-at "$changed" 2>/dev/null) || return 1
+  printf '%s' "$output" | "$VACANCY_JOURNAL_PYTHON" -c '
+import json, sys
+value = json.load(sys.stdin)
+sys.exit(0 if value.get("ok") is True and value.get("status") in ("reserved", "duplicate") else 1)
+' 2>/dev/null || return 1
+  rm -f "$MARKER_DIR/$site-lights-pending"
+}
+
+retry_light() {
+  local site="$1" changed="$2" pending="$MARKER_DIR/$1-lights-pending"
+  [[ -f "$pending" && ! -L "$pending" ]] || return 0
+  local cycle started now
+  now=$(date +%s)
+  if ! read -r cycle started < "$pending" || [[ "$cycle" != "$changed" ]] || \
+      [[ ! "$started" =~ ^[0-9]{10}$ ]] || (( now < started || now - started >= 600 )); then
+    rm -f "$pending"
+    log "  $site lighting handoff expired or superseded"
+  elif [[ "$(action_owner "$site" all_lights)" == bus ]] && accept_light "$site" "$changed"; then
+    log "  $site lighting handoff accepted on retry"
+  fi
+}
+
+vacancy_lights() {
+  local site="$1" changed="$2" pending="$MARKER_DIR/$1-lights-pending"
+  journal_begin_action all_lights turn_off
+  case "$(action_owner "$site" all_lights)" in
+    bus)
+      if ! (umask 077; printf '%s %s\n' "$changed" "$(date +%s)" > "$pending.$$" && mv "$pending.$$" "$pending"); then
+        log "  WARN: $site lighting retry marker unavailable"
+      fi
+      if accept_light "$site" "$changed"; then
+        journal_finish_action skipped policy_decision delegated_to_event_bus
+        log "  $site lighting handoff accepted"
+      else
+        journal_finish_action failed none command_failed
+        log "  WARN: $site lighting handoff unconfirmed"
+      fi
+      ;;
+    legacy)
+      if hue "--$site" all-off >> "$LOG_FILE" 2>&1; then
+        journal_finish_action command_accepted command_exit completed
+        log "  $site lights: OFF"
+      else
+        journal_finish_action failed command_exit command_failed
+        log "  ERROR: Failed to turn off $site lights"
+      fi
+      ;;
+    *)
+      journal_finish_action skipped policy_decision policy_invalid_fail_closed
+      log "  WARN: $site lights skipped because ownership is unsafe"
+      ;;
+  esac
+}
+
 # Load cached credentials used by the device helper CLIs — no live op reads.
 SECRETS_FILE="$HOME/.openclaw/.secrets-cache"
 if [[ -f "$SECRETS_FILE" ]]; then
@@ -213,54 +272,6 @@ _send_imessage() {
   fi
 }
 
-# The Roomba Dashboard owns one per-location snooze policy shared by dog-walk
-# and vacancy automation. Missing policy means starts are allowed; malformed
-# policy fails closed so a broken safety control cannot start a vacuum.
-roomba_start_blocked() {
-  local location="$1" snooze_state
-  ROOMBA_BLOCK_REASON=""
-
-  [[ -f "$ROOMBA_SNOOZE_FILE" ]] || return 1
-
-  snooze_state=$(python3 - "$ROOMBA_SNOOZE_FILE" "$location" <<'PY' 2>/dev/null || echo error
-import json
-import sys
-from datetime import datetime, timezone
-
-with open(sys.argv[1], encoding="utf-8") as snooze_file:
-    snooze = json.load(snooze_file)
-if not isinstance(snooze, dict):
-    raise ValueError("snooze policy must be an object")
-
-location = sys.argv[2]
-if location not in snooze or snooze[location] is None:
-    print("clear")
-else:
-    expires = snooze[location]
-    if not isinstance(expires, str) or not expires:
-        raise ValueError("snooze expiry must be a nonempty timestamp or null")
-    expiry = datetime.fromisoformat(expires.replace("Z", "+00:00"))
-    if expiry.tzinfo is None:
-        raise ValueError("snooze expiry must include a timezone")
-    print("snoozed" if expiry > datetime.now(timezone.utc) else "clear")
-PY
-  )
-
-  case "$snooze_state" in
-    clear) return 1 ;;
-    snoozed)
-      ROOMBA_BLOCK_REASON="snoozed"
-      log "  ${location} Roomba automation: SKIPPED (snoozed)"
-      return 0
-      ;;
-    *)
-      ROOMBA_BLOCK_REASON="policy_invalid_fail_closed"
-      log "  WARN: Invalid Roomba snooze policy; skipping ${location} start"
-      return 0
-      ;;
-  esac
-}
-
 mkdir -p "$MARKER_DIR"
 
 if [[ ! -f "$STATE_FILE" ]]; then
@@ -270,23 +281,36 @@ fi
 
 journal_recover
 
-# Parse the correlated occupancy and sticky per-person location in one read.
-state_values=$(python3 - "$STATE_FILE" <<'PY' 2>/dev/null || printf 'unknown\tunknown\tunknown\tunknown\n'
-import json
+# A cached fresh flag cannot extend the lifetime of the observations.
+if ! state_values=$(python3 -I - "$STATE_FILE" "$(dirname "$0")/../../bin" <<'PY' 2>/dev/null
+from datetime import datetime, timezone
+from pathlib import Path
 import sys
 
-with open(sys.argv[1], encoding="utf-8") as state_file:
-    state = json.load(state_file)
-print(
-    state.get("crosstown", {}).get("occupancy", "unknown"),
-    state.get("cabin", {}).get("occupancy", "unknown"),
-    state.get("people", {}).get("Dylan", {}).get("location", "unknown"),
-    state.get("people", {}).get("Julia", {}).get("location", "unknown"),
-    sep="\t",
-)
+sys.path.insert(0, str(Path(sys.argv[2]).resolve()))
+from presence_state import Presence, timestamp
+snapshot = Presence(Path(sys.argv[1]), datetime.now(timezone.utc))
+if not snapshot.current:
+    sys.exit(1)
+sites = ("crosstown", "cabin")
+changed = []
+for site in sites:
+    row = snapshot.state[site]
+    if row["occupancy"] == "confirmed_vacant" and snapshot.modes[site] != "vacant":
+        sys.exit(1)
+    value = row.get("stateChangedAt")
+    if timestamp(value) > timestamp(snapshot.state["timestamp"]) or not value.isprintable():
+        sys.exit(1)
+    changed.append(value)
+print(*(snapshot.state[site]["occupancy"] for site in sites),
+      snapshot.location("Dylan"), snapshot.location("Julia"), *changed, sep="\t")
 PY
-)
-IFS=$'\t' read -r crosstown_occupancy cabin_occupancy dylan_location julia_location <<< "$state_values"
+); then
+  log "Presence evidence unavailable or out of date. Leaving actions and markers unchanged."
+  exit 0
+fi
+IFS=$'\t' read -r crosstown_occupancy cabin_occupancy dylan_location julia_location \
+  crosstown_changed cabin_changed <<< "$state_values"
 
 log "Check: crosstown=$crosstown_occupancy cabin=$cabin_occupancy dylan=$dylan_location julia=$julia_location"
 
@@ -304,10 +328,12 @@ fi
 if [[ "$crosstown_occupancy" == "confirmed_vacant" ]] && \
     [[ -f "$MARKER_DIR/crosstown" ]]; then
   journal_reconcile_cycle crosstown
+  retry_light crosstown "$crosstown_changed"
 fi
 if [[ "$cabin_occupancy" == "confirmed_vacant" ]] && \
     [[ -f "$MARKER_DIR/cabin" ]]; then
   journal_reconcile_cycle cabin
+  retry_light cabin "$cabin_changed"
 fi
 
 # --- Crosstown vacancy ---
@@ -315,27 +341,7 @@ if [[ "$crosstown_occupancy" == "confirmed_vacant" ]] && [[ ! -f "$MARKER_DIR/cr
   log "Crosstown confirmed vacant — running vacancy actions"
   journal_begin_run crosstown
 
-  # Lights off
-  journal_begin_action all_lights turn_off
-  case "$(action_owner crosstown all_lights)" in
-    bus)
-      journal_finish_action skipped policy_decision delegated_to_event_bus
-      log "  Crosstown lights: DELEGATED to home-event action worker"
-      ;;
-    legacy)
-      if hue --crosstown all-off >> "$LOG_FILE" 2>&1; then
-        journal_finish_action command_accepted command_exit completed
-        log "  Crosstown lights: OFF"
-      else
-        journal_finish_action failed command_exit command_failed
-        log "  ERROR: Failed to turn off Crosstown lights"
-      fi
-      ;;
-    *)
-      journal_finish_action skipped policy_decision policy_invalid_fail_closed
-      log "  WARN: Crosstown lights skipped; action ownership is unsafe"
-      ;;
-  esac
+  vacancy_lights crosstown "$crosstown_changed"
 
   # Thermostat eco
   journal_begin_action central_hvac enable_eco
@@ -443,7 +449,7 @@ elif [[ "$crosstown_occupancy" == "occupied" ]] && \
     [[ "$dylan_location" == "crosstown" || "$julia_location" == "crosstown" ]] && \
     [[ -f "$MARKER_DIR/crosstown" ]]; then
   log "Crosstown occupied again — clearing vacancy marker"
-  rm -f "$MARKER_DIR/crosstown"
+  rm -f "$MARKER_DIR/crosstown" "$MARKER_DIR/crosstown-lights-pending"
 fi
 
 # --- Cabin vacancy ---
@@ -451,27 +457,7 @@ if [[ "$cabin_occupancy" == "confirmed_vacant" ]] && [[ ! -f "$MARKER_DIR/cabin"
   log "Cabin confirmed vacant — running vacancy actions"
   journal_begin_run cabin
 
-  # Lights off
-  journal_begin_action all_lights turn_off
-  case "$(action_owner cabin all_lights)" in
-    bus)
-      journal_finish_action skipped policy_decision delegated_to_event_bus
-      log "  Cabin lights: DELEGATED to home-event action worker"
-      ;;
-    legacy)
-      if hue --cabin all-off >> "$LOG_FILE" 2>&1; then
-        journal_finish_action command_accepted command_exit completed
-        log "  Cabin lights: OFF"
-      else
-        journal_finish_action failed command_exit command_failed
-        log "  ERROR: Failed to turn off Cabin lights"
-      fi
-      ;;
-    *)
-      journal_finish_action skipped policy_decision policy_invalid_fail_closed
-      log "  WARN: Cabin lights skipped; action ownership is unsafe"
-      ;;
-  esac
+  vacancy_lights cabin "$cabin_changed"
 
   # Thermostat eco
   journal_begin_action central_hvac enable_eco
@@ -483,30 +469,40 @@ if [[ "$cabin_occupancy" == "confirmed_vacant" ]] && [[ ! -f "$MARKER_DIR/cabin"
     log "  ERROR: Failed to set Cabin eco mode"
   fi
 
-  # Start Roombas unless the shared automation snooze is active.
-  if roomba_start_blocked cabin; then
-    for journal_target in floomba philly; do
-      journal_begin_action "$journal_target" start_cleaning
-      journal_finish_action skipped policy_decision "$ROOMBA_BLOCK_REASON"
-    done
-  else
-    started=0
-    journal_begin_action floomba start_cleaning
-    if roomba start floomba >> "$LOG_FILE" 2>&1; then
-      journal_finish_action command_accepted command_exit completed
-      started=$((started + 1))
-    else
-      journal_finish_action failed command_exit command_failed
-      log "  ERROR: Failed to start Floomba"
-    fi
-    journal_begin_action philly start_cleaning
-    if roomba start philly >> "$LOG_FILE" 2>&1; then
-      journal_finish_action command_accepted command_exit completed
-      started=$((started + 1))
-    else
-      journal_finish_action failed command_exit command_failed
-      log "  ERROR: Failed to start Philly"
-    fi
+  # Journal each attempt. Only the controller can issue an automatic start.
+  started=0
+  for robot in floomba philly; do
+    journal_begin_action "$robot" start_cleaning
+    result=$(python3 -I "$ROOMBA_CONTROLLER" --cabin-vacancy "$robot" \
+      --changed-at "$cabin_changed" 2>/dev/null) || result=${result:-failed}
+    case "$result" in
+      started)
+        journal_finish_action command_accepted command_exit completed
+        started=$((started + 1))
+        ;;
+      snoozed)
+        journal_finish_action skipped policy_decision snoozed
+        log "  cabin Roomba automation: SKIPPED (snoozed)"
+        ;;
+      cooldown)
+        journal_finish_action skipped policy_decision robot_not_ready
+        log "  Cabin $robot: SKIPPED (cooldown)"
+        ;;
+      snooze_policy_invalid)
+        journal_finish_action skipped policy_decision policy_invalid_fail_closed
+        log "  WARN: Invalid Roomba snooze policy; skipping cabin start"
+        ;;
+      presence_state_mismatch)
+        journal_finish_action skipped policy_decision policy_invalid_fail_closed
+        log "  Cabin $robot: SKIPPED (vacancy changed)"
+        ;;
+      *)
+        journal_finish_action failed command_exit command_failed
+        log "  ERROR: Failed to start $robot"
+        ;;
+    esac
+  done
+  if [[ "$started" -gt 0 ]]; then
     log "  Cabin Roombas: STARTED ($started/2)"
   fi
 
@@ -518,7 +514,7 @@ elif [[ "$cabin_occupancy" == "occupied" ]] && \
     [[ "$dylan_location" == "cabin" || "$julia_location" == "cabin" ]] && \
     [[ -f "$MARKER_DIR/cabin" ]]; then
   log "Cabin occupied again — clearing vacancy marker"
-  rm -f "$MARKER_DIR/cabin"
+  rm -f "$MARKER_DIR/cabin" "$MARKER_DIR/cabin-lights-pending"
 fi
 
 # Eight Sleep's user-scoped API models exactly one current Pod per person; the

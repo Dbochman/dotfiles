@@ -18,11 +18,16 @@ import os
 import re
 import secrets
 import stat
+import sys
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import Presence  # noqa: E402
 
 
 SCHEMA_VERSION = 1
@@ -296,6 +301,9 @@ class VacancyActionJournal:
         ):
             raise JournalError("presence_state_mismatch")
         if site_state.get("occupancy") != "confirmed_vacant" or site_state.get("fresh") is not True:
+            raise JournalError("site_not_confirmed_vacant")
+        snapshot = Presence(self.state_file, parse_time(self.clock()))
+        if snapshot.state != canonical or snapshot.modes[site] != "vacant":
             raise JournalError("site_not_confirmed_vacant")
         state_changed_at = site_state.get("stateChangedAt")
         parse_time(state_changed_at)

@@ -368,6 +368,47 @@ class DogWalkDurabilityTests(unittest.TestCase):
         ):
             self.assertEqual(self.module._detect_who_left("cabin"), [])
 
+    def test_skipped_cleaning_still_tracks_walk_without_claiming_a_start(self):
+        with mock.patch.object(self.module, "_read_state", return_value={}), mock.patch.object(
+            self.module, "_write_state"
+        ) as write:
+            self.module._update_state_dog_walk(
+                "cabin", "departure", roomba_result={"success": False, "skipped": "cooldown"},
+            )
+        state = write.call_args.args[0]
+        self.assertTrue(state["dog_walk"]["active"])
+        self.assertEqual(state["roombas"]["cabin"]["status"], "unknown")
+        self.assertIsNone(state["roombas"]["cabin"]["started_at"])
+
+    def test_cabin_walk_failure_preserves_other_start_and_suppresses_replay(self):
+        with mock.patch.dict(os.environ, {"HOME": str(self.root)}), mock.patch.object(
+            self.module.subprocess, "run",
+            side_effect=[subprocess.CompletedProcess([], 1), subprocess.CompletedProcess([], 0)],
+        ) as command:
+            result = self.module.run_roomba_command("cabin", "start")
+            self.assertEqual(result["error"], "robot_start_failed")
+            self.assertEqual([r["name"] for r in result["results"]], ["philly"])
+            retry = self.module.run_roomba_command("cabin", "start")
+            self.assertEqual(retry["skipped"], "cooldown")
+            self.assertEqual(command.call_count, 2)
+
+    def test_malformed_snooze_blocks_walk_start_but_both_docks_are_attempted(self):
+        policy = self.root / ".openclaw/dog-walk/snooze.json"
+        policy.parent.mkdir(parents=True)
+        policy.write_text("null")
+        with mock.patch.dict(os.environ, {"HOME": str(self.root)}), mock.patch.object(
+            self.module.subprocess, "run",
+            side_effect=[subprocess.TimeoutExpired("fake", 1), subprocess.CompletedProcess([], 0)],
+        ) as command:
+            result = self.module.run_roomba_command("cabin", "start")
+            self.assertEqual(result["skipped"], "snooze_policy_invalid")
+            command.assert_not_called()
+            result = self.module.run_roomba_command("cabin", "dock")
+            self.assertFalse(result["success"])
+            self.assertEqual([call.args[0] for call in command.call_args_list], [
+                ["roomba", "dock", "floomba"], ["roomba", "dock", "philly"],
+            ])
+
     def test_automatic_departure_roomba_start_requires_empty_resident_network(self) -> None:
         with (
             mock.patch.object(

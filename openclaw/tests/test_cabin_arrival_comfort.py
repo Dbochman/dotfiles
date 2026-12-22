@@ -27,7 +27,7 @@ class ArrivalTests(unittest.TestCase):
         self.delays = []
         self.controller = comfort.Controller(self.home, self.run_command, lambda: self.now,
                                              self.delays.append)
-        self.controller.presence.mkdir(parents=True)
+        self.controller.presence.mkdir(parents=True, mode=0o700)
         (self.controller.presence / "home-events-outbox").mkdir()
         self.write_presence("occupied")
 
@@ -45,11 +45,16 @@ class ArrivalTests(unittest.TestCase):
             "timestamp": (self.now - timedelta(hours=1) if stale else self.now).isoformat(),
             "cabin": {"occupancy": occupancy, "fresh": True,
                       "stateChangedAt": (self.now - timedelta(hours=2)).isoformat()},
-            "crosstown": {"fresh": True},
+            "crosstown": {"fresh": True, "occupancy": "occupied" if not home else "possibly_vacant"},
             "people": {name: {"location": "cabin" if home else "crosstown",
                               "cabin": home and not sticky_only,
                               "crosstown": ambiguous or not home}
                        for name in ("Dylan", "Julia")}}
+        for site in ("cabin", "crosstown"):
+            comfort.save(self.controller.presence / f"{site}-scan.json", {
+                "timestamp": state["timestamp"], "location": site,
+                "presence": {k: {"present": v[site]} for k, v in state["people"].items()},
+            })
         comfort.save(self.controller.presence / "state.json", state)
         digest = comfort.hashlib.sha256(json.dumps(
             state, ensure_ascii=False, separators=(",", ":"), sort_keys=True,

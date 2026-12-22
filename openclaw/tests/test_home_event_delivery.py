@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 from pathlib import Path
@@ -70,7 +71,7 @@ class HomeEventDeliveryTests(unittest.TestCase):
                 """
             )
         self.messages_db.chmod(0o600)
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         environment = mock.patch.dict(
             delivery.os.environ,
             {"OPENCLAW_GATEWAY_TOKEN": "test-gateway-token"},
@@ -78,6 +79,39 @@ class HomeEventDeliveryTests(unittest.TestCase):
         )
         environment.start()
         self.addCleanup(environment.stop)
+
+    def test_quiet_workers_never_reserve_sqlite_writer_or_repeat_integrity_scan(self):
+        self.activate(camera=True)
+        camera = load_module("quiet_camera", BIN_DIR / "home-event-camera.py")
+        correlator = load_module("quiet_correlator", BIN_DIR / "home-event-correlator.py")
+        workers = (
+            correlator.ShadowCorrelator(self.root, self.presence, clock=self.clock),
+            camera.CameraWorker(self.root, presence_state=self.presence,
+                                clock=self.clock, commands=object()),
+            self.worker(),
+        )
+        # Initialize the daily marker and publish any health transitions.
+        bus.ingest_once(self.root)
+        queries = []
+        connect = sqlite3.connect
+
+        def trace(*args, **kwargs):
+            connection = connect(*args, **kwargs)
+            connection.set_trace_callback(lambda sql: queries.append(" ".join(sql.upper().split())))
+            return connection
+
+        with mock.patch("subprocess.run", side_effect=AssertionError("unexpected command")):
+            for worker in workers:
+                worker.run_once()
+            with mock.patch.object(sqlite3, "connect", trace):
+                bus.run_operator(argparse.Namespace(root=self.root, command="ingest-once", limit=100))
+                for worker in workers:
+                    worker.run_once()
+        self.assertEqual(queries.count("PRAGMA JOURNAL_MODE"), 1)
+        self.assertFalse([q for q in queries if q.startswith((
+            "PRAGMA QUICK_CHECK", "PRAGMA TABLE_INFO", "BEGIN IMMEDIATE",
+            "UPDATE ", "DELETE ", "INSERT ", "REPLACE ",
+        ))])
 
     def write_presence(self, cabin: str, crosstown: str) -> None:
         self.presence.write_text(
@@ -91,6 +125,13 @@ class HomeEventDeliveryTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.presence.chmod(0o600)
+        for site in ("cabin", "crosstown"):
+            scan = self.presence.parent / f"{site}-scan.json"
+            scan.write_text(json.dumps({
+                "timestamp": self.NOW, "location": site,
+                "presence": {name: {"present": False} for name in ("Dylan", "Julia")},
+            }))
+            scan.chmod(0o600)
 
     def policy(self, *, camera: bool = False) -> dict:
         policy = {
@@ -432,6 +473,27 @@ class HomeEventDeliveryTests(unittest.TestCase):
         self.assertEqual(self.row()["attempt_count"], 1)
         run.assert_called_once()
         reconcile.assert_not_called()
+
+    def test_partial_camera_context_identifies_only_usable_source(self):
+        checks = [
+            {"provider": "ring", "result": "person", "camera": "driveway"},
+            {"provider": "nest", "camera": "interior", "result": "failed", "error_code": "never_render_code"},
+        ]
+        clause = delivery.camera_clause("person_visible", checks)
+        self.assertEqual(clause, "Ring driveway showed a person. Camera coverage was partial.")
+        checks[0]["result"] = "clear"
+        self.assertEqual(delivery.camera_clause("uncertain", checks),
+                         "No person was visible in the usable Ring driveway frames. Camera coverage was partial.")
+        self.assertNotIn("interior", delivery.camera_clause("person_visible", []))
+
+    def test_unavailable_camera_offers_event_time_and_still_sends(self):
+        self.activate(camera=True)
+        self.reserve(camera_result="unavailable")
+        with mock.patch.object(delivery, "camera_checks", side_effect=sqlite3.OperationalError()), \
+             mock.patch.object(delivery, "send_message") as send:
+            self.assertEqual(self.worker().run_once()["outcome"], "sent")
+        self.assertIn("Check camera history around 11:00 AM EDT.", send.call_args.args[1])
+        self.assertEqual(send.call_count, 1)
 
     def test_structured_camera_result_adds_only_fixed_context_clause(self) -> None:
         self.activate(camera=True)

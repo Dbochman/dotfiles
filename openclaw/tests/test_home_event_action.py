@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 import importlib.util
 import fcntl
 import json
@@ -105,6 +106,13 @@ class HomeEventActionTests(unittest.TestCase):
         self.producer_path = self.presence / "home-events-outbox/producer-state.json"
         self.cycle_id = "cycle_" + ("a" * 32)
         self.write_presence()
+        for site in ("cabin", "crosstown"):
+            scan = self.presence / f"{site}-scan.json"
+            scan.write_text(json.dumps({
+                "timestamp": NOW, "location": site,
+                "presence": {name: {"present": False} for name in ("Dylan", "Julia")},
+            }))
+            scan.chmod(0o600)
         actions.install_policy(
             self.root,
             json.dumps(policy(), separators=(",", ":")).encode(),
@@ -207,16 +215,17 @@ class HomeEventActionTests(unittest.TestCase):
             if len(calls) == 1:
                 raise actions.ActionError("feeder_network_error")
             return real(*args, **kwargs)
-        with patch.object(actions, "_petlibro_schedule_state_once", side_effect=transient), patch.object(actions.time, "sleep") as sleep:
+        # Patching global time.sleep also records subprocess wait polling.
+        with patch.object(actions, "_petlibro_schedule_state_once", side_effect=transient), patch.object(actions, "time") as action_time:
             result = self.run_worker()
         self.assertEqual(result["outcome"], "state_confirmed")
-        sleep.assert_called_once_with(2)
+        action_time.sleep.assert_called_once_with(2)
         self.assertEqual(self.petlibro_log.read_text().splitlines(), ["cabin-feeder off"])
 
     def test_exhausted_feeder_reads_are_bounded_and_surface_current_trip_failure(self):
         self.configure_relocation()
         self.reserve_cat_transfer()
-        with patch.object(actions, "_petlibro_schedule_state_once", side_effect=actions.ActionError("feeder_network_error")) as read, patch.object(actions.time, "sleep"):
+        with patch.object(actions, "_petlibro_schedule_state_once", side_effect=actions.ActionError("feeder_network_error")) as read, patch.object(actions, "time"):
             result = self.run_worker()
         self.assertEqual(read.call_count, 3)
         self.assertEqual(result["outcome"], "failed")
@@ -229,11 +238,11 @@ class HomeEventActionTests(unittest.TestCase):
 
     def test_provider_auth_failure_is_sanitized_and_not_retried(self):
         response = subprocess.CompletedProcess([], 1, json.dumps({"error":"environment_missing", "message":"private value"}), "private stderr")
-        with patch.object(actions.subprocess, "run", return_value=response) as run, patch.object(actions.time, "sleep") as sleep:
+        with patch.object(actions.subprocess, "run", return_value=response) as run, patch.object(actions, "time") as action_time:
             with self.assertRaisesRegex(actions.ActionError, "^feeder_environment_missing$"):
                 actions._petlibro_schedule_state(str(self.petlibro), "cabin-feeder", "cabin", now=actions.parse_time(NOW))
         self.assertEqual(run.call_count, 1)
-        sleep.assert_not_called()
+        action_time.sleep.assert_not_called()
 
     def test_attended_recovery_clears_current_failure_without_erasing_outcome(self):
         self.configure_relocation()
@@ -664,7 +673,7 @@ class HomeEventActionTests(unittest.TestCase):
         return result
 
     def reserve(self) -> dict:
-        return actions.reserve_current_canary(
+        return actions.reserve_current(
             self.root,
             "crosstown",
             "all_lights",
@@ -687,7 +696,7 @@ class HomeEventActionTests(unittest.TestCase):
         )
 
     def reserve_automations(self) -> dict:
-        return actions.reserve_current_canary(
+        return actions.reserve_current(
             self.root,
             "crosstown",
             "daily_automations",
@@ -719,6 +728,77 @@ class HomeEventActionTests(unittest.TestCase):
         invalid["targets"]["crosstown"]["all_lights"]["desired_state"] = "on"
         with self.assertRaisesRegex(actions.ActionError, "action_policy_invalid"):
             actions.validate_policy(invalid)
+
+    def test_lighting_handoff_is_cycle_bound_and_idempotent(self):
+        def handoff(changed):
+            return actions.reserve_current(
+                self.root, "crosstown", "all_lights", expected_changed_at=changed,
+                state_path=self.state_path, producer_path=self.producer_path,
+                journal_root=self.journal, clock=lambda: NOW)
+        with self.assertRaisesRegex(actions.ActionError, "vacancy_cycle_mismatch"):
+            handoff("2026-08-22T13:00:00Z")
+        self.assertEqual(handoff("2026-08-22T14:00:00Z")["status"], "reserved")
+        self.assertEqual(handoff("2026-08-22T14:00:00Z")["status"], "duplicate")
+        self.assertEqual(self.reserve()["status"], "duplicate")
+        self.assertFalse(self.hue_log.exists())
+
+    def journal_light(self, run: str) -> dict:
+        from home_event_bus import EventStore, RuntimePaths, enqueue_event, ingest_once
+
+        attributes = {
+            "cycle_id": self.cycle_id, "run_id": "run_" + run * 32,
+            "triggered_at": NOW, "trigger_state_hash": actions.state_hash(
+                json.loads(self.state_path.read_text())),
+        }
+        event = enqueue_event(self.root, "vacancy", json.dumps({
+            "source_event_id": attributes["run_id"],
+            "event_type": "automation.vacancy_run_started", "site": "crosstown",
+            "entity_kind": "workflow", "entity_alias": "vacancy",
+            "occurred_at": NOW, "observed_at": NOW, "time_precision": "journal",
+            "attributes": attributes,
+        }).encode(), clock=lambda: NOW)
+        ingest_once(self.root, clock=lambda: NOW)
+        store = EventStore(RuntimePaths(self.root), clock=lambda: NOW)
+        with closing(store.connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            event_id = connection.execute(
+                "SELECT id FROM events WHERE event_uid = ?", (event.event_uid,)
+            ).fetchone()[0]
+            result = actions.reserve_from_vacancy_event(
+                connection, root=self.root, state_path=self.state_path,
+                producer_path=self.producer_path, journal_root=self.journal,
+                event_id=event_id, site="crosstown", attributes=attributes, clock=lambda: NOW,
+            )
+            connection.commit()
+        return result
+
+    def test_light_direct_then_journal_cannot_queue_or_replay_a_second_action(self):
+        actions.install_policy(self.root, (MODULE_PATH.parents[1] / "home-event-action-policy.json").read_bytes())
+        self.assertEqual(self.reserve()["status"], "reserved")
+        self.assertEqual(self.journal_light("b")["duplicates"], 1)
+        self.assertEqual(self.run_worker()["reason_code"], "already_satisfied")
+        self.assertEqual(self.journal_light("c")["duplicates"], 1)
+        self.assertEqual(self.run_worker()["mode"], "idle")
+        self.assertFalse(self.hue_log.exists())
+
+    def test_light_journal_then_direct_keeps_the_original_reservation(self):
+        actions.install_policy(self.root, (MODULE_PATH.parents[1] / "home-event-action-policy.json").read_bytes())
+        self.assertEqual(self.journal_light("b")["reserved"], 1)
+        self.assertEqual(self.reserve()["status"], "duplicate")
+        self.assertIsNotNone(self.database_row()["trigger_event_id"])
+        self.assertEqual(self.journal_light("c")["duplicates"], 1)
+        self.assertEqual(self.run_worker()["reason_code"], "already_satisfied")
+        self.assertEqual(self.run_worker()["mode"], "idle")
+        self.assertFalse(self.hue_log.exists())
+
+    def test_scan_disappearing_during_hue_read_prevents_all_off(self):
+        self.reserve()
+        def lose_scan(*args):
+            (self.presence / "crosstown-scan.json").unlink()
+            return False
+        with patch.object(actions, "_hue_all_off", side_effect=lose_scan):
+            self.assertEqual(self.run_worker()["outcome"], "cancelled")
+        self.assertFalse(self.hue_log.exists())
 
     def test_already_satisfied_canary_confirms_without_a_command(self) -> None:
         self.assertEqual(self.reserve()["status"], "reserved")
@@ -788,7 +868,7 @@ class HomeEventActionTests(unittest.TestCase):
         self.assertFalse(self.hue_log.exists())
 
     def test_daily_automations_suspend_and_restore_only_prior_enabled_set(self) -> None:
-        reserved = actions.reserve_current_canary(
+        reserved = actions.reserve_current(
             self.root,
             "crosstown",
             "daily_automations",
@@ -918,10 +998,10 @@ class HomeEventActionTests(unittest.TestCase):
         value = actions.validate_policy(json.loads(path.read_text()))
         self.assertTrue(value["active"])
         self.assertNotIn("daily_automations", value["targets"]["crosstown"])
-        for site, light_owner in (("cabin", "legacy"), ("crosstown", "bus")):
+        for site in ("cabin", "crosstown"):
             targets = value["targets"][site]
             self.assertEqual(set(targets), {"all_lights", "feeding_schedule"})
-            self.assertEqual(targets["all_lights"]["owner"], light_owner)
+            self.assertEqual(targets["all_lights"]["owner"], "bus")
             self.assertEqual(targets["all_lights"]["desired_state"], "all_off")
             self.assertEqual(
                 targets["feeding_schedule"],
@@ -929,6 +1009,35 @@ class HomeEventActionTests(unittest.TestCase):
             )
         actions.install_policy(self.root, json.dumps(value).encode())
         self.assertEqual(self.reserve_automations()["status"], "disabled")
+
+    def test_idle_action_worker_skips_writer_and_integrity_scan(self):
+        queries = []
+        connect = sqlite3.connect
+        def trace(*args, **kwargs):
+            connection = connect(*args, **kwargs)
+            connection.set_trace_callback(queries.append)
+            return connection
+        with patch.object(sqlite3, "connect", trace):
+            self.assertEqual(self.run_worker()["mode"], "idle")
+        self.assertFalse(any(sql.startswith(("BEGIN IMMEDIATE", "PRAGMA quick_check",
+                                             "PRAGMA table_info")) for sql in queries))
+
+    def test_tracked_cabin_light_handoff_executes_once_with_readback(self):
+        self.configure_cat_transfer()
+        actions.install_policy(
+            self.root, (MODULE_PATH.parents[1] / "home-event-action-policy.json").read_bytes()
+        )
+        self.hue_state.write_text("on\n")
+        for _ in range(2):
+            actions.reserve_current(
+                self.root, "cabin", "all_lights",
+                expected_changed_at="2026-08-22T14:00:00Z",
+                state_path=self.state_path, producer_path=self.producer_path,
+                journal_root=self.journal, clock=lambda: NOW,
+            )
+        self.assertEqual(self.run_worker()["outcome"], "state_confirmed")
+        self.assertEqual(self.run_worker()["mode"], "idle")
+        self.assertEqual(self.hue_log.read_text().splitlines(), ["--cabin all-off"])
 
     def prepare_feeder_recovery(self) -> None:
         self.configure_cat_transfer()

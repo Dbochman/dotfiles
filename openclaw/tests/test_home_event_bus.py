@@ -345,6 +345,16 @@ class PresenceHealthTests(HomeEventTestCase):
             freshness["sites"]["crosstown"]["error_code"], "presence_stale"
         )
 
+    def test_idle_ingestion_publishes_one_bounded_heartbeat(self):
+        self.assertTrue(self.store.write_status_best_effort())
+        original = self.paths.status.stat().st_ino
+        for _ in range(3):
+            home_events.ingest_once(self.root, clock=lambda: NOW)
+            self.assertEqual(self.paths.status.stat().st_ino, original)
+        os.utime(self.paths.status, (1, 1))
+        home_events.ingest_once(self.root, clock=lambda: NOW)
+        self.assertNotEqual(self.paths.status.stat().st_ino, original)
+
     def test_age_is_recomputed_without_new_events_or_state_writes(self) -> None:
         self.store.clock = lambda: "2026-07-12T15:29:59Z"
         self.assertEqual(self.store.status_snapshot()["health"], "ok")
@@ -773,6 +783,27 @@ class RuntimeSecurityTests(HomeEventTestCase):
                 ("unknown", "mode_rollback_after_claim"),
             ],
         )
+
+    def test_prune_keeps_minimal_unreviewed_incident_until_review(self):
+        uid = "inc_" + "c" * 32
+        with self.connection() as connection:
+            connection.execute(
+                """INSERT INTO incidents(incident_uid, site, state, category,
+                         summary_code, opened_at, updated_at, resolved_at)
+                   VALUES (?, 'cabin','expired_unresolved','activity',
+                           'access_expired_unresolved', ?, ?, ?)""", (uid, NOW, NOW, NOW))
+            connection.execute("INSERT INTO service_counters(name, value) VALUES (?, 2)",
+                               (home_events.ACCESS_INCIDENTS_EXPIRED,))
+        self.store.clock = lambda: "2027-01-01T00:00:00Z"
+        self.store.prune(checkpoint=False)
+        attention = self.store.status_snapshot()["attention"]
+        self.assertEqual(attention["pending_without_displayed_detail"], 1)
+        self.assertEqual(attention["pending_incidents"][0]["incident_uid"], uid)
+        self.assertEqual(self.store.explain(uid)["incident"]["state"], "expired_unresolved")
+        self.store.review_access_attention()
+        self.store.prune(checkpoint=False)
+        with self.assertRaisesRegex(home_events.StateError, "incident_not_found"):
+            self.store.explain(uid)
 
     def test_access_attention_review_is_audited_and_preserves_incident(self) -> None:
         with self.connection() as connection:
@@ -2097,6 +2128,23 @@ class RetentionAndCliTests(HomeEventTestCase):
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM producer_inbox").fetchone()[0], 3)
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM camera_evaluations").fetchone()[0], 3)
             self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_daily_integrity_failure_leaves_check_due(self):
+        with mock.patch.object(
+            self.store, "check_schema", side_effect=home_events.ConfigError("database_integrity")
+        ):
+            with self.assertRaises(home_events.ConfigError):
+                self.store.prune_if_due()
+        self.assertTrue(self.store.prune_if_due())
+        self.assertFalse(self.store.prune_if_due())
+
+    def test_empty_ingest_still_rejects_an_incompatible_database(self):
+        self.ingest()
+        with contextlib.closing(self.store.connect()) as connection:
+            connection.execute("UPDATE schema_migrations SET version=999")
+            connection.commit()
+        with self.assertRaisesRegex(home_events.ConfigError, "database_schema"):
+            self.ingest()
 
     def test_automatic_prune_is_daily_restart_durable_and_internal(self) -> None:
         self.ingest()

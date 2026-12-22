@@ -23,6 +23,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import Presence  # noqa: E402
 from home_event_bus import EventStore, RuntimePaths, validate_runtime  # noqa: E402
 
 
@@ -176,6 +177,12 @@ def _verified_presence_snapshot(
     site_state = canonical.get(site)
     if not isinstance(site_state, dict) or site_state.get("fresh") is not True:
         raise ActionError("presence_state_invalid")
+    snapshot = Presence(state_path, now)
+    if snapshot.state != canonical:
+        raise ActionError("presence_state_mismatch")
+    if not snapshot.current or (site_state.get("occupancy") == "confirmed_vacant"
+                                and snapshot.modes[site] != "vacant"):
+        raise ActionError("presence_state_stale")
     parse_time(site_state.get("stateChangedAt"), "presence_time_invalid")
     return canonical, site_state, str(producer["state_hash"])
 
@@ -421,7 +428,7 @@ def validate_presence(
     journal_root: Path,
     now: datetime,
 ) -> str:
-    if site not in SITES or ID_RE.fullmatch(cycle_id) is None or not cycle_id.startswith(
+    if site not in SITES or not isinstance(cycle_id, str) or ID_RE.fullmatch(cycle_id) is None or not cycle_id.startswith(
         "cycle_"
     ):
         raise ActionError("vacancy_cycle_invalid")
@@ -489,13 +496,21 @@ def reserve_action(
         raise ActionError("trigger_state_hash_invalid")
     reservation_uid = "act_" + os.urandom(16).hex()
     expires_at = format_time(now + timedelta(seconds=entry["expiry_seconds"]))
+    # Direct lighting handoffs have no event ID. Journal deliveries have one,
+    # so the two partial unique indexes alone cannot deduplicate them. Keep
+    # the first reservation, even after completion, in the same atomic insert.
     cursor = connection.execute(
         """
         INSERT OR IGNORE INTO action_reservations(
             reservation_uid, trigger_event_id, site, target_alias, action,
             vacancy_cycle_id, trigger_state_hash, reserved_state_hash,
             policy_hash, status, reserved_at, expires_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+        )
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?
+        WHERE ? != 'all_lights' OR NOT EXISTS (
+            SELECT 1 FROM action_reservations
+            WHERE site = ? AND target_alias = 'all_lights' AND vacancy_cycle_id = ?
+        )
         """,
         (
             reservation_uid,
@@ -509,6 +524,9 @@ def reserve_action(
             policy_hash,
             format_time(now),
             expires_at,
+            target,
+            site,
+            cycle_id,
         ),
     )
     return {
@@ -1871,7 +1889,17 @@ def _run_worker_once_locked(
 ) -> dict[str, Any]:
     paths = validate_runtime(root)
     store = EventStore(paths, clock=clock)
-    store.check_schema()
+    # Check for work under the action lock. New reservations are durable and
+    # may wait one tick. Existing suspensions still require reconciliation.
+    with contextlib.closing(store.connect(read_only=True)) as connection:
+        queued = connection.execute(
+            "SELECT 1 FROM action_reservations WHERE status IN ('claimed', 'pending') LIMIT 1"
+        ).fetchone()
+    store.check_schema(
+        integrity=False,
+        version_only=not (queued or _suspension_path(root).exists()
+                          or _feeder_suspension_path(root).exists()),
+    )
     automation_reconcile = _reconcile_automation_suspensions(
         root,
         state_path=state_path,
@@ -1896,6 +1924,11 @@ def _run_worker_once_locked(
             "expired": 0,
             "automation_reconcile": automation_reconcile,
             "feeder_reconcile": feeder_reconcile,
+        }
+    if not queued:
+        return {
+            "ok": True, "mode": "idle", "recovered": 0, "expired": 0,
+            "automation_reconcile": automation_reconcile, "feeder_reconcile": feeder_reconcile,
         }
     now_text = clock()
     now = parse_time(now_text, "clock_invalid")
@@ -1949,7 +1982,8 @@ def _run_worker_once_locked(
         ).fetchone()
         if reservation is None:
             connection.commit()
-            store.write_status_best_effort()
+            if expired or recovered:
+                store.write_status_best_effort()
             return {
                 "ok": True,
                 "mode": "idle",
@@ -2006,6 +2040,13 @@ def _run_worker_once_locked(
                     "already_satisfied",
                 )
             else:
+                # The bridge read may have taken seconds. Recheck the cycle
+                # and direct observations immediately before issuing all-off.
+                validate_presence(
+                    str(reservation["site"]), str(reservation["vacancy_cycle_id"]),
+                    state_path=state_path, producer_path=producer_path,
+                    journal_root=journal_root, now=parse_time(clock(), "clock_invalid"),
+                )
                 command_attempted = True
                 try:
                     command = subprocess.run(
@@ -2373,11 +2414,12 @@ def return_feeder_to_automation(
         os.close(descriptor)
 
 
-def reserve_current_canary(
+def reserve_current(
     root: Path,
     site: str,
     target: str,
     *,
+    expected_changed_at: str | None = None,
     state_path: Path = DEFAULT_PRESENCE_STATE,
     producer_path: Path = DEFAULT_PRODUCER_STATE,
     journal_root: Path = DEFAULT_JOURNAL_ROOT,
@@ -2386,6 +2428,8 @@ def reserve_current_canary(
     cycle = _read_json(
         journal_root / "cycles" / f"{site}.json", 4096, "vacancy_cycle_invalid"
     )
+    if expected_changed_at is not None and cycle.get("state_changed_at") != expected_changed_at:
+        raise ActionError("vacancy_cycle_mismatch")
     cycle_id = cycle.get("cycle_id")
     trigger_hash = validate_presence(
         site,
@@ -2641,6 +2685,9 @@ def build_parser() -> argparse.ArgumentParser:
     recovery.add_argument("--dry-run", action="store_true")
     recovery.add_argument("--expected-cycle-id")
     recovery.add_argument("--confirm-manual-pause", action="store_true")
+    lights = commands.add_parser("accept-light")
+    lights.add_argument("--site", required=True, choices=sorted(SITES))
+    lights.add_argument("--changed-at", required=True)
     canary = commands.add_parser("canary")
     canary.add_argument("--site", required=True, choices=sorted(SITES))
     canary.add_argument("--target", required=True)
@@ -2664,8 +2711,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             result = run_worker_once(root)
         elif args.command == "set-feeder-mode":
             result = set_feeder_mode(root, args.mode)
+        elif args.command == "accept-light":
+            result = reserve_current(root, args.site, "all_lights", expected_changed_at=args.changed_at)
         elif args.command == "canary":
-            result = reserve_current_canary(root, args.site, args.target)
+            result = reserve_current(root, args.site, args.target)
         elif args.command == "return-feeder-to-automation":
             result = return_feeder_to_automation(
                 root, args.site, dry_run=args.dry_run,

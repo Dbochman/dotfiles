@@ -99,6 +99,13 @@ class VacancyActionJournalTests(unittest.TestCase):
             "evaluated_at": state["timestamp"],
         }
         self.write_private(self.state_file, state)
+        for site in ("cabin", "crosstown"):
+            scan = self.presence / f"{site}-scan.json"
+            scan.write_text(json.dumps({
+                "timestamp": state["timestamp"], "location": site,
+                "presence": {name: {"present": False} for name in ("Dylan", "Julia")},
+            }))
+            scan.chmod(0o600)
         self.write_private(self.producer_file, producer)
 
     def read_run(self, run_id: str) -> dict:

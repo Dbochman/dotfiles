@@ -88,11 +88,14 @@ If no combo trigger fires, the GPS-only path still works:
   This prevents a collar-only car trip from starting cleaners around someone
   who remained home.
 
-**Per-location Roomba commands:**
+The shared `roomba_automation.py` controller executes automatic starts and
+docks. It checks both Crosstown robots before starting any eligible idle
+robot and verifies that each started robot reaches `run`. Cabin commands
+report acceptance. Dog Walk retains return monitoring and dock verification.
 
 | Location | Start | Dock |
 |----------|-------|------|
-| Crosstown | `crosstown-roomba start all` | `crosstown-roomba dock all` |
+| Crosstown | `crosstown-roomba start <eligible robot>` | `crosstown-roomba dock all` |
 | Cabin | `roomba start floomba` + `roomba start philly` | `roomba dock floomba` + `roomba dock philly` |
 
 **Fi GPS geofences:**
@@ -160,7 +163,7 @@ API: `POST http://localhost:8553/api/snooze` with `{"location": "crosstown", "mi
 
 ### Roomba Cooldown
 
-Start commands have a 2-hour cooldown to prevent re-triggering. Dock commands always execute immediately — Roombas should never be left running because of a cooldown.
+Automatic start attempts have a two-hour cooldown per robot across walks, vacancy runs and restarts. A malformed snooze policy blocks starts. Docks bypass both checks.
 
 ### Manual Trigger
 
@@ -240,4 +243,4 @@ For related tasks, switch to:
 - **roomba**: Direct Roomba control at the Cabin
 - **crosstown-roomba**: Direct Roomba control at Crosstown
 - **cabin-routines** / **crosstown-routines**: Full home routines
-- Vacancy automation (`com.openclaw.vacancy-actions`) is separate — starts Roombas on vacancy
+- [Vacancy automation](../../VACANCY-AUTOMATION.md) applies its own departure rules and shares the command controller.

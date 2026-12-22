@@ -15,14 +15,17 @@ import sqlite3
 import stat
 import subprocess
 import sys
+from zoneinfo import ZoneInfo
 from typing import Any, Callable, Mapping
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from presence_state import read_presence  # noqa: E402
 from home_event_bus import (  # noqa: E402
     EventStore,
     HomeEventError,
     RuntimePaths,
+    camera_checks,
     load_delivery_policy,
     utc_now,
     validate_runtime,
@@ -34,7 +37,6 @@ DEFAULT_MESSAGES_DB = Path.home() / "Library" / "Messages" / "chat.db"
 TARGET_RE = re.compile(r"^chat_id:[1-9][0-9]{0,17}$")
 SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 RESERVATION_RE = re.compile(r"^res_[0-9a-f]{32}$")
-PRESENCE_MAX_AGE = timedelta(minutes=30)
 SEND_TIMEOUT_SECONDS = 45
 MAX_RECEIPT_BYTES = 64 * 1024
 APPLE_EPOCH_OFFSET_SECONDS = 978_307_200
@@ -68,15 +70,60 @@ TEMPLATES = {
 }
 
 CAMERA_CLAUSES = {
-    "person_visible": (
-        "A person was visible in at least one time-aligned interior camera check."
-    ),
-    "no_person_visible": (
-        "Neither time-aligned interior camera check showed a visible person."
-    ),
-    "uncertain": "The time-aligned interior camera checks were inconclusive.",
-    "unavailable": "The time-aligned interior camera checks were unavailable.",
+    "person_visible": "A person was visible in at least one camera check.",
+    "no_person_visible": "No person was visible in the scheduled camera checks.",
+    "uncertain": "The camera checks were inconclusive.",
+    "unavailable": "Camera evidence was unavailable.",
 }
+
+
+def with_camera_checks(connection: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    value = dict(row)
+    evaluation_id = row["camera_evaluation_id"]
+    if evaluation_id is None:
+        return value
+    try:
+        evaluation = connection.execute(
+            "SELECT trigger_at FROM camera_evaluations WHERE id=? AND site=?",
+            (evaluation_id, row["site"]),
+        ).fetchone()
+        if evaluation is not None:
+            local = parse_time(evaluation["trigger_at"]).astimezone(ZoneInfo("America/New_York"))
+            value["camera_time"] = local.strftime("%I:%M %p %Z").lstrip("0")
+            value["checks"] = camera_checks(connection, evaluation_id)
+    except (sqlite3.Error, DeliveryError, KeyError, ValueError, OverflowError):
+        # Optional evidence must never prevent a reserved text alert.
+        pass
+    return value
+
+
+def camera_clause(result: str, checks: list[dict]) -> str:
+    # Render only fixed labels. The identical formatter is used for local
+    # receipt reconciliation. Never interpolate model text or device names.
+    if not checks:
+        return CAMERA_CLAUSES[result]
+    if result == "unavailable":
+        if all("analysis" in (c["error_code"] or "") for c in checks):
+            return "Camera analysis was unavailable."
+        return CAMERA_CLAUSES[result]
+    sources = {
+        ("ring", "driveway"): "Ring driveway",
+        ("ring", "front_door"): "Ring front door",
+        ("nest", "interior"): "Nest interior",
+    }
+    def views(outcome):
+        return [label for key, label in sources.items()
+                if any((c["provider"], c["camera"]) == key and c["result"] == outcome
+                       for c in checks)]
+
+    partial = any(c["result"] in ("failed", "uncertain") for c in checks)
+    if result == "person_visible" and views("person"):
+        return " and ".join(views("person")) + " showed a person." + (
+            " Camera coverage was partial." if partial else "")
+    if result == "uncertain" and partial and views("clear"):
+        return ("No person was visible in the usable " + " and ".join(views("clear"))
+                + " frames. Camera coverage was partial.")
+    return CAMERA_CLAUSES[result]
 
 
 class DeliveryError(Exception):
@@ -116,7 +163,13 @@ def render_message(row: Mapping[str, Any]) -> str:
     if camera_result is not None:
         if camera_result not in CAMERA_CLAUSES:
             raise DeliveryError("reservation_invalid")
-        message += " " + CAMERA_CLAUSES[camera_result]
+        checks = row.get("checks", [])
+        message += " " + camera_clause(camera_result, checks)
+        if row.get("camera_time") and (
+            camera_result in ("unavailable", "uncertain")
+            or any(c["result"] in ("failed", "uncertain") for c in checks)
+        ):
+            message += f" Check camera history around {row['camera_time']}."
     return message
 
 
@@ -204,39 +257,6 @@ def reconcile_local_imessage(
     ):
         return "delivered"
     return "pending"
-
-
-def read_presence(path: Path, now: datetime) -> Mapping[str, str]:
-    unknown = {"cabin": "uncertain", "crosstown": "uncertain"}
-    try:
-        metadata = path.lstat()
-        if (
-            stat.S_ISLNK(metadata.st_mode)
-            or not stat.S_ISREG(metadata.st_mode)
-            or metadata.st_uid != os.geteuid()
-            or stat.S_IMODE(metadata.st_mode) & 0o077
-            or metadata.st_size <= 0
-            or metadata.st_size > 1024 * 1024
-        ):
-            return unknown
-        payload = json.loads(path.read_text(encoding="utf-8"))
-        observed = parse_time(payload.get("timestamp"))
-        if observed > now + timedelta(minutes=5) or now - observed > PRESENCE_MAX_AGE:
-            return unknown
-        result: dict[str, str] = {}
-        for site in ("cabin", "crosstown"):
-            site_state = payload.get(site)
-            if not isinstance(site_state, dict) or site_state.get("fresh") is not True:
-                result[site] = "uncertain"
-            elif site_state.get("occupancy") == "confirmed_vacant":
-                result[site] = "vacant"
-            elif site_state.get("occupancy") == "occupied":
-                result[site] = "occupied"
-            else:
-                result[site] = "uncertain"
-        return result
-    except (OSError, ValueError, TypeError, json.JSONDecodeError, DeliveryError):
-        return unknown
 
 
 def validate_receipt(stdout: str, target: str) -> None:
@@ -384,13 +404,16 @@ class DeliveryWorker:
     def _claim(self) -> Mapping[str, Any] | None:
         now = format_time(self.now())
         with closing(self.store.connect()) as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            mode = connection.execute(
-                "SELECT mode FROM runtime_status WHERE singleton = 1"
-            ).fetchone()["mode"]
+            # Mode changes take this worker's lock. A new item arriving
+            # after an empty read remains durable until the next dispatch.
+            mode, health = connection.execute(
+                "SELECT r.mode, w.health FROM runtime_status r JOIN delivery_runtime w "
+                "ON w.singleton = r.singleton WHERE r.singleton = 1"
+            ).fetchone()
             if mode != "limited_delivery":
-                self._runtime_update(connection, now=now, health="disabled")
-                connection.commit()
+                if health != "disabled":
+                    self._runtime_update(connection, now=now, health="disabled")
+                    connection.commit()
                 return None
             try:
                 policy = load_delivery_policy(self.paths)
@@ -412,6 +435,14 @@ class DeliveryWorker:
                 )
                 connection.commit()
                 raise DeliveryError("delivery_policy_inactive")
+            if not connection.execute(
+                "SELECT 1 FROM notification_outbox WHERE status = 'reserved' LIMIT 1"
+            ).fetchone():
+                if health != "ok":
+                    self._runtime_update(connection, now=now, health="ok")
+                    connection.commit()
+                return None
+            connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 """
                 UPDATE notification_outbox
@@ -493,7 +524,7 @@ class DeliveryWorker:
                 connection, now=now, health="ok", attempt=True
             )
             connection.commit()
-            return dict(row)
+            return with_camera_checks(connection, row)
 
     def _configuration_error(self, code: str) -> None:
         now = format_time(self.now())
@@ -612,7 +643,7 @@ class DeliveryWorker:
         terminal_codes = tuple(sorted(MANUAL_RECONCILIATION_CODES.values()))
         with closing(self.store.connect(read_only=True)) as connection:
             rows = [
-                dict(row)
+                with_camera_checks(connection, row)
                 for row in connection.execute(
                     """
                     SELECT * FROM notification_outbox
@@ -802,7 +833,8 @@ class DeliveryWorker:
                 reconciled = {"sent": 0, "failed": 0}
             row = self._claim()
             outcome = "idle" if row is None else self._send_claimed(row)
-            self.store.write_status_best_effort()
+            if row is not None or any(reconciled.values()):
+                self.store.write_status_best_effort()
             result: dict[str, Any] = {"ok": True, "outcome": outcome}
             if any(reconciled.values()):
                 result["reconciled"] = reconciled

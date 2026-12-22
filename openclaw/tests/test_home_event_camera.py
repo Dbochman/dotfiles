@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import importlib.util
 from contextlib import closing
 import json
@@ -147,7 +148,7 @@ class HomeEventCameraTests(unittest.TestCase):
             self.paths, json.dumps(policy).encode("utf-8")
         )
         self.store.set_runtime_mode("limited_delivery")
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
 
     def write_presence(
         self,
@@ -167,6 +168,13 @@ class HomeEventCameraTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.presence.chmod(0o600)
+        for site in ("cabin", "crosstown"):
+            scan = self.presence.parent / f"{site}-scan.json"
+            scan.write_text(json.dumps({
+                "timestamp": self.NOW, "location": site,
+                "presence": {name: {"present": False} for name in ("Dylan", "Julia")},
+            }))
+            scan.chmod(0o600)
 
     def worker(self, commands: FakeCommands) -> camera.CameraWorker:
         return camera.CameraWorker(
@@ -257,11 +265,14 @@ class HomeEventCameraTests(unittest.TestCase):
         )
         worker = self.worker(commands)
 
-        first = worker.run_once()
-        second = worker.run_once()
-
-        self.assertEqual(first["outcome"], "clear")
-        self.assertEqual(second["outcome"], "person_visible")
+        self.NOW = "2026-07-12T14:59:30Z"
+        worker.sleep = lambda delay: setattr(self, "NOW", "2026-07-12T15:00:00Z")
+        with mock.patch.object(commands, "analyze", wraps=commands.analyze) as analyze:
+            def check_order(path):
+                self.assertEqual(len(commands.captures), 4)
+                return commands.decisions.pop(0)
+            analyze.side_effect = check_order
+            self.assertEqual(worker.run_once()["outcome"], "person_visible")
         row = self.row(row_id)
         self.assertEqual(row["state"], "complete")
         self.assertEqual(row["result"], "person_visible")
@@ -278,7 +289,7 @@ class HomeEventCameraTests(unittest.TestCase):
         self.assertEqual(self.store.status_snapshot()["camera"]["health"], "ok")
 
     def test_ring_trigger_selects_its_exact_alias_plus_nest(self) -> None:
-        row_id = self.insert_evaluation()
+        row_id = self.insert_evaluation(first="clear")
         self.attach_ring_event(row_id, "driveway")
         commands = FakeCommands(
             [
@@ -289,7 +300,7 @@ class HomeEventCameraTests(unittest.TestCase):
 
         result = self.worker(commands).run_once()
 
-        self.assertEqual(result["outcome"], "clear")
+        self.assertEqual(result["outcome"], "no_person_visible")
         self.assertEqual(
             commands.captures,
             [
@@ -299,7 +310,7 @@ class HomeEventCameraTests(unittest.TestCase):
         )
 
     def test_ring_failure_keeps_nest_evidence_but_marks_slot_uncertain(self) -> None:
-        row_id = self.insert_evaluation()
+        row_id = self.insert_evaluation(first="clear")
         commands = FakeCommands(
             [camera.VisionDecision(False, "high")],
             failures={("ring", "cabin", "front_door")},
@@ -309,13 +320,13 @@ class HomeEventCameraTests(unittest.TestCase):
 
         self.assertEqual(result["outcome"], "uncertain")
         row = self.row(row_id)
-        self.assertEqual(row["snapshot_30_result"], "uncertain")
+        self.assertEqual(row["snapshot_60_result"], "uncertain")
         self.assertEqual(row["error_code"], "ring_capture_command_failed")
         self.assertEqual(self.store.status_snapshot()["camera"]["health"], "degraded")
         self.assertEqual(list(self.paths.camera_images.iterdir()), [])
 
     def test_nest_failure_is_preserved_as_provider_specific_diagnostic(self) -> None:
-        row_id = self.insert_evaluation()
+        row_id = self.insert_evaluation(first="clear")
         commands = FakeCommands(
             [camera.VisionDecision(False, "high")],
             failures={("nest", "cabin", "Kitchen")},
@@ -329,7 +340,7 @@ class HomeEventCameraTests(unittest.TestCase):
         )
 
     def test_both_provider_failures_survive_in_durable_evaluation(self) -> None:
-        row_id = self.insert_evaluation()
+        row_id = self.insert_evaluation(first="clear")
         commands = FakeCommands(failures={
             ("ring", "cabin", "front_door"), ("nest", "cabin", "Kitchen")
         })
@@ -410,12 +421,15 @@ class HomeEventCameraTests(unittest.TestCase):
         )
         worker = self.worker(commands)
 
-        first = worker.run_once()
-        self.write_presence("occupied", "confirmed_vacant")
-        second = worker.run_once()
-
-        self.assertEqual(first["outcome"], "clear")
-        self.assertEqual(second["outcome"], "cancelled")
+        self.NOW = "2026-07-12T14:59:30Z"
+        def arrival(delay):
+            self.assertEqual(delay, 30)
+            self.NOW = "2026-07-12T15:00:00Z"
+            self.write_presence("occupied", "confirmed_vacant")
+        worker.sleep = arrival
+        self.assertEqual(worker.run_once()["outcome"], "cancelled")
+        self.assertEqual(len(commands.decisions), 2)
+        self.assertEqual(list(self.paths.camera_images.iterdir()), [])
         self.assertEqual(
             commands.captures,
             [
@@ -424,7 +438,7 @@ class HomeEventCameraTests(unittest.TestCase):
             ],
         )
         row = self.row(row_id)
-        self.assertEqual(row["snapshot_30_result"], "clear")
+        self.assertEqual(row["snapshot_30_result"], "failed")
         self.assertEqual(row["snapshot_60_result"], "failed")
         self.assertEqual(row["result"], "unavailable")
         self.assertEqual(row["error_code"], "presence_not_vacant")
@@ -466,6 +480,7 @@ class HomeEventCameraTests(unittest.TestCase):
                 super().capture(provider, site, alias, path)
                 test_case.write_presence("occupied", "confirmed_vacant")
 
+        self.NOW = "2026-07-12T14:59:30Z"
         commands = PresenceFlippingCommands(
             [camera.VisionDecision(False, "high")]
         )
@@ -482,6 +497,124 @@ class HomeEventCameraTests(unittest.TestCase):
         self.assertEqual(row["result"], "unavailable")
         self.assertEqual(row["error_code"], "presence_not_vacant")
         self.assertEqual(list(self.paths.camera_images.iterdir()), [])
+
+    def test_safety_cancellation_does_not_clear_an_unresolved_analyzer_failure(self):
+        self.insert_evaluation()
+        with closing(self.store.connect()) as connection:
+            connection.execute("UPDATE camera_runtime SET health='degraded', "
+                               "last_error_code='analysis_command_failed_timeout'")
+            connection.commit()
+        self.write_presence("occupied", "confirmed_vacant")
+        self.assertEqual(self.worker(FakeCommands()).run_once()["outcome"], "cancelled")
+        status = self.store.status_snapshot()["camera"]
+        self.assertEqual(status["health"], "degraded")
+        self.assertEqual(status["last_30_days"]["outcomes"], {"cancelled": 1})
+        self.assertEqual(status["last_30_days"]["checks"], [])
+
+    def test_expired_slots_do_not_call_either_camera(self):
+        row_id = self.insert_evaluation()
+        self.NOW = "2026-07-12T16:00:00Z"
+        self.write_presence("confirmed_vacant", "occupied")
+        commands = FakeCommands()
+        self.assertEqual(self.worker(commands).run_once()["outcome"], "unavailable")
+        self.assertEqual(commands.captures, [])
+        self.assertIn("window_expired", self.row(row_id)["error_code"])
+        status = self.store.status_snapshot()["camera"]["last_30_days"]
+        self.assertEqual(status["outcomes"], {"unavailable": 1})
+        self.assertEqual(sum(c["count"] for c in status["checks"]), 4)
+
+    def test_each_capture_start_has_a_deadline(self):
+        self.insert_evaluation(first="failed")
+        commands = FakeCommands([camera.VisionDecision(False, "high")])
+        capture = commands.capture
+        def slow(*args):
+            capture(*args)
+            self.NOW = "2026-07-12T15:00:30Z"
+        commands.capture = slow
+        self.assertEqual(self.worker(commands).run_once()["outcome"], "uncertain")
+        self.assertEqual(len(commands.captures), 1)
+        status = self.store.status_snapshot()["camera"]
+        self.assertEqual(status["last_error_code"], "nest_capture_window_expired")
+
+    def test_suspended_worker_skips_analysis_after_budget_and_cleans_frames(self):
+        self.insert_evaluation(first="clear")
+        commands = FakeCommands()
+        def delayed(path):
+            self.NOW = "2026-07-12T15:12:00Z"
+            return camera.VisionDecision(False, "high")
+        commands.analyze = mock.Mock(side_effect=delayed)
+        self.assertEqual(self.worker(commands).run_once()["outcome"], "uncertain")
+        commands.analyze.assert_called_once()
+        self.assertEqual(self.store.status_snapshot()["camera"]["last_error_code"],
+                         "nest_analysis_window_expired")
+        self.assertEqual(list(self.paths.camera_images.iterdir()), [])
+
+    def test_rollback_serializes_with_camera_without_blocking_delivery(self):
+        self.insert_evaluation()
+        lock = fcntl.flock
+        with self.paths.camera_lock.open("rb") as held:
+            lock(held, fcntl.LOCK_EX)
+            with mock.patch.object(fcntl, "flock", side_effect=lambda fd, flags: lock(fd, flags | fcntl.LOCK_NB)):
+                with self.assertRaises(BlockingIOError):
+                    self.store.set_runtime_mode("shadow")
+            self.assertEqual(self.store.runtime_mode(), "limited_delivery")
+            self.assertEqual(self.worker(FakeCommands()).run_once()["outcome"], "busy")
+            with self.paths.delivery_lock.open("rb") as delivery:
+                lock(delivery, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        self.assertEqual(self.store.set_runtime_mode("shadow")["camera_cancelled"], 1)
+
+    def test_timeout_preserves_other_view_and_never_blocks_delivery(self):
+        row_id = self.insert_evaluation(first="clear")
+        commands = FakeCommands()
+        def analyze(path):
+            with self.paths.delivery_lock.open("rb") as handle:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if path.name.endswith("-1.jpg"):
+                raise camera.CameraError("analysis_command_failed_timeout")
+            return camera.VisionDecision(True, "high")
+        commands.analyze = analyze
+        self.assertEqual(self.worker(commands).run_once()["outcome"], "person_visible")
+        with closing(self.store.connect()) as connection:
+            checks = bus.camera_checks(connection, row_id)
+            self.assertEqual([(r["provider"], r["result"]) for r in checks],
+                             [("nest", "person"), ("ring", "failed")])
+            self.assertEqual(checks[1]["error_code"], "ring_analysis_command_failed_timeout")
+            self.assertNotIn("jpg", json.dumps(checks))
+            connection.execute("DELETE FROM camera_evaluations WHERE id=?", (row_id,))
+            self.assertEqual(bus.camera_checks(connection, row_id), [])
+            connection.rollback()
+        self.assertEqual(list(self.paths.camera_images.iterdir()), [])
+        status = self.store.status_snapshot()["camera"]
+        self.assertEqual(status["health"], "degraded")
+        self.assertEqual(status["last_30_days"]["outcomes"], {"person_visible": 1})
+
+    def test_analyzer_diagnostics_never_expose_command_output(self):
+        for message, code in ((b"rate limit", "analysis_rate_limited"),
+                              (b"Unauthorized", "analysis_auth_failed"),
+                              (b"unknown model", "analysis_model_unavailable"),
+                              (b"timed out", "analysis_command_failed_timeout"),
+                              (b"other", "analysis_command_failed")):
+            failure = mock.Mock(returncode=1, stderr=message + b" private", stdout=b"")
+            with mock.patch.object(camera.subprocess, "run", return_value=failure):
+                with self.assertRaises(camera.CameraError) as error:
+                    camera.CameraCommands().analyze(Path("fixture"))
+            self.assertEqual(error.exception.code, code)
+
+    def test_invalid_envelope_and_invalid_decision_fail_closed(self):
+        path = self.root / "fixture"
+        path.touch()
+        with self.assertRaisesRegex(camera.CameraError, "analysis_envelope_invalid"):
+            camera.parse_analysis(b"{}", path)
+        identity = {"provider": camera.MODEL_PROVIDER, "model": camera.MODEL_NAME}
+        output = dict(identity, kind="image.description", path=str(path),
+                      text='{"person_visible":true,"confidence":[]}')
+        envelope = dict(identity, ok=True, capability="image.describe",
+                        transport="local", outputs=[output])
+        with self.assertRaisesRegex(camera.CameraError, "analysis_text_invalid"):
+            camera.parse_analysis(json.dumps(envelope).encode(), path)
+        output["text"] = '{"person_visible":false,"confidence":"medium"}'
+        self.assertEqual(camera.parse_analysis(json.dumps(envelope).encode(), path),
+                         camera.VisionDecision(False, "medium"))
 
     def test_invalid_active_policy_degrades_camera_health(self) -> None:
         self.paths.delivery_policy.write_text("{}\n", encoding="utf-8")

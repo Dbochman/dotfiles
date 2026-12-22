@@ -1,35 +1,42 @@
 # Home events
 
-Home events is the Mac Mini's private, durable journal for normalized household
-activity. Ring, canonical presence, a read-only August observer, a metadata-only
-Nest bridge, a local network-presence adapter, the vacancy-action journal, and
-a disabled-by-default future-only Whisker observer publish small site-scoped
-records; one ingester serially commits them to SQLite. Producers remain
-journal-only. During the Dylan-only canary, the correlator may reserve one
-policy-scoped fixed-template message after confirmed vacancy and the arrival
-grace; only the separate delivery worker can send it. The bus cannot capture a
-camera image, change presence, or operate a lock unless the separately gated
-camera-evidence policy is active. That policy permits only the dedicated
-camera worker to reduce exact, short-lived +30/+60 stills to a fixed structured
-result; it never changes incident or delivery eligibility.
+The Mini journals normalized household events. Only the separate delivery
+worker can send a policy-approved Dylan alert after the arrival grace period.
+Camera evidence adds context. It cannot authorize a send or a device action.
 
-One separately authorized consumer is an explicit exception to that shadow
-boundary. The Cabin entry verifier requires ordered live Ring evidence at the
-driveway and then the front door within five minutes. Only that complete
-sequence may schedule short-lived exact Kitchen stills at +30 and +60 seconds
-from the front-door event. It retains only a structured person-visible result,
-deletes both frames, and may send Dylan one fixed positive confirmation.
+| Component | Authority |
+|---|---|
+| [Presence](PRESENCE.md) | The Mini evaluates the two site scans and publishes transitions. Local network events only add context. |
+| Correlator and delivery | Group incidents and reserve one eligible message. The sender rechecks vacancy before sending. |
+| Event-bus camera worker | Capture the bound Ring and Nest views under the camera policy. Report a structured result and coverage. |
+| Cabin entry verifier | Independently require ordered driveway and front door events within five minutes before its Kitchen checks. |
+| Action worker | The tracked policy assigns vacancy lighting and separately gated feeder schedules at both homes to this worker. |
+| [Vacancy runner](VACANCY-AUTOMATION.md) | Request lighting and cleaning, operate locks and climate controls, and reconcile Eight Sleep. |
+| Roomba controller | Serialize automatic starts and docks per home for walks, vacancy transitions and daily cleaning. |
 
-The Nest listener and Cabin reviewer retain their own acknowledgement,
-capture, and delivery path. The bridge only mirrors already-committed Nest
-person/motion metadata into this journal; it never copies an image, model
-observation, message body, camera resource, or provider payload. Ring dog-walk
-behavior, the direct doorbell message, non-lighting vacancy actions, Cabin
-lighting, and the August approval/mutation workflow remain independent.
-Crosstown `all_lights` is the sole physical-action exception: a separate
-protected policy delegates that exact target to the bus action worker.
+The Nest reviewer, Ring doorbell and dog-walk paths remain independent.
+The installed modes and protected policies determine actual runtime behavior.
 
-The current installed production flags enable canonical presence, the Nest
+## Operator checks
+
+```bash
+presence health
+home-events status --json
+home-events incidents --state expired_unresolved --since 30d --json
+home-events explain 'inc_<opaque-id>' --json
+```
+
+The ingester refreshes idle cached status about every 30 seconds. Material
+changes can publish sooner. The CLI always computes live status.
+`attention.pending_incidents` lists up to 20 retained expiry summaries.
+Pruning preserves pending summaries until review. Older missing details cannot
+be reconstructed from counters. In `explain`, read `decisions` for policy
+history and `delivery` for actual outbox outcomes. The `camera` list includes
+the individual checks available for each linked evaluation.
+
+## Rollout history
+
+The initial production flags enabled canonical presence, the Nest
 bridge, the Ring tee, the read-only August observer, and Cabin plus Crosstown
 local-presence enrichment. Both vacancy-journal site adapters are also enabled
 after their silent future-only baseline, and the exact-target action worker is
@@ -106,7 +113,7 @@ the log directory, and only runs `chmod` when the log mode needs correction.
 Type, symlink, owner, and exact `0700`/`0600` checks still precede the worker or
 cache load. The service, camera, and delivery wrappers retain the same bounded
 logs, sanitized environments, five-second schedules, durable locks, and worker
-entry points. No status-refresh throttling, queue shortcut, or daemon was added.
+entry points. That rollout left the original status refresh schedule in place.
 See the [measured rollout](plans/health-alerts-and-load-2026-12-14.md).
 
 Safe status projection schema 10 separates overall health from core ingestion
@@ -210,20 +217,11 @@ safe `dylan` policy-route alias; the protected `chat_id` never enters it.
 - `bin/home-event-delivery-wrapper.sh` resolves only the protected owner route
   and gateway authentication into a sanitized one-shot process with a bounded
   owner-only log.
-- `bin/home-event-camera.py` claims only fresh, confirmed-vacant camera
-  evaluations already scheduled by the correlator. It rechecks the protected
-  canonical presence state before each +30/+60 slot, after claiming a due
-  slot, and immediately before every provider capture. It completes the
-  evaluation without further capture when the site is no longer confidently
-  vacant.
-  Otherwise it combines the exact triggering Ring camera (or the site's Ring
-  front door)
-  with the exact Nest interior camera, makes only an aggregate person-visible
-  decision, deletes every frame immediately, and retains no model prose or
-  media path.
+- `bin/home-event-camera.py` uses the separate camera lock for both slots
+  and inference. The sender can continue during analysis. Mode changes
+  acquire both locks in camera-then-delivery order to serialize rollback.
 - `bin/home-event-camera-wrapper.sh` supplies protected gateway authentication
-  to that one-shot worker in a sanitized environment. Camera and delivery
-  share the rollback lock, so mode rollback cannot race a capture or send.
+  to the one-shot worker in a sanitized environment.
 - `bin/cabin-entry-verifier.py` is a separate future-only consumer. It requires
   Cabin `driveway` activity followed by `front_door` activity within five
   minutes, gates the sequence on confirmed vacancy, captures exact Kitchen
@@ -262,9 +260,9 @@ safe `dylan` policy-route alias; the protected `chat_id` never enters it.
   activity incidents or create messages by themselves.
 - `bin/home_event_action.py` owns exact action reservations and Hue/Petlibro
   actions.
-  It handles Crosstown all-lights-off plus exact standing-automation
-  suspension, continuous vacant-state enforcement, and restore-on-confirmed-
-  return. Feeder targets use the explicitly selected household-relocation
+  The tracked policy delegates both homes' [vacancy lighting](VACANCY-AUTOMATION.md#lighting-handoff)
+  to the worker. Standing Hue routines remain retired. Feeder targets use
+  the explicitly selected household-relocation
   policy below, restore an OpenClaw-owned destination pause before origin
   suspension, and never automatically adopt a manual pause. The explicit
   operator recovery below is the only manual-pause ownership handoff. The worker holds an exclusive
@@ -380,8 +378,8 @@ the owned schedule. The dashboard uses its existing managed-pause presentation.
   tees normalized events to a dedicated publisher worker. It sends only a
   fresh safe-site `person_motion` datagram to dog-walk automation; bus health
   and publication are not automation dependencies.
-- `workspace/scripts/presence-detect.sh` remains the canonical presence writer
-  and publishes transitions through its protected source outbox.
+- The Mini's [presence publisher](PRESENCE.md#scanner-and-evaluator) commits
+  canonical state and stages transitions for the protected source outbox.
 - Ten attended-install LaunchAgents schedule ingestion, correlation, bounded
   delivery, bounded camera evidence, the disabled-by-default August observer
   and Nest bridge, the independently site-gated local-presence and vacancy
@@ -455,25 +453,33 @@ cancels any already-scheduled evaluation before its next snapshot. Canonical
 vacancy is checked again after the worker claims a due slot and immediately
 before every provider capture, closing the claim-to-capture arrival race;
 cancellation is counted as a healthy fail-closed outcome and retains no image.
-The resulting
-`person_visible`, `no_person_visible`, `uncertain`,
-or `unavailable` value may add one fixed sentence to a later eligible Dylan
-message; it cannot create, suppress, accelerate, or delay that message.
-Any medium-or-high-confidence person result wins across the exact targets;
-every target must be clear for `no_person_visible`. A partial Ring or Nest
-failure yields bounded uncertainty and degraded camera health while preserving
-the other provider's successful evidence. Ring stills use the exact safe-bound
-camera and a forced provider snapshot no more than five seconds old, with a
-15-second server wait; the legacy timestamp-poll endpoint is not used. Every
-image is deleted immediately.
+Each capture must start within 30 seconds of its scheduled offset. The
+worker claims both pending slots, captures the bound views before inference
+and rechecks vacancy between captures, before analysis and before recording.
+It skips missed windows. Only this invocation holds private frames. Each is
+deleted after its analysis, with cleanup on cancellation or error and orphan
+recovery on restart. The same model has 100 seconds per frame with a
+120-second process deadline. The worker skips new analyses from minute 13
+onward to stay inside the 15-minute grace period. No automatic capture or
+inference retry occurs.
 
-Mixed target errors retain bounded provider/stage codes in the existing
-evaluation and health fields (for example,
-`ring_capture_failed__nest_analysis_timeout`) instead of discarding both causes
-under a generic unavailable label. This changes diagnostics only: no retry,
-model change, capture authorization, or notification-policy change. Historical
-generic errors remain historical; a successful attended diagnostic does not
-rewrite them or clear the scheduled worker's health.
+A medium or high confidence person sighting wins. Only complete clear
+coverage yields `no_person_visible`. Partial negatives stay `uncertain`.
+Messages identify usable views and flag partial coverage. Partial or
+unavailable evidence includes the trigger time in Eastern time for checking
+camera history, when available. The optional
+v8 `camera_checks` table records a fixed alias, offset, result and bounded
+error per target. It is created with the first recorded slot. Pruning an evaluation also removes
+its checks. Historical evaluations have no
+per-target breakdown. No image, path, model prose or raw diagnostic is stored.
+
+Inspect `camera.last_30_days.outcomes` for evaluations. Separate
+`cancelled` (presence changed) from `unavailable` (no usable evidence).
+`evaluation_errors` includes legacy codes. `checks` counts individual frames
+by provider, result and reason. A capture failure points to the camera path.
+An analysis timeout, rate limit, authentication error or invalid envelope
+points to the shared inference path. A generic failure leaves the cause open.
+Verify a future scheduled result before declaring service recovery.
 
 Rollback is always the first operator action:
 
@@ -545,10 +551,18 @@ or leased work is never pruned. Retained camera evaluations and action
 reservations also retain their triggering/context events and producer
 receipts. Action evidence is not discarded to satisfy event retention; completed
 camera work follows its existing retention before unreferenced events can expire.
-The five-second ingester checks a durable SQLite maintenance marker and
-normally runs automatic retention at most once
-every 24 hours; a missing, invalid, or future marker triggers one immediate
-repair prune. Process restarts do not reset the gate. An explicit
+The five-second ingester checks WAL mode, the schema version and a durable
+maintenance marker. It validates the table layout before processing spool
+files. The full SQLite `quick_check` runs before daily retention and during
+explicit operator checks. A missing, invalid or future marker makes maintenance
+due immediately. A failed check leaves it due.
+
+An empty queue no longer requires a SQLite write lock. The five-second jobs
+retain their separate timers for missed file notifications, lease recovery,
+incident deadlines, delayed camera captures, delivery reconciliation and
+the Nest cursor. The 30-second action worker still reconciles owned suspensions
+on empty ticks. Timed feeder decisions can mature without a new event.
+Process restarts do not reset the gate. An explicit
 `home-eventctl prune` remains a forced maintenance operation and checkpoints
 the WAL. The internal maintenance marker is not exposed through safe status.
 Status includes bus-observed per-source health, independent per-site presence
@@ -693,6 +707,12 @@ callback-to-worker crash window. Provider IDs exist only in memory and are
 keyed and discarded by the bus.
 
 ### Presence
+
+The shared `bin/presence_state.py` reader verifies both original scans
+at decision time. Install it alongside the consumers before updating them.
+A first positive establishes a baseline. The evaluator validates event
+batches before staging and skips only legacy unknown-origin relocations on
+recovery. See [presence operations](PRESENCE.md).
 
 Only the Mini publishes normalized presence. Crosstown continues to send its
 validated scan through the existing Taildrop receiver. Presence remains the
@@ -1007,8 +1027,7 @@ An explicitly approved, non-publishing Crosstown diagnostic captured Ring
 `front_door` in 6.7 seconds and Nest `Living Room Wired` in 9.9 seconds.
 The production analysis path passed in 20.9 and 19.8 seconds respectively;
 both ephemeral images were deleted immediately. A synthetic-image check also
-passed. This establishes current capture/analysis availability, not the cause
-of the October 19 mixed failures or immunity to intermittent analysis timeouts.
+passed. This confirmed availability during that diagnostic. The cause of the October 19 failures remained unknown.
 No historical camera result or health field was rewritten; scheduled recovery
 remains to be observed. Mixed-error diagnostics now preserve provider/stage.
 

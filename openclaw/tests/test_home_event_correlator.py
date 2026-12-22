@@ -52,7 +52,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.presence = Path(self.tempdir.name) / "presence-state.json"
         self.clock = lambda: self.NOW
         bus.initialize_runtime(self.root, clock=self.clock)
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
 
     def write_presence(self, cabin: str, crosstown: str, *, fresh: bool = True) -> None:
         self.presence.write_text(
@@ -66,6 +66,13 @@ class HomeEventCorrelatorTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.presence.chmod(0o600)
+        for site in ("cabin", "crosstown"):
+            scan = self.presence.parent / f"{site}-scan.json"
+            scan.write_text(json.dumps({
+                "timestamp": self.NOW, "location": site,
+                "presence": {name: {"present": False} for name in ("Dylan", "Julia")},
+            }))
+            scan.chmod(0o600)
 
     def enqueue(
         self,
@@ -274,7 +281,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         first = self.run_correlator()
         before_grace = self.run_correlator()
         self.NOW = "2026-07-12T15:13:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         after_grace = self.run_correlator()
 
         self.assertEqual(first["acknowledged"], 1)
@@ -297,7 +304,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
 
         first = self.run_correlator()
         self.NOW = "2026-07-12T15:13:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         after_grace = self.run_correlator()
 
         self.assertEqual(first["reservations"], 0)
@@ -347,13 +354,22 @@ class HomeEventCorrelatorTests(unittest.TestCase):
             """
         )
         self.NOW = "2026-07-12T15:15:01Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         reserved = self.run_correlator()
 
         self.assertEqual(reserved["reservations"], 1)
         outbox = self.rows("SELECT * FROM notification_outbox")[0]
         self.assertEqual(outbox["camera_evaluation_id"], evaluations[0]["id"])
         self.assertEqual(outbox["camera_result"], "no_person_visible")
+        self.execute("UPDATE notification_outbox SET status='sent', attempt_count=1, "
+                     "sent_at='2026-07-12T15:15:02Z'")
+        uid = self.rows("SELECT incident_uid FROM incidents")[0][0]
+        report = bus.EventStore(bus.RuntimePaths(self.root)).explain(uid)
+        self.assertEqual(report["delivery"][0]["status"], "sent")
+        self.assertEqual(report["camera"][0]["result"], "no_person_visible")
+        self.assertEqual(report["camera"][0]["checks"], [])
+        self.assertNotIn("reservation_token", json.dumps(report))
+        self.assertNotIn("recipient_route", json.dumps(report))
 
     def test_camera_never_schedules_without_confirmed_vacancy(self) -> None:
         self.enable_limited_delivery(camera=True)
@@ -443,7 +459,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.ingest()
 
         first = self.run_correlator()
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         second = self.run_correlator()
 
         self.assertEqual(first["shadow_decisions"], 0)
@@ -485,7 +501,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         )
 
         self.NOW = "2026-07-12T15:05:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "presence",
             "presence.occupancy_changed",
@@ -512,7 +528,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(incidents[1]["summary_code"], "vacant_access_pending")
 
         self.NOW = "2026-07-12T15:20:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         alerted = self.run_correlator()
 
         self.assertEqual(alerted["reservations"], 1)
@@ -545,7 +561,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-12T15:05:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "presence",
             "presence.occupancy_changed",
@@ -564,7 +580,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-12T15:10:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "lock.locked",
@@ -582,7 +598,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-12T15:20:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         final = self.run_correlator()
         incidents = self.rows("SELECT * FROM incidents ORDER BY id")
 
@@ -597,7 +613,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.ingest()
 
         first = self.run_correlator()
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         second = self.run_correlator()
 
         self.assertEqual(first["shadow_decisions"], 0)
@@ -614,6 +630,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(self.rows("SELECT * FROM notification_outbox"), [])
 
     def test_rate_limited_decision_remains_terminal_after_window_expires(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "ring",
             "entry.person_detected",
@@ -624,7 +641,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-12T15:13:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         first_shadow = self.run_correlator()
         self.assertEqual(first_shadow["shadow_decisions"], 1)
 
@@ -647,7 +664,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-12T15:15:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "lock.unlocked",
@@ -665,11 +682,11 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         pending_grace = self.run_correlator()
 
         self.NOW = "2026-07-12T15:30:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         rate_limited = self.run_correlator()
 
         self.NOW = "2026-07-12T16:30:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         after_window = self.run_correlator()
 
         self.assertEqual(pending_grace["shadow_decisions"], 0)
@@ -700,6 +717,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(self.rows("SELECT * FROM notification_outbox"), [])
 
     def test_whisker_litter_activity_is_acknowledged_as_transfer_evidence(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "whisker",
             "pet.litter_box_activity",
@@ -719,6 +737,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual([row["value"] for row in counter], [1])
 
     def test_repaired_whisker_dead_letter_replay_clears_sticky_bus_fault(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "whisker",
             "pet.litter_box_activity",
@@ -815,7 +834,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
 
         result = self.run_correlator()
         self.NOW = "2026-07-12T15:13:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         after_grace = self.run_correlator()
 
         self.assertEqual(result["acknowledged"], 2)
@@ -878,7 +897,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
 
         result = self.run_correlator()
         self.NOW = "2026-07-12T15:12:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("confirmed_vacant", "occupied")
         after_grace = self.run_correlator()
 
         self.assertEqual(result["acknowledged"], 2)
@@ -890,6 +909,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(len(self.rows("SELECT * FROM notification_outbox")), 1)
 
     def test_lock_close_resolves_existing_activity_without_second_incident(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "lock.unlocked",
@@ -926,6 +946,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(incidents[0]["summary_code"], "access_resolved_silently")
 
     def test_door_and_lock_conditions_must_both_clear(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "lock.unlocked",
@@ -995,6 +1016,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(incident["summary_code"], "access_resolved_silently")
 
     def test_queued_close_resolves_before_access_expiry(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "door.opened",
@@ -1012,7 +1034,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-13T15:01:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "door.closed",
@@ -1036,6 +1058,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(incident["summary_code"], "access_resolved_silently")
 
     def test_access_expiry_waits_for_resolution_beyond_claim_limit(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "door.opened",
@@ -1053,7 +1076,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.run_correlator()
 
         self.NOW = "2026-07-13T15:01:00Z"
-        self.write_presence("confirmed_vacant", "confirmed_vacant")
+        self.write_presence("occupied", "confirmed_vacant")
         for index in range(20):
             self.enqueue(
                 "ring",
@@ -1091,6 +1114,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(incident["summary_code"], "access_resolved_silently")
 
     def test_active_lease_blocks_later_resolution_until_order_recovers(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "door.opened",
@@ -1165,6 +1189,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual([row["site"] for row in incidents], ["cabin", "crosstown"])
 
     def test_unresolved_access_expires_into_separate_operator_attention(self) -> None:
+        self.write_presence("occupied", "confirmed_vacant")
         self.enqueue(
             "august",
             "door.opened",
@@ -1192,6 +1217,9 @@ class HomeEventCorrelatorTests(unittest.TestCase):
             {
                 "required": True,
                 "expired_unresolved": 1,
+                "pending_incidents": [{"incident_uid": incident["incident_uid"],
+                                       "site": "crosstown", "updated_at": self.NOW}],
+                "pending_without_displayed_detail": 0,
                 "reviewed": 0,
                 "pending": 1,
                 "latest_at": "2026-07-12T15:00:00Z",

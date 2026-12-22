@@ -175,6 +175,24 @@ for event in relocations:
 PY
 }
 
+# A cold start without sightings cannot poison the outbox on first arrival.
+cold_home=$(new_home cold)
+write_scans "$cold_home" false false 2026-07-12T15:00:00Z 2026-07-12T15:00:00Z
+run_enabled "$cold_home" 2026-07-12T15:00:01Z
+write_scans "$cold_home" true false 2026-07-12T15:01:00Z 2026-07-12T15:01:00Z
+run_enabled "$cold_home" 2026-07-12T15:01:01Z
+assert_location "$cold_home" cabin
+assert_event_count "$cold_home" 2
+! grep -q person_relocated "$cold_home/accepted-events.jsonl" || exit 1
+assert_no_work_files "$cold_home"
+write_scans "$cold_home" false true 2026-07-12T15:02:00Z 2026-07-12T15:02:00Z
+run_enabled "$cold_home" 2026-07-12T15:02:01Z
+assert_transition_payloads "$cold_home" 2 cabin crosstown
+assert_no_work_files "$cold_home"
+write_scans "$cold_home" true false 2026-07-12T16:00:00Z 2026-07-12T15:03:00Z
+run_enabled "$cold_home" 2026-07-12T15:03:01Z
+assert_location "$cold_home" crosstown
+
 # A fresh producer establishes a silent baseline. The first real relocation is
 # published once; a repeated evaluation of identical evidence is silent.
 basic_home=$(new_home basic)
@@ -229,6 +247,17 @@ ready_file=$(compgen -G "$basic_home/.openclaw/presence/home-events-outbox/*.rea
 [[ -n "$ready_file" ]]
 [[ "$(stat -f '%Lp' "$basic_home/.openclaw/presence/home-events-outbox")" == "700" ]]
 [[ "$(stat -f '%Lp' "$ready_file")" == "600" ]]
+# A legacy unknown-origin assignment must not strand valid ready events.
+python3 - "$ready_file" <<'PY'
+import copy, json, pathlib, sys
+path = pathlib.Path(sys.argv[1])
+batch = json.loads(path.read_text())
+legacy = copy.deepcopy(next(e for e in batch["events"] if e["event_type"] == "presence.person_relocated"))
+legacy["attributes"]["from_site"] = "unknown"
+legacy["source_event_id"] = "presence_" + "0" * 64
+batch["events"].append(legacy)
+path.write_text(json.dumps(batch))
+PY
 rm "$basic_home/fail-home-eventctl"
 run_enabled "$basic_home" 2026-07-12T15:04:00Z
 assert_event_count "$basic_home" 8

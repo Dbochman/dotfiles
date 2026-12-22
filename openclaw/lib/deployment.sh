@@ -133,6 +133,57 @@ openclaw_stage_presence_scanner() {
   return 1
 }
 
+# Publish both Mini modules together. A scanner approval pins their exact
+# contents. Retain previous releases so a rejected upgrade or rollback is safe.
+openclaw_install_presence_runtime() {
+  /usr/bin/python3 -I - "$1" "$2" "$3" <<'PY'
+import hashlib
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+scanner, source, destination = map(Path, sys.argv[1:])
+text = scanner.read_text()
+
+def declaration(key, pattern):
+    found = re.findall(r'^' + key + r'="(' + pattern + r')"$', text, re.M)
+    if len(found) != 1:
+        raise SystemExit(1)
+    return found[0]
+
+version = declaration('PRESENCE_RUNTIME_DIR', r'presence-v[1-9][0-9]*')
+release = destination / version
+if destination.is_symlink() or release.is_symlink() or (source / version).is_symlink():
+    raise SystemExit(1)
+with tempfile.TemporaryDirectory(dir=destination, prefix='.presence-stage-') as stage:
+    for module in ('evaluator', 'publisher'):
+        digest = declaration('PRESENCE_' + module.upper() + '_SHA256', r'[0-9a-f]{64}')
+        name = module + '.cjs'
+        original = source / version / name
+        if original.is_symlink() or not original.is_file():
+            raise SystemExit(1)
+        data = original.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise SystemExit(1)
+        target = Path(stage) / name
+        target.write_bytes(data)
+        target.chmod(0o600)
+        if release.exists():
+            installed = release / name
+            if (installed.is_symlink() or not installed.is_file()
+                    or installed.stat().st_uid != os.geteuid()
+                    or installed.stat().st_mode & 0o077 or installed.read_bytes() != data):
+                raise SystemExit(1)
+    if release.exists():
+        if release.stat().st_uid != os.geteuid() or release.stat().st_mode & 0o077:
+            raise SystemExit(1)
+    else:
+        os.rename(stage, release)
+PY
+}
+
 openclaw_atomic_install_presence_scanner() {
   local candidate="$1" destination="$2" expected_hash="$3"
   local directory temporary actual_hash destination_metadata

@@ -4,7 +4,7 @@
   "targets": {
     "cabin": {
       "all_lights": {
-        "owner": "legacy",
+        "owner": "bus",
         "mode": "active",
         "trigger": "vacancy",
         "action": "turn_off",

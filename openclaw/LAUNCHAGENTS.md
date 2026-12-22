@@ -134,7 +134,7 @@ or LaunchAgent plists changed during this remediation.
 | `ai.openclaw.financial-dashboard` | `serve_dashboard.py` | 8585 | Canonical financial dashboard and owner-aware forecast baseline source |
 | `ai.openclaw.forecast-dashboard` | `serve_forecast_dashboard.py` | 8586 | Forecast dashboard and five-minute live projection snapshot |
 | `ai.openclaw.ring-event-listener` | `ring-event-listener-wrapper.sh` | — | Sole Ring FCM ingress, bounded recent-history reconciliation, home-event publication, direct dings, and a narrow local dog-walk signal |
-| `ai.openclaw.dog-walk-automation` | `dog-walk-automation-wrapper.sh` | — | Fi/network departure and return policy, route tracking, collar modes, and Roomba lifecycle |
+| `ai.openclaw.dog-walk-automation` | `dog-walk-automation-wrapper.sh` | — | Fi/network departure and return policy, route tracking, collar modes, and requests to the shared Roomba controller |
 | `ai.openclaw.nest-event-listener` | `nest-event-listener-wrapper.sh` | — | Multi-camera Nest SDM Pub/Sub consumer and durable shadow outbox |
 | `ai.openclaw.nest-activity-reviewer` | `nest-activity-reviewer-wrapper.sh` | — | Cabin-only image-grounded commentary over explicit iMessage RPC bridge transport, hard-limited to one send attempt/hour |
 | `ai.openclaw.cabin-entry-verifier` | `cabin-entry-verifier-wrapper.sh` | — | Ordered Cabin Ring driveway → front-door consumer; exact Kitchen stills at +30/+60 seconds, ephemeral media, fixed positive confirmation |
@@ -487,6 +487,8 @@ Payroll data may still be unavailable, but the linked Plaid sources should popul
 | Label | Interval | Program | Description |
 |-------|----------|---------|-------------|
 | `ai.openclaw.home-event-ingest` | 5s + spool WatchPath | `home-event-service-wrapper.sh ingest` | Serially drains protected Ring, presence, August, Nest, vacancy, and Whisker spools into SQLite. |
+| `ai.openclaw.home-event-camera` | 5s | `home-event-camera-wrapper.sh` | Claims due Ring and Nest checks under the protected camera policy. Slow inference leaves text delivery available. |
+| `ai.openclaw.home-event-delivery` | 5s | `home-event-delivery-wrapper.sh` | Revalidates reservations and vacancy before sending. |
 | `ai.openclaw.home-event-correlator` | 5s | `home-event-service-wrapper.sh correlate` | Records site-scoped incidents and rate-limited shadow decisions, and evaluates separately gated paired-home cat-transfer candidates; no direct delivery, camera, or device-control path. |
 | `ai.openclaw.august-event-adapter` | 60s scheduler; 5min poll | `home-event-service-wrapper.sh august` | Read-only August observer with durable safe poll-count/gap continuity; tracked enable flag remains `0`. |
 | `ai.openclaw.nest-home-event-bridge` | 5s | `home-event-service-wrapper.sh nest` | Mirrors only newly committed Nest person/motion metadata after a silent first-run baseline; tracked enable flag remains `0`. |
@@ -497,7 +499,7 @@ Payroll data may still be unavailable, but the linked Plaid sources should popul
 | `ai.openclaw.imsg-bridge-ensure` | 5min + login | `imsg-bridge-ensure` | Verifies native `imsg` bridge v2 after reboot, repairs Messages injection with a cooldown, then restarts the gateway only after readiness |
 | `ai.openclaw.work-mbp-monitor` | 60s + login | `work-mbp-monitor.py --run` | Checks the Mini's Tailscale path to the work Mac and alerts Dylan after ten minutes of failures. See [monitor operation](#work-mac-connectivity-monitor). |
 | `ai.openclaw.airthings-snapshot` | 5min + login | `airthings-snapshot` | Reads the exact Cabin Living Room Wave Enhance over local BLE through a 35-second request-scoped reader watchdog, preserves specific safe failure reasons, appends one Airthings-only row, then evaluates the separately gated ventilation notifier and paired sustained-good follow-up; notification failures do not invalidate successful sensor collection |
-| `com.openclaw.presence-cabin` | 5min | `presence-checked-run.py cabin` → approved `presence-detect.sh` | Cabin network presence scan (Starlink controller + mesh gRPC sources); categorized runtime/config startup diagnostics; scanner bytes and identity policy unchanged |
+| `com.openclaw.presence-cabin` | 5min | `presence-checked-run.py cabin` → approved `presence-detect.sh` | Cabin network presence scan (Starlink controller + mesh gRPC sources); the approved scanner pins the Mini evaluator and publisher versions |
 | `ai.openclaw.usage-snapshot` | 15min | `usage-snapshot.sh` | Snapshots Anthropic API usage to JSONL history |
 | `ai.openclaw.ccusage-push` | 30min | `ccusage-push.sh` | Collects local Codex CLI daily usage into an atomic mode-`0600` dashboard source |
 | `ai.openclaw.airvalent-snapshot` | 5min | `~/.openclaw/bin/airvalent-snapshot` | Exact enrolled Crosstown Airvalent CO₂ through the Crosstown Mac and encrypted ATOM API; private cache, shared history, optional owner-provisioned fixed-PIN recovery (one submission; explicit rejections latch; timeouts/incomplete exchanges retry with 5–30min backoff); no new sensor enrollment or alerts |

@@ -96,6 +96,7 @@ DECISION_REASONS = frozenset(
         "automation_directory_unsafe",
         "automation_lock_unsafe",
         "automation_record_oversize",
+        "cooldown",
         "daily_already_handled",
         "daily_record_invalid",
         "litter_history_invalid",
@@ -1057,6 +1058,7 @@ const OUTCOME_LABELS = {
 };
 const REASON_LABELS = {
   recent_cat_activity:'Recent litter-box activity safety hold',
+  cooldown:'Automatic start within the last two hours',
   snoozed:'Automation is paused', robot_not_ready:'One or more robots are not safely ready',
   already_satisfied:'Both robots are already cleaning', daily_already_handled:'Today\'s vacancy run was already handled',
   site_not_confirmed_vacant:'Home is not confirmed vacant', not_confirmed_vacant:'Home is not confirmed vacant',

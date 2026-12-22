@@ -330,21 +330,8 @@ def _ring_inventory_has_unbound_devices(devices) -> bool:
     return not provider_ids.issubset(RING_EVENT_DEVICES)
 
 
-# Roomba commands per location
-ROOMBA_COMMANDS = {
-    "crosstown": {
-        "start": ["crosstown-roomba", "start", "all"],
-        "dock": ["crosstown-roomba", "dock", "all"],
-    },
-    "cabin": {
-        "start_1": ["roomba", "start", "floomba"],
-        "start_2": ["roomba", "start", "philly"],
-        "dock_1": ["roomba", "dock", "floomba"],
-        "dock_2": ["roomba", "dock", "philly"],
-    },
-}
-
 OPENCLAW_BIN = str(Path.home() / ".openclaw/bin")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bin"))
 
 # Fi GPS geofence locations — coordinates loaded from env vars at startup
 _FI_LOCATIONS = {}
@@ -364,7 +351,6 @@ if os.environ.get("CABIN_LAT") and os.environ.get("CABIN_LON"):
 STATE_FILE = Path.home() / ".openclaw/dog-walk/state.json"
 HISTORY_DIR = Path.home() / ".openclaw/dog-walk/history"
 ROUTES_DIR = Path.home() / ".openclaw/dog-walk/routes"
-SNOOZE_FILE = Path.home() / ".openclaw/dog-walk/snooze.json"
 
 # State file serialization lock
 _state_lock = threading.Lock()
@@ -766,10 +752,6 @@ class _RingHomeEventPublisher:
 
 _ring_home_event_publisher = _RingHomeEventPublisher(HOME_EVENTCTL)
 
-# Roomba cooldown: prevent re-triggering within 2 hours per location
-_roomba_last_action: dict[str, float] = {}
-_ROOMBA_COOLDOWN = 7200  # 2 hours
-
 # Return monitoring state
 _return_poll_task: asyncio.Task | None = None
 _return_monitor_active: bool = False
@@ -895,9 +877,11 @@ def _update_state_dog_walk(
             )
             walk["distance_m"] = route_summary["distance_m"]
             walk["point_count"] = route_summary["point_count"]
+            # Tracking a walk does not imply that a cleaner was started.
+            started = bool(roomba_result and roomba_result.get("success"))
             loc_roombas = {
-                "status": "running",
-                "started_at": now,
+                "status": "running" if started else "unknown",
+                "started_at": now if started else None,
                 "docked_at": None,
                 "trigger": "dog_walk_departure",
             }
@@ -927,8 +911,9 @@ def _update_state_dog_walk(
             if route_summary:
                 walk["distance_m"] = route_summary["distance_m"]
                 walk["point_count"] = route_summary["point_count"]
-            loc_roombas["status"] = "docked"
-            loc_roombas["docked_at"] = now
+            docked = bool(roomba_result and roomba_result.get("success"))
+            loc_roombas["status"] = "docked" if docked else "unknown"
+            loc_roombas["docked_at"] = now if docked else None
             if event == "dock_timeout":
                 loc_roombas["trigger"] = "timeout_fallback"
         elif event == "walkers_detected":
@@ -1813,90 +1798,28 @@ def send_imessage(text: str) -> bool:
 # Roomba control
 # ---------------------------------------------------------------------------
 
-def _is_snoozed(location: str) -> bool:
-    """Check if Roomba automation is snoozed for this location."""
-    try:
-        if SNOOZE_FILE.exists():
-            data = json.loads(SNOOZE_FILE.read_text())
-            expires = data.get(location)
-            if expires:
-                exp_dt = datetime.fromisoformat(expires.replace("Z", "+00:00"))
-                if exp_dt > datetime.now(timezone.utc):
-                    return True
-    except Exception as e:
-        log(f"WARNING: Failed to read snooze file: {e}")
-    return False
-
-
 def run_roomba_command(location: str, action: str) -> dict:
-    now = time.time()
-    # Snooze check — only skip start, dock should always work
-    if action != "dock" and _is_snoozed(location):
-        log(f"Roomba {action} for {location} SNOOZED — skipping")
-        return {"success": False, "results": [], "skipped": "snoozed"}
-    # Cooldown only applies to start — dock should always work so Roombas don't run indefinitely
-    if action != "dock":
-        last = _roomba_last_action.get(f"{location}_{action}", 0)
-        if now - last < _ROOMBA_COOLDOWN:
-            remaining = int((_ROOMBA_COOLDOWN - (now - last)) / 60)
-            log(f"Roomba {action} for {location} on cooldown ({remaining}min remaining)")
-            return {"success": False, "results": [], "skipped": "cooldown", "remaining_min": remaining}
-
-    cmds = ROOMBA_COMMANDS.get(location, {})
+    """Network observation and return tracking belong to this service."""
+    if location not in ("cabin", "crosstown"):
+        return {"success": False, "results": [], "skipped": "no_command"}
     env = os.environ.copy()
     env["PATH"] = f"{OPENCLAW_BIN}:{env.get('PATH', '')}"
-    results = []
 
-    # dock all is sequential (stop+dock per robot via SSH+MQTT) — needs ~45s for 2 robots
-    cmd_timeout = 90 if action == "dock" else 30
+    def run(command):
+        return subprocess.run(command, capture_output=True, text=True, env=env,
+                              timeout=90 if command[1] == "dock" else 45)
 
-    if location == "crosstown":
-        cmd = cmds.get(action)
-        if cmd:
-            log(f"ROOMBA: {' '.join(cmd)}")
-            try:
-                r = subprocess.run(cmd, capture_output=True, timeout=cmd_timeout, env=env)
-                output = r.stdout.decode()[:500]
-                error = r.stderr.decode()[:500] if r.returncode != 0 else None
-                log(f"ROOMBA result: {output}")
-                if error:
-                    log(f"ROOMBA error: {error}")
-                results.append({"name": "crosstown-roomba", "command": f"{action} all",
-                                "returncode": r.returncode, "output": output, "error": error})
-            except Exception as e:
-                log(f"ROOMBA error: {e}")
-                results.append({"name": "crosstown-roomba", "command": f"{action} all",
-                                "returncode": -1, "output": "", "error": str(e)})
-        else:
-            return {"success": False, "results": [], "skipped": "no_command"}
-    elif location == "cabin":
-        roomba_names = {"start_1": "floomba", "start_2": "philly",
-                        "dock_1": "floomba", "dock_2": "philly"}
-        for key in (f"{action}_1", f"{action}_2"):
-            cmd = cmds.get(key)
-            name = roomba_names.get(key, key)
-            if cmd:
-                log(f"ROOMBA: {' '.join(cmd)}")
-                try:
-                    r = subprocess.run(cmd, capture_output=True, timeout=cmd_timeout, env=env)
-                    output = r.stdout.decode()[:500]
-                    error = r.stderr.decode()[:500] if r.returncode != 0 else None
-                    log(f"ROOMBA result: {output}")
-                    if error:
-                        log(f"ROOMBA error: {error}")
-                    results.append({"name": name, "command": action,
-                                    "returncode": r.returncode, "output": output, "error": error})
-                except Exception as e:
-                    log(f"ROOMBA error: {e}")
-                    results.append({"name": name, "command": action,
-                                    "returncode": -1, "output": "", "error": str(e)})
-    else:
-        return {"success": False, "results": [], "skipped": "no_command"}
-
-    if action != "dock":
-        _roomba_last_action[f"{location}_{action}"] = now
-    success = all(r["returncode"] == 0 for r in results) if results else False
-    return {"success": success, "results": results}
+    try:
+        from roomba_automation import RoombaController
+    except ImportError:
+        log("Roomba controller unavailable")
+        return {"success": False, "results": [], "error": "controller_unavailable"}
+    result = RoombaController(site=location, command_runner=run).walk(action)
+    outcome = result.get("skipped") or result.get("error") or (
+        "accepted" if result["success"] else "failed"
+    )
+    log(f"Roomba {action} for {location}: {outcome}")
+    return result
 
 
 def _check_roomba_dock_status(location: str) -> dict:

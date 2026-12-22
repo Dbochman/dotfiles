@@ -10,6 +10,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -40,6 +41,10 @@ def write_presence(root, now=NOW, *, people=None, events=None, changed=None):
     for person, site in people.items():
         state["people"][person] = {"location": site, "cabin": site == "cabin", "crosstown": site == "crosstown"}
     for site in D.SITES:
+        scan = root / f"{site}-scan.json"
+        scan.write_text(json.dumps({"location": site, "timestamp": now.isoformat(),
+                                    "presence": {k: {"present": v == site} for k, v in people.items()}}))
+        scan.chmod(0o600)
         state[site] = {"occupancy": "occupied" if site in people.values() else "confirmed_vacant",
                        "fresh": True, "scanAge": "0min", "stateChangedAt": (changed or now).isoformat()}
     digest = hashlib.sha256(json.dumps(state, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode()).hexdigest()
@@ -55,6 +60,10 @@ def write_presence(root, now=NOW, *, people=None, events=None, changed=None):
 
 class TasksTests(unittest.TestCase):
     def setUp(self):
+        # Seed recurring due dates and run mutations against the same day.
+        clock = patch.object(D, "utcnow", return_value=NOW)
+        clock.start()
+        self.addCleanup(clock.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
