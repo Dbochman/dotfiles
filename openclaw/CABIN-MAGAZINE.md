@@ -75,6 +75,23 @@ the Mini remains behind NAT with no public port forwarding.
 | Installed login LaunchAgent | `~/Library/LaunchAgents/ai.openclaw.cabin-magazine.plist` |
 | Logs | `~/.openclaw/logs/cabin-magazine.{log,err.log}` |
 
+## Editing and publishing
+
+The Mini serves static pages directly from the live Cabin checkout. Run
+`npm test` in a disposable checkout because it regenerates tracked drafts.
+Compare failures with the base revision and stage only the intended paths.
+Check generated issue pages for unrelated edits, especially minified HTML.
+
+The Cabin frontmatter writer accepts whole numbers. Store fractional amounts
+as strings or use smaller integer units. Use `patchFrontmatter` for targeted
+edits. Draft tests use different project catalogs, so validate record shape
+during precompilation and check cross-references against the real catalog
+in a separate test.
+
+The [nightly publishing job](LAUNCHAGENTS.md#cabin-shared-magazine-nightly-deploy-november-1-2026)
+builds from `origin/main` in its own checkout. A local preview does not
+confirm publication.
+
 ## Verification
 
 ```bash

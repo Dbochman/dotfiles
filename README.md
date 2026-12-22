@@ -37,6 +37,17 @@ Codex loads the rules; validate them locally with
 - `.claude/commands/` - Custom slash commands (rams, ui-skills, etc.)
 - `.claude/hooks/` - Pre-tool hooks (no-rm safety, continuous learning)
 
+Claude keeps automatic memory and session history in each machine's
+`~/.claude/projects/`. Git ignores that tree. The installer converts old
+memory links into private local files, preserving edits in the checkout.
+If a pull already removed a link's target, the installer recovers the last
+committed copy from local Git history. Fresh installs start without memory.
+
+Keep reusable guidance in the relevant project docs, such as
+[Cabin Magazine](openclaw/CABIN-MAGAZINE.md#editing-and-publishing) and
+[iMessage operations](openclaw/workspace/OPERATIONS.md#imessage).
+Reserve `.claude/CLAUDE.md` for instructions that apply across projects.
+
 Rex is optional. If Rex.app is installed and `rex` is missing from the
 command path, `install.sh` links the bundled CLI into `~/.local/bin` for
 the Claude session hook. Existing installations take precedence. The SSH

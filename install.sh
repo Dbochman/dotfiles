@@ -310,6 +310,47 @@ prompt_conflict() {
 
 # === Linking Functions ===
 
+# An older installer linked each home-project memory file into this checkout.
+# Convert only those links. Fresh machines and local notes belong to Claude.
+migrate_claude_memory() {
+  local dir=".claude/projects/-Users-dbochman/memory"
+  local dst rel src tmp removed
+  [[ -d "$HOME/$dir" && ! -L "$HOME/$dir" ]] || return 0
+
+  for dst in "$HOME/$dir"/*.md; do
+    [[ -L "$dst" ]] || continue
+    rel="$dir/${dst##*/}"
+    src="$DOTFILES_DIR/$rel"
+    [[ "$(get_symlink_target "$dst")" = "$src" ]] || continue
+    if [[ "$DRY_RUN" = true ]]; then
+      log "  [dry-run] Would convert Claude memory link to a private local file: $dst"
+      continue
+    fi
+
+    if [[ -f "$src" && ! -L "$src" ]]; then
+      # Preserve local edits, including ones that were never committed.
+      stage_local_file "$src" "$dst" "Claude memory" || return 1
+    elif [[ ! -e "$src" && ! -L "$src" ]]; then
+      # A pull can remove the tracked file before this installer runs.
+      # Recover its last committed contents only for an existing managed link.
+      removed=$(git -C "$DOTFILES_DIR" log -1 --format=%H --no-renames --diff-filter=D -- "$rel") || return 1
+      [[ -n "$removed" ]] || return 1
+      tmp=$(mktemp "$HOME/$dir/.memory.XXXXXXXX") || return 1
+      if ! git -C "$DOTFILES_DIR" cat-file blob "$removed^:$rel" > "$tmp" ||
+         [[ ! -L "$dst" || "$(get_symlink_target "$dst")" != "$src" ]] ||
+         ! mv -f "$tmp" "$dst"; then
+        rm -f "$tmp"
+        return 1
+      fi
+    else
+      return 1
+    fi
+    log "  Converted Claude memory link to a private local file: $dst"
+    ((ITEMS_LINKED++))
+  done
+  return 0
+}
+
 link_file() {
   local src="$1"
   local dst="$2"
@@ -1577,24 +1618,10 @@ install_dotfiles() {
   fi
   log ""
 
-  # === Claude Memory (per-project) ===
-  log "${BLUE}Claude memory:${NC}"
-  local memory_repo="$DOTFILES_DIR/.claude/projects/-Users-dbochman/memory"
-  local memory_target="$HOME/.claude/projects/-Users-dbochman/memory"
-
-  if [[ -d "$memory_repo" ]]; then
-    if [[ "$DRY_RUN" != true ]]; then
-      mkdir -p "$memory_target"
-    fi
-
-    for mem_file in "$memory_repo"/*.md; do
-      [[ -f "$mem_file" ]] || continue
-      local mem_name
-      mem_name=$(basename "$mem_file")
-      link_file "$mem_file" "$memory_target/$mem_name"
-    done
+  if ! migrate_claude_memory; then
+    log_error "Could not localize Claude memory. Check the old links and repository history."
+    EXIT_CODE=1
   fi
-  log ""
 
   # === Bin scripts (symlinked to /opt/homebrew/bin) ===
   log "${BLUE}Bin scripts:${NC}"

@@ -22,11 +22,8 @@
 # Claude manages these as separate Git checkouts with their own branches.
 .claude/worktrees/
 
-# Claude session data (not config)
-.claude/projects/-Users-dbochman/*.jsonl
-.claude/projects/-Users-dbochman/*/
-# But keep memory files
-!.claude/projects/-Users-dbochman/memory/
+# Claude owns project transcripts, session state and automatic memory.
+.claude/projects/
 
 # Skill local overrides (sensitive data like addresses, credentials references)
 # Convention: SKILL.md is checked in, *.local.md is machine-local only
