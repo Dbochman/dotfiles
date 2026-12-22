@@ -53,6 +53,6 @@ Never run scheduled scans, publish events, edit bindings, reset tasks or
 operate devices through this skill. Scheduled scans can trigger lighting,
 heating, locks and cleaning. The [Household Tasks dashboard](http://dylans-mac-mini:8556)
 follows whole-home occupancy. One resident moving does not reset a checklist.
-Use the separate dog-walk skill for collar information.
+Use the dog-walk skill for manual starts and walk history. Live pet location is unavailable.
 
 Operator procedures live in `~/dotfiles/openclaw/PRESENCE.md`.

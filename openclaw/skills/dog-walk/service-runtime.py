@@ -24,8 +24,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.request
-import urllib.error
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import cache
@@ -337,43 +335,15 @@ def _ring_inventory_has_unbound_devices(devices) -> bool:
 OPENCLAW_BIN = str(Path.home() / ".openclaw/bin")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "bin"))
 
-# Fi GPS geofence locations — coordinates loaded from env vars at startup
-_FI_LOCATIONS = {}
-if os.environ.get("CROSSTOWN_LAT") and os.environ.get("CROSSTOWN_LON"):
-    _FI_LOCATIONS["crosstown"] = {
-        "lat": float(os.environ["CROSSTOWN_LAT"]),
-        "lon": float(os.environ["CROSSTOWN_LON"]),
-        "radius_m": 30,
-    }
-if os.environ.get("CABIN_LAT") and os.environ.get("CABIN_LON"):
-    _FI_LOCATIONS["cabin"] = {
-        "lat": float(os.environ["CABIN_LAT"]),
-        "lon": float(os.environ["CABIN_LON"]),
-        "radius_m": 75,
-    }
-
 STATE_FILE = Path.home() / ".openclaw/dog-walk/state.json"
 HISTORY_DIR = Path.home() / ".openclaw/dog-walk/history"
 ROUTES_DIR = Path.home() / ".openclaw/dog-walk/routes"
 
 # State file serialization lock
 _state_lock = threading.Lock()
-# Route updates also run from delayed enrichment and Fi polling threads. Keep a
-# distinct re-entrant lock per route so every read-modify-write sees the latest
-# fields without serializing unrelated walks.
+# Serialize changes to each historical walk record.
 _route_locks_guard = threading.Lock()
 _route_locks: dict[str, threading.RLock] = {}
-_SKIP_KEYS = {"skip_reason", "skip_location", "skip_details"}
-_CANDIDATE_KEYS = {
-    "candidate_location",
-    "candidate_started_at",
-    "candidate_last_seen_at",
-    "candidate_first_distance_m",
-    "candidate_last_distance_m",
-    "candidate_source",
-    "candidate_reset_reason",
-}
-_CANDIDATE_EVENT_TYPES = {"departure_candidate", "departure_candidate_reset"}
 
 # Main event loop reference — set in main(), used by on_event() for thread-safe bridging
 _main_loop: asyncio.AbstractEventLoop | None = None
@@ -759,26 +729,13 @@ _ring_home_event_publisher = _RingHomeEventPublisher(HOME_EVENTCTL)
 # Return monitoring state
 _return_poll_task: asyncio.Task | None = None
 _return_monitor_active: bool = False
-_ring_motion_during_walk: bool = False
-# Set when return monitor exits so the Fi departure poll reseeds its transition
-# trackers from the current Fi state instead of firing on a stale pre-walk baseline
-# (otherwise activity=Walk / connection!=Base lingering from the just-ended walk
-# reads as a phantom Rest→Walk + base-disconnect combo, creating a ghost walk).
-_reset_departure_trackers: bool = False
-
-# Departure combo trigger: Ring motion timestamps per doorbell location
-# Used by Fi departure loop to fast-trigger when both Ring motion + Fi disconnect occur
-_ring_departure_motion: dict[str, float] = {}  # location → monotonic timestamp
-_RING_DEPARTURE_WINDOW = 300  # 5 minutes — Ring motion must be within this window of Fi disconnect
-
 # Inbox directory for external processes (dog-walk-start) to request return monitoring.
 _INBOX_DIR = Path.home() / ".openclaw/dog-walk/inbox"
 _INBOX_POLL_INTERVAL = 5  # seconds
 _INBOX_MAX_AGE = 7200  # 2 hours
 
-# Ring ingress sends only this privacy-minimized, time-sensitive signal to the
-# dog-walk automation process. The event bus is deliberately not an automation
-# dependency: the GPS-only path remains available if this socket is absent.
+# The independent Ring listener still publishes legacy hints. Accept and
+# discard those datagrams without coupling either service to the other.
 RING_AUTOMATION_SOCKET = Path(
     os.environ.get(
         "OPENCLAW_RING_AUTOMATION_SOCKET",
@@ -811,12 +768,10 @@ def _read_state() -> dict:
 
 
 def _write_state(state: dict, event_type: str = "state_update") -> None:
-    if event_type != "departure_skip":
-        for key in _SKIP_KEYS:
-            state.pop(key, None)
-    if event_type not in _CANDIDATE_EVENT_TYPES:
-        for key in _CANDIDATE_KEYS:
-            state.pop(key, None)
+    # Drop retired collar metadata on the next real event. Leave history intact.
+    for key in list(state):
+        if key.startswith(("home_location", "skip_", "candidate_")):
+            state.pop(key)
     state["event_type"] = event_type
     state["timestamp"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -844,9 +799,6 @@ def _update_state_dog_walk(
     return_signal: str | None = None,
     roomba_result: dict | None = None,
     walkers: list[str] | None = None,
-    skip_reason: str | None = None,
-    skip_details: dict | None = None,
-    fi_result: dict | None = None,
 ) -> None:
     with _state_lock:
         state = _read_state()
@@ -870,14 +822,13 @@ def _update_state_dog_walk(
                 "walkers": None,
                 "return_signal": None,
                 "walk_duration_minutes": None,
-                "distance_m": 0,
+                "distance_m": None,
                 "point_count": 0,
             }
             route_summary = _init_walk_route(
                 walk_id,
                 origin_location=location,
                 started_at=now,
-                fi_result=fi_result,
             )
             walk["distance_m"] = route_summary["distance_m"]
             walk["point_count"] = route_summary["point_count"]
@@ -910,7 +861,6 @@ def _update_state_dog_walk(
                 started_at=walk.get("departed_at"),
                 ended_at=now,
                 return_signal=return_signal,
-                fi_result=fi_result,
             )
             if route_summary:
                 walk["distance_m"] = route_summary["distance_m"]
@@ -922,12 +872,6 @@ def _update_state_dog_walk(
                 loc_roombas["trigger"] = "timeout_fallback"
         elif event == "walkers_detected":
             walk["walkers"] = walkers
-        elif event == "departure_skip":
-            state["skip_reason"] = skip_reason
-            state["skip_location"] = location
-            if skip_details:
-                state["skip_details"] = skip_details
-
         if roomba_result is not None:
             loc_roombas["last_command_result"] = roomba_result
 
@@ -939,7 +883,7 @@ def _update_state_dog_walk(
 
 
 def _update_state_return_monitor(
-    location: str, event: str, fi_result: dict | None = None, network_detail: dict | None = None
+    location: str, event: str, network_detail: dict | None = None
 ) -> None:
     with _state_lock:
         state = _read_state()
@@ -953,20 +897,11 @@ def _update_state_return_monitor(
                 "started_at": now,
                 "polls": 0,
                 "last_poll_at": None,
-                "last_fi_gps": None,
                 "last_network_check": None,
             }
         elif event == "poll":
             monitoring["polls"] = monitoring.get("polls", 0) + 1
             monitoring["last_poll_at"] = now
-            if fi_result:
-                monitoring["last_fi_gps"] = {
-                    "distance_m": fi_result.get("distance_to_monitored"),
-                    "at_location": fi_result.get("at_monitored_location", False),
-                    "battery": fi_result.get("battery"),
-                    "activity": fi_result.get("activity"),
-                    "age_s": fi_result.get("age_s"),
-                }
             if network_detail:
                 monitoring["last_network_check"] = network_detail
         elif event == "stop":
@@ -974,49 +909,6 @@ def _update_state_return_monitor(
 
         state["return_monitoring"] = monitoring
         _write_state(state, event_type=f"return_{event}")
-
-
-def _update_state_departure_candidate(
-    location: str,
-    event: str,
-    first_distance_m: int | None = None,
-    last_distance_m: int | None = None,
-    started_at: str | None = None,
-    reset_reason: str | None = None,
-) -> None:
-    with _state_lock:
-        state = _read_state()
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        state["candidate_location"] = location
-        state["candidate_started_at"] = started_at or state.get("candidate_started_at") or now
-        state["candidate_last_seen_at"] = now
-        state["candidate_source"] = "fi_gps"
-
-        if first_distance_m is None:
-            first_distance_m = state.get("candidate_first_distance_m")
-        if last_distance_m is None:
-            last_distance_m = state.get("candidate_last_distance_m", first_distance_m)
-
-        if first_distance_m is not None:
-            state["candidate_first_distance_m"] = first_distance_m
-        if last_distance_m is not None:
-            state["candidate_last_distance_m"] = last_distance_m
-
-        if event == "start":
-            state.pop("candidate_reset_reason", None)
-            event_type = "departure_candidate"
-        elif event == "reset":
-            state["candidate_reset_reason"] = reset_reason or "unknown"
-            event_type = "departure_candidate_reset"
-        else:
-            raise ValueError(f"Unknown departure candidate event: {event}")
-
-        _write_state(state, event_type=event_type)
-
-
-def _emit_skip_event(location: str, reason: str, details: dict | None = None) -> None:
-    _update_state_dog_walk(location, "departure_skip", skip_reason=reason, skip_details=details)
 
 
 # ---------------------------------------------------------------------------
@@ -1087,7 +979,7 @@ def _new_route(walk_id: str, origin_location: str, started_at: str) -> dict:
         "started_at": started_at,
         "ended_at": None,
         "return_signal": None,
-        "distance_m": 0,
+        "distance_m": None,
         "point_count": 0,
         "end_location": None,
         "is_interhome_transit": False,
@@ -1108,126 +1000,19 @@ def _read_or_new_route(
     return route
 
 
-def _route_point_from_fi(fi_result: dict | None) -> dict | None:
-    if not fi_result:
-        return None
-    lat = fi_result.get("latitude")
-    lon = fi_result.get("longitude")
-    if lat is None or lon is None:
-        return None
-    return {
-        "ts": fi_result.get("lastReport") or fi_result.get("connectionDate")
-        or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "lat": lat,
-        "lon": lon,
-    }
-
-
-def _route_point_location(point: dict | None) -> str | None:
-    if not point:
-        return None
-    lat = point.get("lat")
-    lon = point.get("lon")
-    if lat is None or lon is None:
-        return None
-    for location, loc in _FI_LOCATIONS.items():
-        if _haversine(lat, lon, loc["lat"], loc["lon"]) <= loc["radius_m"]:
-            return location
-    return None
-
-
-def _route_end_location(route: dict) -> str | None:
-    points = route.get("points") or []
-    if not points:
-        return None
-    return _route_point_location(points[-1])
-
-
-def _coerce_distance_m(value) -> int | None:
-    if value is None:
-        return None
-    try:
-        return round(float(value))
-    except (TypeError, ValueError):
-        return None
-
-
-def _route_distance_m(points: list[dict]) -> int:
-    if len(points) < 2:
-        return 0
-    distance_m = 0.0
-    for prev, cur in zip(points, points[1:]):
-        distance_m += _haversine(prev["lat"], prev["lon"], cur["lat"], cur["lon"])
-    return round(distance_m)
-
-
-def _summarize_route(route: dict, fi_result: dict | None = None) -> dict:
-    points = route.get("points") or []
-    fi_distance_m = _coerce_distance_m((fi_result or {}).get("walkDistance_m"))
-    end_location = _route_end_location(route)
-    origin_location = route.get("origin_location")
-    return {
-        "distance_m": fi_distance_m if fi_distance_m is not None else _route_distance_m(points),
-        "point_count": len(points),
-        "end_location": end_location,
-        "is_interhome_transit": bool(
-            origin_location and end_location and origin_location != end_location
-        ),
-    }
-
-
 def _init_walk_route(
     walk_id: str,
     origin_location: str,
     started_at: str,
-    fi_result: dict | None = None,
 ) -> dict:
     path = _route_path(walk_id, origin_location, started_at)
-    route = _new_route(walk_id, origin_location, started_at)
     if not path:
-        return {"distance_m": 0, "point_count": 0}
+        return {"distance_m": None, "point_count": 0}
 
     with _route_lock(path):
         route = _read_or_new_route(path, walk_id, origin_location, started_at)
-        point = _route_point_from_fi(fi_result)
-        if point and point not in route["points"]:
-            route["points"].append(point)
-        route.update(_summarize_route(route, fi_result=fi_result))
         _write_json_file(path, route)
 
-    return {"distance_m": route["distance_m"], "point_count": route["point_count"]}
-
-
-def _append_walk_route_point(
-    walk_id: str | None,
-    origin_location: str | None,
-    started_at: str | None,
-    fi_result: dict | None,
-) -> dict | None:
-    path = _route_path(walk_id, origin_location, started_at)
-    point = _route_point_from_fi(fi_result)
-    if not path or not point:
-        return None
-
-    with _route_lock(path):
-        route = _read_or_new_route(path, walk_id, origin_location, started_at)
-        points = route.setdefault("points", [])
-        last_point = points[-1] if points else None
-        is_duplicate = bool(
-            last_point
-            and (
-                last_point.get("ts") == point["ts"]
-                or (
-                    last_point.get("lat") == point["lat"]
-                    and last_point.get("lon") == point["lon"]
-                )
-            )
-        )
-        if not is_duplicate:
-            points.append(point)
-
-        route.update(_summarize_route(route, fi_result=fi_result))
-        _write_json_file(path, route)
     return {"distance_m": route["distance_m"], "point_count": route["point_count"]}
 
 
@@ -1237,7 +1022,6 @@ def _finalize_walk_route(
     started_at: str | None,
     ended_at: str,
     return_signal: str | None,
-    fi_result: dict | None = None,
 ) -> dict | None:
     path = _route_path(walk_id, origin_location, started_at)
     if not path:
@@ -1245,398 +1029,10 @@ def _finalize_walk_route(
 
     with _route_lock(path):
         route = _read_or_new_route(path, walk_id, origin_location, started_at)
-        point = _route_point_from_fi(fi_result)
-        if point:
-            points = route.setdefault("points", [])
-            last_point = points[-1] if points else None
-            if not last_point or last_point.get("ts") != point["ts"]:
-                points.append(point)
-
         route["ended_at"] = ended_at
         route["return_signal"] = return_signal
-        route.update(_summarize_route(route, fi_result=fi_result))
         _write_json_file(path, route)
     return {"distance_m": route["distance_m"], "point_count": route["point_count"]}
-
-
-def _append_active_walk_route_point(fi_result: dict | None) -> dict | None:
-    with _state_lock:
-        state = _read_state()
-        walk = state.get("dog_walk") or {}
-        if not walk.get("active"):
-            return None
-        walk_id = walk.get("walk_id")
-        origin_location = walk.get("origin_location") or walk.get("location")
-        started_at = walk.get("departed_at")
-
-    return _append_walk_route_point(
-        walk_id=walk_id,
-        origin_location=origin_location,
-        started_at=started_at,
-        fi_result=fi_result,
-    )
-
-
-def _fetch_fi_walk_path() -> list[dict] | None:
-    """Fetch the full GPS path from Fi if Potato is on an OngoingWalk.
-
-    Returns a list of {"ts", "lat", "lon"} points, or None if not walking
-    or on error. The Fi API provides a dense polyline during active walks
-    that is much more detailed than our 30s polling.
-    """
-    try:
-        env = os.environ.copy()
-        env["PATH"] = f"{OPENCLAW_BIN}:{env.get('PATH', '')}"
-        r = subprocess.run(
-            [f"{OPENCLAW_BIN}/fi-collar", "walk-path"],
-            capture_output=True, timeout=15, env=env, text=True,
-        )
-        if r.returncode != 0:
-            return None
-        data = json.loads(r.stdout.strip())
-        if not data.get("walking"):
-            return None
-        # Prefer timestamped positions over raw path polyline
-        points = data.get("positions") or []
-        if points:
-            log(f"FI WALK PATH: got {len(points)} timestamped positions from Fi")
-            return points
-        # Fall back to path polyline (no timestamps)
-        path = data.get("path") or []
-        if path:
-            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            log(f"FI WALK PATH: got {len(path)} path points from Fi (no timestamps)")
-            return [{"ts": now_iso, "lat": p["lat"], "lon": p["lon"]} for p in path]
-        return None
-    except Exception as e:
-        log(f"FI WALK PATH: error: {e}")
-        return None
-
-
-_FI_MERGE_TOLERANCE = timedelta(minutes=5)
-
-
-def _parse_iso(s: str) -> datetime | None:
-    try:
-        return datetime.fromisoformat((s or "").replace("Z", "+00:00"))
-    except Exception:
-        return None
-
-
-def _fetch_fi_walks() -> list[dict] | None:
-    """Fetch recent Walk activities from Fi's activityFeed.
-
-    Returns a list of {"fi_start", "fi_end", "fi_distance_m", "fi_walker"} (newest
-    first) or None on error. The feed mixes Walk/Play/Rest/Travel — we filter to
-    Walk only. Play periods between two Walk activities are common at Cabin when
-    the dog runs around the yard between trail segments; the merge logic in
-    `_merge_fi_walks` stitches adjacent Walks into a single outing.
-    """
-    try:
-        env = os.environ.copy()
-        env["PATH"] = f"{OPENCLAW_BIN}:{env.get('PATH', '')}"
-        # Use fi-collar to get a fresh session, then query activityFeed directly
-        subprocess.run(
-            [f"{OPENCLAW_BIN}/fi-collar", "status"],
-            capture_output=True, timeout=15, env=env, text=True,
-        )
-        # Read session for cookie
-        config_dir = Path.home() / ".config/fi-collar"
-        session_file = config_dir / "session.json"
-        if not session_file.exists():
-            log("FI WALKS: no session file")
-            return None
-        session = json.loads(session_file.read_text())
-        cookie = session.get("cookie", "")
-
-        # limit=15 because Play/Rest/Travel interleave with Walk — need headroom
-        # to see both Walks bracketing a long outing
-        query = """query { currentUser { userHouseholds { household { pets {
-            activityFeed(limit: 15) { activities {
-                __typename start end
-                ... on Walk { distance presentUser { firstName } }
-            } }
-        } } } } }"""
-
-        body = json.dumps({"query": query}).encode()
-        req = urllib.request.Request(
-            "https://api.tryfi.com/graphql", data=body, method="POST",
-            headers={"Content-Type": "application/json", "Cookie": cookie},
-        )
-        resp = urllib.request.urlopen(req, timeout=15)
-        data = json.loads(resp.read().decode())
-        if "errors" in data:
-            log(f"FI WALKS: GraphQL error: {data['errors'][0].get('message', '')}")
-            return None
-
-        walks: list[dict] = []
-        for house in data.get("data", {}).get("currentUser", {}).get("userHouseholds", []):
-            for pet in house.get("household", {}).get("pets", []):
-                for activity in pet.get("activityFeed", {}).get("activities", []):
-                    if activity.get("__typename") == "Walk":
-                        walker = (activity.get("presentUser") or {}).get("firstName")
-                        walks.append({
-                            "fi_start": activity["start"],
-                            "fi_end": activity["end"],
-                            "fi_distance_m": round(activity.get("distance", 0)),
-                            "fi_walker": walker,
-                        })
-        if not walks:
-            log("FI WALKS: no walks found in activityFeed")
-            return None
-        log(f"FI WALKS: fetched {len(walks)} recent walks")
-        return walks
-    except Exception as e:
-        log(f"FI WALKS: error: {e}")
-        return None
-
-
-def _merge_fi_walks(fi_walks: list[dict], our_start_iso: str, our_end_iso: str | None) -> dict | None:
-    """Pick Fi Walks whose start falls within our outing window and merge them.
-
-    Fi often splits a single outing into multiple Walk activities when the dog
-    pauses long enough to drop to Rest/Play (e.g. sniffing, hanging out in the
-    yard). Each activity has its own distance but the continuous outing is what
-    matters for dashboard display. We merge by:
-      - fi_walk_start  = earliest Fi start
-      - fi_walk_end    = latest Fi end
-      - fi_distance_m  = sum of all segment distances
-      - fi_walker      = unique non-null walkers, joined
-      - fi_walk_count  = number of segments merged (transparency)
-
-    Returns None if no Fi walks fall within the window.
-    """
-    if not fi_walks:
-        return None
-    our_start = _parse_iso(our_start_iso)
-    if not our_start:
-        return None
-    our_end = _parse_iso(our_end_iso) if our_end_iso else None
-
-    window_lo = our_start - _FI_MERGE_TOLERANCE
-    window_hi = (our_end if our_end else our_start) + _FI_MERGE_TOLERANCE
-
-    selected: list[tuple[datetime, datetime, dict]] = []
-    for w in fi_walks:
-        fs = _parse_iso(w.get("fi_start", ""))
-        fe = _parse_iso(w.get("fi_end", ""))
-        if not fs or not fe:
-            continue
-        if window_lo <= fs <= window_hi:
-            selected.append((fs, fe, w))
-
-    if not selected:
-        return None
-
-    selected.sort(key=lambda t: t[0])
-    earliest = selected[0]
-    latest = max(selected, key=lambda t: t[1])
-    total_dist = sum((w.get("fi_distance_m") or 0) for _, _, w in selected)
-
-    seen: set[str] = set()
-    walkers_ordered: list[str] = []
-    for _, _, w in selected:
-        name = w.get("fi_walker")
-        if name and name not in seen:
-            seen.add(name)
-            walkers_ordered.append(name)
-    walker = ", ".join(walkers_ordered) if walkers_ordered else None
-
-    return {
-        "fi_start": earliest[2]["fi_start"],
-        "fi_end": latest[2]["fi_end"],
-        "fi_distance_m": total_dist,
-        "fi_walker": walker,
-        "fi_walk_count": len(selected),
-    }
-
-
-def _enrich_route_with_fi_walks(fi_walks: list[dict] | None, *,
-                                 walk_id: str | None = None,
-                                 origin: str | None = None,
-                                 started_at: str | None = None) -> bool:
-    """Enrich a walk's route file by merging overlapping Fi Walk segments.
-
-    If walk_id/origin/started_at are provided, uses those directly (for delayed
-    retries after the walk state has been cleared). Otherwise reads from current
-    state (original behaviour).
-
-    Returns True if enrichment succeeded OR if merged result matches what's
-    already stored (idempotent). False if no Fi walks overlap.
-    """
-    if not fi_walks:
-        return False
-
-    if not walk_id:
-        with _state_lock:
-            state = _read_state()
-            walk = state.get("dog_walk") or {}
-            if not walk.get("walk_id"):
-                return False
-            walk_id = walk["walk_id"]
-            origin = walk.get("origin_location") or walk.get("location")
-            started_at = walk.get("departed_at")
-
-    path = _route_path(walk_id, origin, started_at)
-    if not path:
-        return False
-
-    try:
-        with _route_lock(path):
-            route = _read_json_file(path)
-            if route is None:
-                return False
-            merged = _merge_fi_walks(
-                fi_walks,
-                route.get("started_at", ""),
-                route.get("ended_at"),
-            )
-            if not merged:
-                log(f"FI ENRICH: no Fi walks overlap route {walk_id} window "
-                    f"({route.get('started_at')}..{route.get('ended_at')})")
-                return False
-
-            # Idempotent: if merged result matches stored values, nothing to do
-            if (route.get("fi_walk_start") == merged["fi_start"]
-                    and route.get("fi_walk_end") == merged["fi_end"]
-                    and route.get("fi_distance_m") == merged["fi_distance_m"]
-                    and route.get("fi_walker") == merged["fi_walker"]
-                    and route.get("fi_walk_count") == merged["fi_walk_count"]):
-                log(f"FI ENRICH: route {walk_id} already has merged data — no change")
-                return True
-
-            our_start = _parse_iso(route.get("started_at", ""))
-            fi_start = _parse_iso(merged["fi_start"])
-            latency_s = round((our_start - fi_start).total_seconds()) if (our_start and fi_start) else 0
-
-            route["fi_walk_start"] = merged["fi_start"]
-            route["fi_walk_end"] = merged["fi_end"]
-            route["fi_distance_m"] = merged["fi_distance_m"]
-            route["fi_walker"] = merged["fi_walker"]
-            route["fi_walk_count"] = merged["fi_walk_count"]
-            route["detection_latency_s"] = latency_s
-            _write_json_file(path, route)
-        log(f"FI ENRICH: enriched route {walk_id} — "
-            f"{merged['fi_walk_count']} segment(s), "
-            f"{merged['fi_start']} -> {merged['fi_end']}, "
-            f"{merged['fi_distance_m']}m, walker={merged['fi_walker']}")
-        return True
-    except Exception as e:
-        log(f"FI ENRICH: error enriching route: {e}")
-        return False
-
-
-_FI_ENRICHMENT_RETRY_DELAYS = [300, 600, 1200]  # 5min, 10min, 20min
-
-
-def _delayed_fi_enrichment_retry(walk_id: str, origin: str, started_at: str) -> None:
-    """Background thread: retry Fi walk enrichment at increasing delays.
-
-    Fi's activityFeed often hasn't finalized the current walk by the time the
-    listener detects return, and Fi may emit additional Walk segments in the
-    minutes after return. Retries continue even after initial enrichment
-    succeeds so later segments can be merged in.
-    """
-    for delay in _FI_ENRICHMENT_RETRY_DELAYS:
-        time.sleep(delay)
-        try:
-            path = _route_path(walk_id, origin, started_at)
-            if not (path and path.exists()):
-                log(f"FI WALK RETRY: route missing for {walk_id} — stopping retries")
-                return
-
-            log(f"FI WALK RETRY: attempting enrichment for {walk_id} (delay={delay}s)")
-            fi_walks = _fetch_fi_walks()
-            if fi_walks:
-                _enrich_route_with_fi_walks(
-                    fi_walks, walk_id=walk_id, origin=origin, started_at=started_at)
-            else:
-                log(f"FI WALK RETRY: no Fi walks found for {walk_id} (delay={delay}s)")
-        except Exception as e:
-            log(f"FI WALK RETRY: error on retry for {walk_id} (delay={delay}s): {e}")
-
-    log(f"FI WALK RETRY: completed retry cycle for {walk_id}")
-
-
-def _mark_route_car_trip(location: str) -> None:
-    """Mark the current walk's route file as a car trip."""
-    with _state_lock:
-        state = _read_state()
-        walk = state.get("dog_walk") or {}
-        if not walk.get("walk_id"):
-            return
-        walk_id = walk["walk_id"]
-        origin = walk.get("origin_location") or walk.get("location")
-        started_at = walk.get("departed_at")
-
-    path = _route_path(walk_id, origin, started_at)
-    if not path or not path.exists():
-        return
-
-    try:
-        with _route_lock(path):
-            route = _read_json_file(path)
-            if route is None:
-                return
-            route["is_car_trip"] = True
-            _write_json_file(path, route)
-        log(f"CAR TRIP: marked route {walk_id} as car trip")
-    except Exception as e:
-        log(f"CAR TRIP: error marking route: {e}")
-
-
-def _merge_walk_path_into_route(walk_path: list[dict]) -> None:
-    """Merge Fi's dense walk path into the active walk's route file.
-
-    Deduplicates against existing points by checking lat/lon proximity (<5m).
-    """
-    with _state_lock:
-        state = _read_state()
-        walk = state.get("dog_walk") or {}
-        if not walk.get("active"):
-            return
-        walk_id = walk.get("walk_id")
-        origin_location = walk.get("origin_location") or walk.get("location")
-        started_at = walk.get("departed_at")
-
-    if not walk_id or not origin_location:
-        return
-
-    route_dir = ROUTES_DIR / origin_location / (started_at or "")[:10]
-    route_file = route_dir / f"{walk_id}.json"
-    if not route_file.exists():
-        return
-
-    with _route_lock(route_file):
-        route = _read_json_file(route_file)
-        if route is None:
-            return
-        existing = route.get("points") or []
-
-        def is_duplicate(new_pt: dict) -> bool:
-            for ep in existing:
-                if _haversine(new_pt["lat"], new_pt["lon"], ep["lat"], ep["lon"]) < 5:
-                    return True
-            return False
-
-        added = 0
-        for pt in walk_path:
-            if not is_duplicate(pt):
-                existing.append(pt)
-                added += 1
-
-        if added == 0:
-            log(f"FI WALK PATH: no new points to merge (all {len(walk_path)} were duplicates)")
-            return
-
-        existing.sort(key=lambda p: p.get("ts", ""))
-        route["points"] = existing
-        route["point_count"] = len(existing)
-        distance_m = _route_distance_m(existing)
-        route["distance_m"] = distance_m
-        _write_json_file(route_file, route)
-    log(f"FI WALK PATH: merged {added} new points into route "
-        f"(total: {len(existing)}, distance: {distance_m}m)")
 
 
 # ---------------------------------------------------------------------------
@@ -1958,9 +1354,6 @@ def _verify_dock_and_retry(location: str) -> None:
 
 _NETWORK_OBSERVATION_MAX_AGE_SECONDS = 300
 _TRACKED_RESIDENTS = frozenset({"dylan", "julia"})
-_AUTO_DEPARTURE_SAFETY_SKIPS = frozenset(
-    {"presence_unavailable", "resident_still_home"}
-)
 
 
 def _parse_network_observation(raw: str, location: str) -> dict[str, dict]:
@@ -2014,8 +1407,7 @@ def _run_network_observation(location: str) -> dict:
             command, capture_output=True, timeout=timeout, text=True,
         )
         if result.returncode != 0:
-            log(f"NETWORK OBSERVE: {location} failed (rc={result.returncode}): "
-                f"{result.stderr[:200]}")
+            log(f"NETWORK OBSERVE: {location} failed (rc={result.returncode})")
             return {"ok": False, "people": {}, "error": "command_failed"}
         people = _parse_network_observation(result.stdout, location)
         return {"ok": True, "people": people}
@@ -2046,51 +1438,6 @@ def _check_network_presence(location: str) -> dict:
     if not any_present:
         log(f"NETWORK CHECK: no one on {location} network")
     return {"ok": True, "any_present": any_present, "people": people}
-
-
-def _start_roombas_for_automatic_departure(location: str) -> dict:
-    """Start only when a complete fresh observation shows no resident home."""
-    observation = _run_network_observation(location)
-    if not observation["ok"]:
-        log(
-            f"ROOMBA SAFETY: skipping {location} automatic start; "
-            "resident presence is unavailable"
-        )
-        return {
-            "success": False,
-            "results": [],
-            "skipped": "presence_unavailable",
-            "present_count": 0,
-        }
-    people = {
-        person.casefold(): info for person, info in observation["people"].items()
-    }
-    if not _TRACKED_RESIDENTS.issubset(people):
-        log(
-            f"ROOMBA SAFETY: skipping {location} automatic start; "
-            "resident presence is incomplete"
-        )
-        return {
-            "success": False,
-            "results": [],
-            "skipped": "presence_unavailable",
-            "present_count": 0,
-        }
-    present = sorted(
-        resident for resident in _TRACKED_RESIDENTS if people[resident]["present"]
-    )
-    if present:
-        log(
-            f"ROOMBA SAFETY: skipping {location} automatic start; "
-            f"resident still home: {present}"
-        )
-        return {
-            "success": False,
-            "results": [],
-            "skipped": "resident_still_home",
-            "present_count": len(present),
-        }
-    return run_roomba_command(location, "start")
 
 
 def _people_at_location(location: str) -> set[str]:
@@ -2203,46 +1550,7 @@ def _detect_who_left(location: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Fi GPS
-# ---------------------------------------------------------------------------
-
-def _haversine(lat1, lon1, lat2, lon2):
-    import math
-    R = 6371000
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = math.radians(lat2 - lat1)
-    dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-
-
-def _set_fi_collar_mode(mode: str) -> bool:
-    """Set Fi collar mode (NORMAL or LOST_DOG).
-
-    LOST_DOG mode enables high-frequency GPS polling (~15-30s) for better
-    route tracking during walks. Must be reset to NORMAL after the walk.
-    """
-    try:
-        env = os.environ.copy()
-        env["PATH"] = f"{OPENCLAW_BIN}:{env.get('PATH', '')}"
-        r = subprocess.run(
-            [f"{OPENCLAW_BIN}/fi-collar", "set-mode", mode],
-            capture_output=True, timeout=15, env=env, text=True,
-        )
-        if r.returncode == 0:
-            data = json.loads(r.stdout.strip())
-            if data.get("success"):
-                log(f"FI COLLAR: mode set to {data.get('mode', mode)}")
-                return True
-        log(f"FI COLLAR: failed to set mode {mode}: {r.stderr.strip() or r.stdout.strip()}")
-        return False
-    except Exception as e:
-        log(f"FI COLLAR: error setting mode {mode}: {e}")
-        return False
-
-
-# ---------------------------------------------------------------------------
-# Async wrappers for blocking helpers (used in async code paths)
+# Manual walk return monitoring
 # ---------------------------------------------------------------------------
 
 async def _send_imessage_async(text: str, *, timeout: int = IMESSAGE_SEND_TIMEOUT_SECONDS) -> bool | None:
@@ -2253,26 +1561,13 @@ async def _run_roomba_command_async(location: str, action: str) -> dict:
     return await asyncio.to_thread(run_roomba_command, location, action)
 
 
-async def _run_automatic_departure_roomba_start_async(location: str) -> dict:
-    return await asyncio.to_thread(_start_roombas_for_automatic_departure, location)
-
-
-async def _set_fi_collar_mode_async(mode: str) -> bool:
-    return await asyncio.to_thread(_set_fi_collar_mode, mode)
-
-
-async def _append_route_point_async(fi_result: dict | None) -> dict | None:
-    return await asyncio.to_thread(_append_active_walk_route_point, fi_result)
-
-
 async def _update_state_return_monitor_async(
     location: str,
     event: str,
-    fi_result: dict | None = None,
     network_detail: dict | None = None,
 ) -> None:
     await asyncio.to_thread(
-        _update_state_return_monitor, location, event, fi_result, network_detail,
+        _update_state_return_monitor, location, event, network_detail,
     )
 
 
@@ -2280,380 +1575,56 @@ async def _update_state_dog_walk_async(location: str, event: str, **kwargs) -> N
     await asyncio.to_thread(_update_state_dog_walk, location, event, **kwargs)
 
 
-def _check_fi_gps(location: str | None = None) -> dict | None:
-    """Check Potato's Fi GPS location.
-
-    If location is provided, also compute distance/at-home status for that monitored
-    location. The Fi CLI's own nearest-home fields are always preserved.
-    """
-    try:
-        env = os.environ.copy()
-        env["PATH"] = f"{OPENCLAW_BIN}:{env.get('PATH', '')}"
-        r = subprocess.run(
-            [f"{OPENCLAW_BIN}/fi-collar", "status"],
-            capture_output=True, timeout=15, env=env, text=True,
-        )
-        lines = r.stdout.strip().split("\n")
-        result = None
-        for line in lines:
-            try:
-                parsed = json.loads(line)
-                if parsed.get("name") == "Potato" or "latitude" in parsed:
-                    result = parsed
-                    break
-            except json.JSONDecodeError:
-                continue
-        if not result or "latitude" not in result:
-            log("FI GPS: no valid location in output")
-            return None
-        if result.get("error"):
-            log(f"FI GPS: API error: {result.get('message', result['error'])}")
-            return None
-        # Detect base-station echo: when activity is Rest/OngoingRest, Fi returns
-        # base station coords as pet position. If pet coords match any home location
-        # within 5m and connection is not "Base", the GPS is unreliable.
-        connection = result.get("connection", "")
-        if connection != "Base":
-            pet_lat, pet_lon = result["latitude"], result["longitude"]
-            for loc_name, loc in _FI_LOCATIONS.items():
-                dist_to_home = _haversine(pet_lat, pet_lon, loc["lat"], loc["lon"])
-                if dist_to_home < 5:  # within 5m of base station = echo
-                    log(f"FI GPS: base-station echo detected ({dist_to_home:.0f}m from {loc_name} base, connection={connection}), treating as stale")
-                    return None
-        # Check staleness
-        last_report = result.get("lastReport") or result.get("connectionDate")
-        if last_report:
-            report_time = datetime.fromisoformat(last_report.replace("Z", "+00:00"))
-            age_s = (datetime.now(timezone.utc) - report_time).total_seconds()
-            if age_s > 600:  # > 10 minutes
-                log(f"FI GPS: stale data ({int(age_s)}s old), ignoring")
-                return None
-            result["age_s"] = int(age_s)
-        if location:
-            loc = _FI_LOCATIONS.get(location)
-            if loc:
-                dist = _haversine(result["latitude"], result["longitude"], loc["lat"], loc["lon"])
-                result["distance_to_monitored"] = round(dist)
-                result["at_monitored_location"] = dist <= loc["radius_m"]
-            else:
-                log(f"FI GPS: no geofence configured for {location}")
-                return None
-        battery = result.get("battery")
-        if battery is not None and battery < 10:
-            log(f"FI GPS: low battery warning ({battery}%)")
-        # A quiet day has no walk events. Record successful checks separately
-        # without persisting locations or changing departure/return decisions.
-        if r.returncode == 0 and 0 <= result.get("age_s", -1) <= 600:
-            try:
-                _write_json_file(STATE_FILE.with_name("fi-health.json"),
-                                 {"last_success": _utc_timestamp(time.time())})
-            except OSError:
-                log("FI GPS: unable to publish monitoring status")
-        return result
-    except Exception as e:
-        log(f"FI GPS: error: {e}")
-        return None
-
-
-# ---------------------------------------------------------------------------
-# Walk hours & presence
-# ---------------------------------------------------------------------------
-
-_WALK_HOURS = [(7, 12), (12, 17), (17, 21)]  # 7 AM-12 PM, 12-5 PM, 5-9 PM
-
-
-def _is_walk_hour() -> bool:
-    hour = datetime.now().hour
-    return any(start <= hour < end for start, end in _WALK_HOURS)
-
-
-def _fi_reported_at(fi_result: dict) -> datetime | None:
-    """Extract a timezone-aware report timestamp from a Fi GPS result."""
-    raw = fi_result.get("lastReport") or fi_result.get("connectionDate")
-    if not raw:
-        return None
-    try:
-        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-
-
-def _distance_to_location(fi_result: dict, location: str) -> int | None:
-    if location not in _FI_LOCATIONS:
-        return None
-    lat = fi_result.get("latitude")
-    lon = fi_result.get("longitude")
-    if lat is None or lon is None:
-        return None
-    loc = _FI_LOCATIONS[location]
-    return round(_haversine(lat, lon, loc["lat"], loc["lon"]))
-
-
-def _get_home_anchor() -> str | None:
-    try:
-        state = _read_state()
-        location = state.get("home_location")
-        if location in _FI_LOCATIONS:
-            return location
-    except Exception:
-        pass
-    return None
-
-
-def _update_state_home_anchor(location: str, distance_m: int | None = None) -> None:
-    with _state_lock:
-        state = _read_state()
-        if state.get("home_location") == location:
-            return
-
-        state["home_location"] = location
-        state["home_location_seen_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        state["home_location_source"] = "fi_gps"
-        if distance_m is not None:
-            state["home_location_distance_m"] = distance_m
-        _write_state(state, event_type="state_update")
-
-    log(f"FI HOME: Home anchor set to {location}")
-
-
-# ---------------------------------------------------------------------------
-# Return monitoring (Ring motion + WiFi + Fi GPS)
-# ---------------------------------------------------------------------------
-
 async def _return_poll_loop(location: str) -> None:
-    """Poll Ring motion + network presence + Fi GPS to detect return home.
-
-    Checks every 60 seconds. Safety timeout: 2 hours.
-    """
-    global _return_monitor_active, _ring_motion_during_walk, _reset_departure_trackers
-    POLL_INTERVAL = 30  # faster polling for better route tracking
-    MAX_DURATION = 7200
-    MIN_WALK_FOR_WIFI = 600  # ignore WiFi returns for first 10 min (phones linger at door)
-    CAR_SPEED_MPS = 13.4  # ~30 mph threshold for car detection
-    CAR_DURATION_S = 360  # 6 minutes at car speed → switch to NORMAL
-    start_time = time.time()
-    car_speed_since: float | None = None  # timestamp when car speed first detected
-    lost_dog_active = True  # track whether we're in LOST_DOG mode
-    is_car_trip = False  # set True when sustained car speed detected
-    consecutive_at_home = 0  # consecutive Fi readings at home (used after car trip)
-    CAR_RETURN_READINGS = 3  # require 3 consecutive at-home readings after car trip
-
+    """Monitor only a manually started walk. Dock on Wi-Fi return or timeout."""
+    global _return_monitor_active
+    started = time.monotonic()
+    deadline = started + 7200
     try:
-        log(f"RETURN MONITOR: Starting for {location}")
-
-        # Wait 2 minutes then detect who left
+        # Keep the existing two-minute walker check and ten-minute grace period
+        # for phones that linger on the home network after departure.
         await asyncio.sleep(120)
-        walkers = await asyncio.to_thread(_detect_who_left, location)
-        log(f"RETURN MONITOR: Walkers detected: {walkers}")
-        await _update_state_dog_walk_async(location, "walkers_detected", walkers=walkers)
+        try:
+            walkers = await asyncio.to_thread(_detect_who_left, location)
+            await _update_state_dog_walk_async(location, "walkers_detected", walkers=walkers)
+        except Exception:
+            log("RETURN MONITOR: walker identification unavailable")
+        await asyncio.sleep(max(0, started + 600 - time.monotonic()))
 
-        _ring_motion_during_walk = False
-        prev_gps: dict | None = None  # for speed calculation
-
-        while time.time() - start_time < MAX_DURATION:
-            elapsed = time.time() - start_time
-
+        signal = "timeout"
+        while time.monotonic() < deadline:
             try:
-                return_signal = None
-                elapsed_min = int(elapsed / 60)
+                observation = await asyncio.to_thread(_check_network_presence, location)
+            except Exception:
+                observation = {"ok": False, "any_present": False, "error": "observation_failed"}
+            try:
+                await _update_state_return_monitor_async(location, "poll", network_detail=observation)
+            except Exception:
+                log("RETURN MONITOR: unable to save poll")
+            if observation.get("ok") and observation.get("any_present"):
+                signal = "network_wifi"
+                break
+            await asyncio.sleep(min(30, max(0, deadline - time.monotonic())))
 
-                # Gather poll data, then write state once at the end
-                poll_wifi_detail = None
-                poll_fi_result = None
-
-                # 1. Ring motion (event-driven flag set by _handle_motion)
-                if _ring_motion_during_walk:
-                    _ring_motion_during_walk = False
-                    # Only trust Ring as return if dog is within 200m of home
-                    last_dist = prev_gps.get("distance_to_monitored") if prev_gps else None
-                    if last_dist is not None and last_dist <= 200:
-                        return_signal = "ring_motion"
-                        log(f"RETURN MONITOR: Ring motion after {elapsed_min}min ({last_dist}m from home) — docking at {location}")
-                    else:
-                        log(f"RETURN MONITOR: Ring motion ignored — Potato {last_dist}m from {location} (>200m, likely not the dog)")
-
-                # 2. Network WiFi presence (skip early — phones linger at front door)
-                elif elapsed >= MIN_WALK_FOR_WIFI:
-                    poll_wifi_detail = await asyncio.to_thread(_check_network_presence, location)
-                    if poll_wifi_detail["any_present"]:
-                        return_signal = "network_wifi"
-                        log(f"RETURN MONITOR: Network return after {elapsed_min}min — docking at {location}")
-
-                # 3. Fi GPS geofence + speed check
-                if not return_signal:
-                    fi_result = await asyncio.to_thread(_check_fi_gps, location)
-                    if fi_result:
-                        await _append_route_point_async(fi_result)
-                        poll_fi_result = fi_result
-
-                        # Car speed detection — switch to NORMAL to save battery
-                        if prev_gps and lost_dog_active:
-                            lat1, lon1 = prev_gps["latitude"], prev_gps["longitude"]
-                            lat2, lon2 = fi_result["latitude"], fi_result["longitude"]
-                            dist_between = _haversine(lat1, lon1, lat2, lon2)
-                            prev_ts = _fi_reported_at(prev_gps)
-                            cur_ts = _fi_reported_at(fi_result)
-                            time_gap = (cur_ts - prev_ts).total_seconds() if prev_ts and cur_ts else 0
-                            speed_mps = dist_between / time_gap if 0 < time_gap <= 900 else 0
-                            if speed_mps >= CAR_SPEED_MPS:
-                                if car_speed_since is None:
-                                    car_speed_since = time.time()
-                                    log(f"RETURN MONITOR: Car speed detected ({speed_mps:.1f} m/s = {speed_mps * 2.237:.0f} mph)")
-                                elif time.time() - car_speed_since >= CAR_DURATION_S:
-                                    log(f"RETURN MONITOR: Car travel >6min — switching collar to NORMAL to save battery")
-                                    await _set_fi_collar_mode_async("NORMAL")
-                                    lost_dog_active = False
-                                    is_car_trip = True
-                            else:
-                                car_speed_since = None
-
-                        prev_gps = fi_result
-
-                        if fi_result.get("at_monitored_location"):
-                            consecutive_at_home += 1
-                            dist = fi_result.get("distance_to_monitored", "?")
-                            if is_car_trip and consecutive_at_home < CAR_RETURN_READINGS:
-                                log(f"RETURN MONITOR: Fi GPS — Potato {dist}m from {location} "
-                                    f"(at home {consecutive_at_home}/{CAR_RETURN_READINGS}, car trip — waiting for confirmation)")
-                            else:
-                                return_signal = "fi_gps"
-                                log(f"RETURN MONITOR: Fi GPS shows Potato {dist}m from {location} after {elapsed_min}min — docking")
-                        else:
-                            consecutive_at_home = 0
-                            dist = fi_result.get("distance_to_monitored", "?")
-                            log(f"RETURN MONITOR: Fi GPS — Potato {dist}m from {location} (outside geofence)")
-
-                            # Check if Potato arrived at the OTHER home (inter-home transit)
-                            pet_lat = fi_result.get("latitude")
-                            pet_lon = fi_result.get("longitude")
-                            if pet_lat and pet_lon:
-                                for other_name, other_loc in _FI_LOCATIONS.items():
-                                    if other_name == location:
-                                        continue
-                                    other_dist = _haversine(pet_lat, pet_lon, other_loc["lat"], other_loc["lon"])
-                                    if other_dist <= other_loc["radius_m"]:
-                                        return_signal = "fi_gps_interhome"
-                                        is_car_trip = True
-                                        log(f"RETURN MONITOR: Inter-home transit detected — Potato {other_dist:.0f}m from {other_name} "
-                                            f"(inside {other_name} geofence, departed from {location})")
-                                        break
-
-                # Consolidated state write — one per iteration
-                if poll_wifi_detail or poll_fi_result:
-                    await _update_state_return_monitor_async(
-                        location, "poll",
-                        fi_result=poll_fi_result,
-                        network_detail=poll_wifi_detail,
-                    )
-
-                # --- Dock and finalize if any signal triggered ---
-                if return_signal:
-                    # Walk path + final GPS — best effort, don't block finalization
-                    try:
-                        walk_path = await asyncio.to_thread(_fetch_fi_walk_path)
-                        if walk_path:
-                            await asyncio.to_thread(_merge_walk_path_into_route, walk_path)
-                        return_fi = await asyncio.to_thread(_check_fi_gps, location)
-                        if return_fi:
-                            await _append_route_point_async(return_fi)
-                    except Exception as e:
-                        log(f"RETURN MONITOR: Walk path capture failed (non-fatal): {e}")
-
-                    # Dock Roombas — best effort
-                    roomba_result = None
-                    try:
-                        roomba_result = await _run_roomba_command_async(location, "dock")
-                    except Exception as e:
-                        log(f"RETURN MONITOR: Dock command failed: {e}")
-                        roomba_result = {"success": False, "results": [], "error": str(e)}
-
-                    # Launch background verification (3min delay, retries if not docked)
-                    threading.Thread(
-                        target=_verify_dock_and_retry, args=(location,),
-                        daemon=True, name=f"dock-verify-{location}",
-                    ).start()
-
-                    # Enrich route with Fi walk summary (authoritative start/end/distance)
-                    # Capture walk details now — state will be cleared after finalization
-                    with _state_lock:
-                        _enrich_state = _read_state()
-                    _enrich_dw = _enrich_state.get("dog_walk") or {}
-                    _enrich_walk_id = _enrich_dw.get("walk_id")
-                    _enrich_origin = _enrich_dw.get("origin_location") or _enrich_dw.get("location")
-                    _enrich_started_at = _enrich_dw.get("departed_at")
-                    try:
-                        fi_walks = await asyncio.to_thread(_fetch_fi_walks)
-                        if fi_walks:
-                            await asyncio.to_thread(
-                                _enrich_route_with_fi_walks, fi_walks)
-                    except Exception as e:
-                        log(f"RETURN MONITOR: Fi walk fetch failed (non-fatal): {e}")
-
-                    # Always schedule retries: Fi may finalize additional Walk
-                    # segments after return (e.g. the last bit of walking back
-                    # to the door). Retries are idempotent — they only update
-                    # the route if new segments merge into a longer window.
-                    if _enrich_walk_id:
-                        threading.Thread(
-                            target=_delayed_fi_enrichment_retry,
-                            args=(_enrich_walk_id, _enrich_origin, _enrich_started_at),
-                            daemon=True, name=f"fi-enrich-retry-{_enrich_walk_id}",
-                        ).start()
-
-                    # Mark car trips on the route file
-                    if is_car_trip:
-                        try:
-                            await asyncio.to_thread(_mark_route_car_trip, location)
-                        except Exception as e:
-                            log(f"RETURN MONITOR: Car trip marking failed (non-fatal): {e}")
-
-                    # Finalize state — best effort
-                    try:
-                        await _update_state_dog_walk_async(location, "dock", return_signal=return_signal, roomba_result=roomba_result)
-                        await _update_state_return_monitor_async(location, "stop")
-                    except Exception as e:
-                        log(f"RETURN MONITOR: State update failed (non-fatal): {e}")
-
-                    # Update home anchor if inter-home transit
-                    if return_signal == "fi_gps_interhome":
-                        for other_name in _FI_LOCATIONS:
-                            if other_name != location:
-                                _update_state_home_anchor(other_name)
-                                log(f"RETURN MONITOR: Home anchor updated to {other_name} (inter-home transit)")
-                                break
-
-                    return  # Always exit after return detected — never loop back
-
-            except asyncio.CancelledError:
-                log("RETURN MONITOR: Cancelled")
-                return
-            except Exception as e:
-                log(f"RETURN MONITOR: Error in poll loop: {e}")
-                # If we had a return signal but finalization threw, still exit —
-                # don't loop back and re-dock repeatedly
-                if return_signal:
-                    log(f"RETURN MONITOR: Exiting despite error (return_signal={return_signal} was set)")
-                    return
-
-            await asyncio.sleep(POLL_INTERVAL)
-
-        log(f"RETURN MONITOR: Timeout after {MAX_DURATION // 60}min — docking as safety fallback")
-        await _send_imessage_async(f"\u23f0 Walk tracking timed out after 2 hours — docking Roombas at {location}.")
-        roomba_result = await _run_roomba_command_async(location, "dock")
-        # Launch background verification (3min delay, retries if not docked)
+        log(f"RETURN MONITOR: docking at {location} ({signal})")
+        if signal == "timeout":
+            try:
+                await _send_imessage_async(f"⏰ Walk tracking timed out after 2 hours — docking Roombas at {location}.")
+            except Exception:
+                log("RETURN MONITOR: timeout notice failed")
+        try:
+            result = await _run_roomba_command_async(location, "dock")
+        except Exception:
+            result = {"success": False, "results": [], "error": "dock_failed"}
         threading.Thread(
             target=_verify_dock_and_retry, args=(location,),
             daemon=True, name=f"dock-verify-{location}",
         ).start()
-        await _update_state_dog_walk_async(location, "dock_timeout", return_signal="timeout", roomba_result=roomba_result)
-        await _update_state_return_monitor_async(location, "stop")
+        event = "dock_timeout" if signal == "timeout" else "dock"
+        await _update_state_dog_walk_async(location, event, return_signal=signal, roomba_result=result)
     finally:
         _return_monitor_active = False
-        _ring_motion_during_walk = False
-        _reset_departure_trackers = True
-        # Always restore normal GPS mode when walk ends
-        await _set_fi_collar_mode_async("NORMAL")
-        log("RETURN MONITOR: Ended — cleared _return_monitor_active flag, collar reset to NORMAL")
+        await _update_state_return_monitor_async(location, "stop")
 
 
 def start_return_monitor(location: str) -> None:
@@ -2666,328 +1637,12 @@ def start_return_monitor(location: str) -> None:
 
 
 def stop_return_monitor() -> None:
-    global _return_poll_task, _return_monitor_active, _ring_motion_during_walk
+    global _return_poll_task, _return_monitor_active
     _return_monitor_active = False
-    _ring_motion_during_walk = False
     if _return_poll_task and not _return_poll_task.done():
         _return_poll_task.cancel()
         _return_poll_task = None
     _update_state_return_monitor("", "stop")
-
-
-# ---------------------------------------------------------------------------
-# Fi GPS departure detection (primary departure mechanism)
-# ---------------------------------------------------------------------------
-
-async def _fi_departure_poll_loop() -> None:
-    """Poll Fi GPS every 3 minutes to detect dog walk departures.
-
-    Triggers departure when Potato leaves the geofence:
-    - 2 consecutive readings outside geofence, >=3 min apart
-    - Both readings must be < 10 min old (not stale)
-    - Only during walk hours
-    - Only when no walk is already active
-    """
-    global _reset_departure_trackers
-    FI_POLL_INTERVAL = 180  # 3 minutes
-    FI_FAST_POLL_INTERVAL = 30  # faster polling after base disconnect
-    CONFIRM_NORMAL = 180  # normal: 2 readings 3 min apart
-    CONFIRM_BASE_DISCONNECT = 60  # faster: base station disconnected
-    last_outside_reading = None
-    last_connection = "Base"  # track base station connection transitions
-    last_activity = "Rest"  # track Fi activity transitions (Rest→Walk)
-    home_anchor = _get_home_anchor()
-    suppressed_departure_location: str | None = None
-
-    log("FI DEPARTURE: Polling loop started (every 3 min during walk hours)")
-    if home_anchor:
-        log(f"FI DEPARTURE: Bootstrapped home anchor from state: {home_anchor}")
-
-    def reset_candidate(reason: str, last_distance_m: int | None = None) -> None:
-        nonlocal last_outside_reading
-        if not last_outside_reading:
-            return
-
-        _update_state_departure_candidate(
-            last_outside_reading["location"],
-            "reset",
-            first_distance_m=last_outside_reading["first_distance_m"],
-            last_distance_m=(
-                last_distance_m
-                if last_distance_m is not None
-                else last_outside_reading["first_distance_m"]
-            ),
-            started_at=last_outside_reading["started_at"],
-            reset_reason=reason,
-        )
-        log(f"FI DEPARTURE: Candidate reset for {last_outside_reading['location']} ({reason})")
-        last_outside_reading = None
-
-    async def guarded_departure_start(location: str) -> dict | None:
-        nonlocal suppressed_departure_location
-        result = await _run_automatic_departure_roomba_start_async(location)
-        skip_reason = result.get("skipped")
-        if skip_reason not in _AUTO_DEPARTURE_SAFETY_SKIPS:
-            return result
-        suppressed_departure_location = location
-        await _update_state_dog_walk_async(
-            location,
-            "departure_skip",
-            skip_reason=skip_reason,
-            skip_details={"resident_count": result.get("present_count", 0)},
-        )
-        log(
-            f"FI DEPARTURE: suppressed collar-only departure at {location} "
-            f"({skip_reason})"
-        )
-        return None
-
-    _poll_count = 0
-    while True:
-        try:
-            # Use faster polling after base station disconnect, Walk activity, or recent Ring motion
-            has_recent_ring = any(
-                time.monotonic() - ts <= _RING_DEPARTURE_WINDOW
-                for ts in _ring_departure_motion.values()
-            )
-            fi_departed = last_connection != "Base" or last_activity == "Walk"
-            fast_poll = (fi_departed and last_outside_reading) or has_recent_ring
-            poll_interval = FI_FAST_POLL_INTERVAL if fast_poll else FI_POLL_INTERVAL
-            await asyncio.sleep(poll_interval)
-            _poll_count += 1
-
-            if not _is_walk_hour():
-                reset_candidate("outside_walk_hours")
-                last_connection = "Base"  # reset on walk-hour boundary
-                last_activity = "Rest"
-                continue
-
-            if _return_monitor_active:
-                reset_candidate("return_monitor_active")
-                continue
-
-            fi_result = await asyncio.to_thread(_check_fi_gps, None)
-            if not fi_result:
-                continue
-
-            # First poll after return monitor exits: reseed transition trackers
-            # from current Fi state and skip this iteration's transition detection.
-            # Prevents a phantom Rest→Walk + base-disconnect combo when the just-
-            # ended walk's activity/connection values haven't cleared yet.
-            if _reset_departure_trackers:
-                last_connection = fi_result.get("connection", "") or last_connection
-                last_activity = fi_result.get("activity", "") or last_activity
-                _reset_departure_trackers = False
-                log(f"FI DEPARTURE: Reseeded trackers after return (connection={last_connection}, activity={last_activity})")
-                continue
-
-            # Track base station connection transitions
-            connection = fi_result.get("connection", "")
-            base_just_disconnected = False
-            if last_connection == "Base" and connection != "Base" and connection:
-                log(f"FI DEPARTURE: Base station disconnect detected (connection: {last_connection} → {connection})")
-                base_just_disconnected = True
-            last_connection = connection or last_connection
-
-            # Track Fi activity transitions (Rest→Walk)
-            activity = fi_result.get("activity", "")
-            activity_just_walked = False
-            if last_activity == "Rest" and activity == "Walk":
-                log(f"FI DEPARTURE: Activity transition detected (Rest → Walk)")
-                activity_just_walked = True
-            last_activity = activity or last_activity
-
-            # --- Ring + Fi combo trigger ---
-            # If Fi just disconnected from base AND we saw Ring motion recently,
-            # skip GPS geofence confirmation and trigger departure immediately.
-            if base_just_disconnected:
-                combo_location = home_anchor
-                if combo_location and combo_location in _ring_departure_motion:
-                    ring_age = time.monotonic() - _ring_departure_motion[combo_location]
-                    if ring_age <= _RING_DEPARTURE_WINDOW:
-                        # Geofence guard: require Potato actually outside before trusting the combo.
-                        # Avoids phantom departures when Fi reports a brief disconnect while the dog is home.
-                        combo_dist = _distance_to_location(fi_result, combo_location)
-                        combo_radius = _FI_LOCATIONS.get(combo_location, {}).get("radius_m", 0)
-                        if combo_dist is not None and combo_dist <= combo_radius:
-                            log(f"FI DEPARTURE: COMBO SUPPRESSED (Ring) — Potato {combo_dist}m from {combo_location} (inside geofence)")
-                        else:
-                            log(f"FI DEPARTURE: COMBO TRIGGER — Ring motion {int(ring_age)}s ago + Fi base disconnect at {combo_location}")
-                            del _ring_departure_motion[combo_location]
-                            reset_candidate("combo_trigger")
-
-                            dist = _distance_to_location(fi_result, combo_location) or 0
-                            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-                            roomba_result = await guarded_departure_start(combo_location)
-                            if roomba_result is None:
-                                continue
-                            await _set_fi_collar_mode_async("LOST_DOG")
-                            await _update_state_dog_walk_async(
-                                combo_location,
-                                "departure",
-                                people=0,
-                                dogs=1,
-                                roomba_result=roomba_result,
-                                fi_result=fi_result,
-                            )
-                            await _append_route_point_async(fi_result)
-                            start_return_monitor(combo_location)
-                            continue
-
-            # --- Activity Walk + base disconnect combo trigger ---
-            # Fi says the dog is walking AND base is disconnected — strong departure signal
-            # even without Ring motion (e.g., left through back door at cabin).
-            if activity_just_walked and last_connection != "Base" and home_anchor:
-                combo_location = home_anchor
-                # Geofence guard: require Potato actually outside. Fi's activity feed lags
-                # after a real return, so a Rest→Walk flip can fire while the dog is home.
-                combo_dist = _distance_to_location(fi_result, combo_location)
-                combo_radius = _FI_LOCATIONS.get(combo_location, {}).get("radius_m", 0)
-                if combo_dist is not None and combo_dist <= combo_radius:
-                    log(f"FI DEPARTURE: COMBO SUPPRESSED (activity) — Potato {combo_dist}m from {combo_location} (inside geofence)")
-                    continue
-                log(f"FI DEPARTURE: COMBO TRIGGER — activity Rest→Walk + base disconnected at {combo_location}")
-                reset_candidate("activity_walk_combo")
-
-                dist = combo_dist or 0
-                now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-                roomba_result = await guarded_departure_start(combo_location)
-                if roomba_result is None:
-                    continue
-                await _set_fi_collar_mode_async("LOST_DOG")
-                await _update_state_dog_walk_async(
-                    combo_location,
-                    "departure",
-                    people=0,
-                    dogs=1,
-                    roomba_result=roomba_result,
-                    fi_result=fi_result,
-                )
-                await _append_route_point_async(fi_result)
-                start_return_monitor(combo_location)
-                continue
-
-            fi_location = fi_result.get("location")
-            fi_at_location = bool(fi_result.get("at_location")) and fi_location in _FI_LOCATIONS
-
-            if fi_at_location:
-                if suppressed_departure_location is not None:
-                    log(
-                        "FI DEPARTURE: clearing collar-only suppression after "
-                        f"arrival at {fi_location}"
-                    )
-                    suppressed_departure_location = None
-                if fi_location != home_anchor:
-                    home_anchor = fi_location
-                    _update_state_home_anchor(fi_location, distance_m=fi_result.get("distance_m"))
-                reset_candidate("inside_geofence", fi_result.get("distance_m"))
-                # Clear stale Ring departure motion when confirmed home
-                _ring_departure_motion.pop(fi_location, None)
-                if connection == "Base":
-                    last_connection = "Base"  # reset on confirmed at-home
-                if activity == "Rest":
-                    last_activity = "Rest"  # reset on confirmed at-home
-                # Log periodically so silence doesn't look like a freeze
-                if _poll_count == 1 or _poll_count % 5 == 0:
-                    dist = fi_result.get("distance_m", "?")
-                    log(f"FI DEPARTURE: Potato home at {fi_location} ({dist}m, conn={connection}, polls={_poll_count})")
-                continue
-
-            candidate_location = home_anchor or fi_location
-            if not candidate_location:
-                reset_candidate("no_occupied_location")
-                continue
-            if candidate_location == suppressed_departure_location:
-                reset_candidate("collar_only_departure")
-                continue
-
-            dist = _distance_to_location(fi_result, candidate_location)
-            if dist is None:
-                continue
-            now = time.time()
-            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-            if last_outside_reading is None:
-                last_outside_reading = {
-                    "monotonic_started_at": now,
-                    "started_at": now_iso,
-                    "location": candidate_location,
-                    "first_distance_m": dist,
-                }
-                _update_state_departure_candidate(
-                    candidate_location,
-                    "start",
-                    first_distance_m=dist,
-                    last_distance_m=dist,
-                    started_at=now_iso,
-                )
-                log(f"FI DEPARTURE: Potato {dist}m from {candidate_location} (first reading, need confirmation)")
-                continue
-
-            if last_outside_reading["location"] != candidate_location:
-                reset_candidate("location_changed")
-                last_outside_reading = {
-                    "monotonic_started_at": now,
-                    "started_at": now_iso,
-                    "location": candidate_location,
-                    "first_distance_m": dist,
-                }
-                _update_state_departure_candidate(
-                    candidate_location,
-                    "start",
-                    first_distance_m=dist,
-                    last_distance_m=dist,
-                    started_at=now_iso,
-                )
-                log(f"FI DEPARTURE: Potato {dist}m from {candidate_location} (new location, need confirmation)")
-                continue
-
-            time_since_first = now - last_outside_reading["monotonic_started_at"]
-            fi_fast = last_connection != "Base" or last_activity == "Walk"
-            confirm_threshold = CONFIRM_BASE_DISCONNECT if fi_fast else CONFIRM_NORMAL
-            if time_since_first < confirm_threshold:
-                extra = ""
-                if fi_fast:
-                    reasons = []
-                    if last_connection != "Base":
-                        reasons.append("base disconnected")
-                    if last_activity == "Walk":
-                        reasons.append("activity=Walk")
-                    extra = f", {' + '.join(reasons)} — fast confirm"
-                log(f"FI DEPARTURE: Potato {dist}m from {candidate_location} (confirming, {int(time_since_first)}s since first{extra})")
-                continue
-
-            # Confirmed departure
-            log(f"FI DEPARTURE: Confirmed! Potato {dist}m from {candidate_location} "
-                f"(first reading {int(time_since_first)}s ago at {last_outside_reading['first_distance_m']}m)")
-            last_outside_reading = None
-
-            roomba_result = await guarded_departure_start(candidate_location)
-            if roomba_result is None:
-                continue
-
-            # Enable high-frequency GPS for route tracking after safety checks.
-            await _set_fi_collar_mode_async("LOST_DOG")
-            await _update_state_dog_walk_async(
-                candidate_location,
-                "departure",
-                people=0,
-                dogs=1,
-                roomba_result=roomba_result,
-                fi_result=fi_result,
-            )
-            # Seed the route with departure GPS point
-            await _append_route_point_async(fi_result)
-            start_return_monitor(candidate_location)
-
-        except asyncio.CancelledError:
-            log("FI DEPARTURE: Polling loop cancelled")
-            return
-        except Exception as e:
-            log(f"FI DEPARTURE: Error: {e}")
-            await asyncio.sleep(30)
 
 
 # ---------------------------------------------------------------------------
@@ -3012,18 +1667,18 @@ async def _inbox_poll_loop() -> None:
 
                 location = data.get("location")
                 requested_at = data.get("requested_at", "")
-                if not location:
-                    log(f"INBOX: missing location in {fpath.name}")
+                if location not in ("cabin", "crosstown"):
+                    log("INBOX: invalid location")
                     continue
 
                 try:
                     req_dt = datetime.fromisoformat(requested_at.replace("Z", "+00:00"))
                     age = (datetime.now(req_dt.tzinfo) - req_dt).total_seconds()
-                    if age > _INBOX_MAX_AGE:
+                    if req_dt.tzinfo is None or not -60 <= age <= _INBOX_MAX_AGE:
                         log(f"INBOX: ignoring stale request for {location} (age={int(age)}s)")
                         continue
                 except (ValueError, AttributeError):
-                    pass
+                    continue
 
                 if _return_monitor_active:
                     log(f"INBOX: return monitor already active, ignoring request for {location}")
@@ -3033,7 +1688,8 @@ async def _inbox_poll_loop() -> None:
                 await _update_state_dog_walk_async(
                     location, "departure",
                     people=0, dogs=0,
-                    roomba_result={"success": True, "results": [], "source": "dog-walk-start"},
+                    roomba_result={"success": data.get("start_failed", False) is False,
+                                   "results": [], "source": "dog-walk-start"},
                 )
                 start_return_monitor(location)
         except Exception as e:
@@ -3118,19 +1774,6 @@ def _send_ring_automation_signal(site: str) -> bool:
 _ring_automation_signal_sender = _send_ring_automation_signal
 
 
-def _apply_ring_automation_signal(site: str) -> None:
-    """Apply a validated Ring signal inside the dog-walk process only."""
-    global _ring_motion_during_walk
-    if site not in _RING_AUTOMATION_SIGNAL_SITES:
-        return
-    if _return_monitor_active:
-        _ring_motion_during_walk = True
-        log("RING SIGNAL: person motion during walk monitoring — signaling return")
-    else:
-        _ring_departure_motion[site] = time.monotonic()
-        log(f"RING SIGNAL: recorded departure hint site={site}")
-
-
 def _decode_ring_automation_signal(payload: bytes, *, now: datetime | None = None) -> str:
     if not payload or len(payload) > _RING_AUTOMATION_SIGNAL_MAX_BYTES:
         raise ValueError("invalid_signal_size")
@@ -3189,11 +1832,12 @@ async def _ring_automation_signal_loop() -> None:
                     endpoint, _RING_AUTOMATION_SIGNAL_MAX_BYTES + 1
                 )
                 try:
-                    site = _decode_ring_automation_signal(payload)
+                    # Older Ring listeners send hints to this socket. Drain them
+                    # during rollout. Motion cannot start or end a manual walk.
+                    _decode_ring_automation_signal(payload)
                 except ValueError:
                     log("RING SIGNAL: rejected invalid automation signal")
                     continue
-                _apply_ring_automation_signal(site)
         except asyncio.CancelledError:
             raise
         except OSError:
@@ -3252,8 +1896,7 @@ def _process_ring_event_on_loop(
 ) -> bool:
     """Process a Ring event on the asyncio loop thread.
 
-    Owns all mutable state: _recent_events, _ring_departure_motion,
-    _ring_motion_during_walk. Called via call_soon_threadsafe from on_event().
+    Called via call_soon_threadsafe from on_event().
     """
     now = time.time()
 
@@ -3567,21 +2210,9 @@ async def _start_dog_walk_automation() -> list[asyncio.Task]:
     """Start dog-walk policy tasks without creating a Ring connection."""
     log("Dog-walk automation starting...")
 
-    # Safety: reset collar to NORMAL if stuck in LOST_DOG (e.g., after crash/power outage)
-    try:
-        fi_result = await asyncio.to_thread(_check_fi_gps)
-        if fi_result and fi_result.get("mode") == "LOST_DOG":
-            log("STARTUP: Collar stuck in LOST_DOG mode — resetting to NORMAL")
-            await _set_fi_collar_mode_async("NORMAL")
-        elif fi_result:
-            log(f"STARTUP: Collar mode OK ({fi_result.get('mode', 'unknown')})")
-    except Exception as e:
-        log(f"STARTUP: Could not check collar mode: {e}")
-
     return [
         asyncio.create_task(_ring_automation_signal_loop()),
         asyncio.create_task(_inbox_poll_loop()),
-        asyncio.create_task(_fi_departure_poll_loop()),
     ]
 
 

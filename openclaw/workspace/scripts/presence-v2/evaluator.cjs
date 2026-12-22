@@ -2,7 +2,7 @@
 
 // Deterministic, side-effect-free household model. The caller owns the
 // clock, snapshot, previous state, and commits. No scanner or filesystem I/O.
-function evaluatePresence({prev, cabin, crosstown, potato, now, cabinTracked, crosstownTracked}) {
+function evaluatePresence({prev, cabin, crosstown, now, cabinTracked, crosstownTracked}) {
   const allTracked = [...new Set([...cabinTracked, ...crosstownTracked])];
   if (!Number.isFinite(Date.parse(now))) throw new Error('invalid_evaluation_time');
   const nowMs = Date.parse(now);
@@ -29,20 +29,6 @@ function evaluatePresence({prev, cabin, crosstown, potato, now, cabinTracked, cr
       cabin: location === 'cabin',
       crosstown: location === 'crosstown',
       location
-    };
-  }
-
-  // Potato remains informational and never participates in vacancy decisions.
-  if (potato && !potato.error && potato.latitude != null) {
-    const location = potato.at_location && (potato.location === 'cabin' || potato.location === 'crosstown')
-      ? potato.location : 'traveling';
-    people.Potato = {
-      cabin: location === 'cabin',
-      crosstown: location === 'crosstown',
-      location,
-      activity: potato.activity || null,
-      distance_m: potato.distance_m ?? null,
-      source: 'fi-collar'
     };
   }
 

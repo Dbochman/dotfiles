@@ -21,11 +21,11 @@ Operational scans can trigger vacancy actions. The existing
 scans, transfer and the Mini's evaluation lock. The Mini loads two files
 from the versioned directory beside that script.
 
-- `presence-v1/evaluator.cjs` computes the household state and transitions
-  from a previous state, scans, tracked names, optional collar context and
+- `presence-v2/evaluator.cjs` computes the household state and transitions
+  from a previous state, scans, tracked names and
   an explicit time. It performs no I/O. Run the fixture test with
   `bash openclaw/tests/test-presence-evaluator.sh` from the repository root.
-- `presence-v1/publisher.cjs` reads the snapshot under the lock, calls the
+- `presence-v2/publisher.cjs` reads the snapshot under the lock, calls the
   evaluator, commits canonical state and manages outbox recovery. The shell
   delivers staged records to the bus. Crosstown only scans and transfers.
 
@@ -60,8 +60,10 @@ checks the protected state and both original scans on every read. Ages of
 local evidence or a scan newer than its evaluation block vacancy decisions.
 During transition from an older scanner, an input without a matching
 `observedAt` field in state must be no newer than that evaluation.
-A bad or delayed collar update cannot block human evaluation. The next
-evaluation picks up the latest successful collar reading.
+The Mini's v2 scanner and evaluator use only the two human network scans.
+The retired Fi integration no longer writes or reads `potato-scan.json`.
+An older Crosstown scanner can continue sending the same network schema.
+Its approval is independent of the Mini rollout.
 
 ### Occupancy values
 

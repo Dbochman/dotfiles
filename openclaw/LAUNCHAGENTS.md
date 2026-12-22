@@ -126,7 +126,7 @@ or LaunchAgent plists changed during this remediation.
 | `ai.openclaw.gateway` | `OpenClawGateway.app` wrapper | — | OpenClaw gateway (core agent runtime, SQLite cron scheduler, native `imsg` channel) |
 | `ai.openclaw.nest-dashboard` | `nest-dashboard.py` | 8550 | Nest thermostat history dashboard |
 | `ai.openclaw.usage-dashboard` | `usage-dashboard.py` | 8551 | AI usage, gateway, and native iMessage health dashboard |
-| `ai.openclaw.dog-walk-dashboard` | `dog-walk-dashboard.py` | 8552 | Dog walk dashboard (walk history, Fi GPS, maps, presence, and return signals) |
+| `ai.openclaw.dog-walk-dashboard` | `dog-walk-dashboard.py` | 8552 | Manual walks, archived maps and Wi-Fi return status |
 | `ai.openclaw.roomba-dashboard` | `roomba-dashboard.py` | 8553 | Roomba state and command dashboard |
 | `ai.openclaw.cat-dashboard` | `cat-dashboard.py` | 8554 | Cat Care status, schedule verification and activity history |
 | `ai.openclaw.cabin-magazine` | `scripts/serve.js` | 8555 | Cabin Magazine server with shared SQLite checklist and observation state |
@@ -135,7 +135,7 @@ or LaunchAgent plists changed during this remediation.
 | `ai.openclaw.financial-dashboard` | `serve_dashboard.py` | 8585 | Canonical financial dashboard and owner-aware forecast baseline source |
 | `ai.openclaw.forecast-dashboard` | `serve_forecast_dashboard.py` | 8586 | Forecast dashboard and five-minute live projection snapshot |
 | `ai.openclaw.ring-event-listener` | `ring-event-listener-wrapper.sh` | — | Sole Ring FCM ingress, bounded recent-history reconciliation, home-event publication, direct dings, and a narrow local dog-walk signal |
-| `ai.openclaw.dog-walk-automation` | `dog-walk-automation-wrapper.sh` | — | Fi/network departure and return policy, route tracking, collar modes, and requests to the shared Roomba controller |
+| `ai.openclaw.dog-walk-automation` | `dog-walk-automation-wrapper.sh` | — | Manual walk inbox, Wi-Fi returns, history and docking through the shared Roomba controller |
 | `ai.openclaw.nest-event-listener` | `nest-event-listener-wrapper.sh` | — | Multi-camera Nest SDM Pub/Sub consumer and durable shadow outbox |
 | `ai.openclaw.nest-activity-reviewer` | `nest-activity-reviewer-wrapper.sh` | — | Cabin-only image-grounded commentary over explicit iMessage RPC bridge transport, hard-limited to one send attempt/hour |
 | `ai.openclaw.cabin-entry-verifier` | `cabin-entry-verifier-wrapper.sh` | — | Ordered Cabin Ring driveway → front-door consumer; exact Kitchen stills at +30/+60 seconds, ephemeral media, fixed positive confirmation |

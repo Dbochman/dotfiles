@@ -1,4 +1,4 @@
-#!/bin/bash
-# fi-collar — Potato's Fi collar GPS location and status
-SCRIPT_DIR="$HOME/.openclaw/skills/fi-collar"
-exec /usr/bin/python3 "$SCRIPT_DIR/fi-api.py" "$@"
+#!/usr/bin/env bash
+# Retired entry point for old skill sessions and scanner versions.
+echo '{"error":"fi_retired"}'
+exit 1

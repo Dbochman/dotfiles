@@ -77,7 +77,7 @@ File-per-day structure acts as a natural date index.
 ## Dashboard UI
 
 - **Structure filter buttons:** Both, Philly, Crosstown — filters room cards, weather cards, and all charts
-- **Vacancy badges:** Uses `occupied`, `confirmed_vacant`, and `possibly_vacant` directly; Potato's informational Fi location is excluded
+- **Vacancy badges:** Uses `occupied`, `confirmed_vacant`, and `possibly_vacant` directly for residents
 - **Status cards:** Current temp, setpoint, HVAC status, humidity per room + outdoor weather per structure; Midea cards also show eco, fan, and live wattage when available
 - **Temperature chart** (line): Per-room temps + outdoor temp + setpoint lines (dotted)
 - **Humidity chart** (line): Per-room + outdoor humidity

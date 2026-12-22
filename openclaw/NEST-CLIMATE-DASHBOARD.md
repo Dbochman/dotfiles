@@ -328,9 +328,7 @@ When a single structure is selected, temperature/humidity/duty charts render bac
 - Amber (5% opacity) — Possibly Vacant
 
 The badge and overlay map directly from each location's canonical `occupancy`
-enum. They never infer an additional state from the roster. Potato's Fi-collar
-entry is informational, is removed from the dashboard API response, and cannot
-affect vacancy presentation.
+enum. They never infer an additional state from the roster. Only resident entries are displayed.
 
 ### Technical Stack
 

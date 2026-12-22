@@ -48,7 +48,7 @@ commands, feeder handoffs, task resets, or camera capture.
 |---|---|---|
 | Climate | `nest snapshot` every 30 min, separate Airthings and Airvalent samplers every 5 min | HVAC cards flag 45 min, sensors 15 min. Missing providers retain dated last-known cards within the 24-hour view. |
 | Usage | `usage-snapshot.sh` every 15 min, isolated OAuth helper every 6 h | Snapshot warning after 30 min. Quota status and last successful request are independent of token totals. Service list shared for 20 s. |
-| Dog Walk | Dog Walk automation checks Fi every 3 min during walk hours and more often during active monitoring | Warn after 10 min without a verified poll during scheduled hours. Walk state advances on events. A direct collar query cannot clear the warning. |
+| Dog Walk | Explicit start, Wi-Fi checks every 30 s after a ten-minute grace period | Last event time, active return monitor, two-hour timeout and historical routes. |
 | Roomba | 8553 owns display telemetry on demand | Shared per-site reads, Crosstown 5 min and Cabin 15 min. Integration errors and unknown phases stay visible. |
 | Cat Care | 8554 reads devices, meal schedules and automation state on demand | 60 s status, 5 min activity history. Failed schedule verification remains unavailable. |
 | Cabin Magazine | Separate Node service owns SQLite observations | Immediate reads and debounced writes. No periodic provider poll. |
@@ -298,34 +298,16 @@ checks verify recovery, not a measured improvement in reply speed.
 
 **Port 8552** · [Full spec](DOG-WALK-DASHBOARD.md)
 
-Visualizes dog walk departures, return signal detection, route maps, and the Fi departure pipeline.
-
-### What It Shows
-
-- **Status cards** — today's distance/duration, departure candidate, return monitor, and selected-route summary
-- **Potato (Fi collar) cards** — battery %, activity (Rest/Walk), GPS location, connection type, Fi base station status
-- **Walk map** — three layer modes: Routes (single-walk selection), Coverage (all walks at full weight with date range picker), Heatmap (density)
-- **Recent Walks table** — date, location, distance, duration, return signal badge, walkers
-- **Walk Duration** — scatter chart by location over time
-- **Return Signal Distribution** — doughnut (WiFi / Ring Motion / Fi GPS / Timeout)
-- **Departure Pipeline** — horizontal bar showing first outside reads, candidate resets, Fi departures, manual starts, and completed walks
-- **Walks per Day** — daily bar chart for trend analysis
-
-### Data Sources
-
-| Source | Frequency | Data |
-|--------|-----------|------|
-| Dog Walk Listener | Event-driven | Fi GPS departure detection, return monitoring, dock lifecycle |
-| Fi GPS Collar | 2 min cache | Potato GPS, battery, activity, connection, geofence |
-| Network presence | Per walk + 30s return polling | WiFi scans (Starlink gRPC for cabin, ARP for crosstown) |
-| `dog-walk-start` CLI | Manual trigger | Inbox IPC to dog-walk listener |
+The [manual start command](DOG-WALK-DETECTION.md) starts cleaning and queues
+return monitoring. The page shows walk duration, return signals, manual start
+counts and archived routes. New walks have no GPS track. The dashboard uses
+local records and never queries Fi.
 
 ### Files
 
 | File | Path |
 |------|------|
 | Server | `openclaw/bin/dog-walk-dashboard.py` → `~/.openclaw/bin/dog-walk-dashboard.py` |
-| Fi collar API | `openclaw/skills/fi-collar/fi-api.py` → `~/.openclaw/skills/fi-collar/fi-api.py` |
 | LaunchAgent | `openclaw/launchagents/ai.openclaw.dog-walk-dashboard.plist` |
 | Event history | `~/.openclaw/dog-walk/history/YYYY-MM-DD.jsonl` |
 | Current state | `~/.openclaw/dog-walk/state.json` |
@@ -351,8 +333,7 @@ Two-home Roomba status and automation view with explicit telemetry provenance.
   protected decision, and any safety hold
 - **Automation Pause** — temporarily disable automatic Roomba starts per
   location (1h/3h/8h/Indef)
-- **Occupied-home protection** — automatic Fi departure starts fail closed
-  unless a complete fresh network observation shows both residents absent
+- **Walk starts** require an explicit request. Vacancy automation is independent.
 - **Cleaning & Decision History** — monthly dog-walk activity plus protected
   Crosstown 6 AM and vacancy-transition outcomes
 

@@ -1,42 +1,62 @@
-#!/bin/bash
-# dog-walk-start — Start Roombas at a location and signal the dog-walk listener
-# to begin return monitoring (Ring motion + WiFi + Fi GPS).
-#
-# Usage: dog-walk-start <location>
-#   location: "cabin" or "crosstown"
-#
-# This script:
-# 1. Starts the Roombas at the given location
-# 2. Writes a signal file to the dog-walk listener inbox so it starts
-#    return-home monitoring (auto-dock when you return)
-
+#!/usr/bin/env bash
+# Explicit walk request. The monitor owns Wi-Fi checks and docking.
 set -euo pipefail
+umask 077
 
-LOCATION="${1:-}"
-if [[ -z "$LOCATION" ]]; then
-    echo "Usage: dog-walk-start <location>" >&2
-    echo "  location: cabin or crosstown" >&2
+if [[ $# != 1 || ( "$1" != cabin && "$1" != crosstown ) ]]; then
+    echo "Usage: dog-walk-start cabin|crosstown" >&2
+    exit 2
+fi
+location="$1"
+bin="$HOME/.openclaw/bin"
+root="$HOME/.openclaw/dog-walk"
+inbox="$root/inbox"
+mkdir -p "$inbox"
+
+# Never send a start to the cleaners when no one can monitor the return.
+if ! launchctl list ai.openclaw.dog-walk-automation | grep -Eq '"PID" = [1-9][0-9]*;'; then
+    echo "Walk monitor unavailable. No cleaning requested." >&2
+    exit 1
+fi
+if ! mkdir "$root/.request-lock" 2>/dev/null; then
+    echo "Another walk start is in progress." >&2
+    exit 1
+fi
+request=$(mktemp "$inbox/.walk-XXXXXXXX") || { rmdir "$root/.request-lock"; exit 1; }
+trap 'rm -f "$request"; rmdir "$root/.request-lock"' EXIT
+if ! /usr/bin/python3 -I - "$root" <<'PY'
+import json
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+try:
+    path = root / "state.json"
+    state = json.loads(path.read_bytes()) if path.exists() else {}
+    busy = any((state.get(key) or {}).get("active") for key in ("dog_walk", "return_monitoring"))
+    if busy or any((root / "inbox").glob("*.json")):
+        sys.exit(1)
+except (OSError, AttributeError, ValueError):
+    sys.exit(1)
+PY
+then
+    echo "Walk already active, pending or state unavailable. No cleaning requested." >&2
     exit 1
 fi
 
-INBOX_DIR="$HOME/.openclaw/dog-walk/inbox"
-mkdir -p "$INBOX_DIR"
-
-# Start Roombas
-if [[ "$LOCATION" == "cabin" ]]; then
-    roomba start floomba
-    roomba start philly
-elif [[ "$LOCATION" == "crosstown" ]]; then
-    crosstown-roomba start all
+# Keep explicit walk commands distinct from automatic vacancy cleaning.
+# A partially accepted request still needs return monitoring.
+failed=false
+if [[ "$location" == cabin ]]; then
+    "$bin/roomba" start floomba || failed=true
+    "$bin/roomba" start philly || failed=true
 else
-    echo "Unknown location: $LOCATION (expected cabin or crosstown)" >&2
+    "$bin/crosstown-roomba" start all || failed=true
+fi
+printf '{"location":"%s","requested_at":"%s","start_failed":%s}\n' \
+    "$location" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$failed" > "$request"
+mv "$request" "$request.json"
+if [[ "$failed" == true ]]; then
+    echo "Cleaning could not be fully confirmed. Wi-Fi return monitoring requested. Check robot status before retrying." >&2
     exit 1
 fi
-
-# Write signal file (atomic: write tmp then rename)
-SIGNAL_FILE="$INBOX_DIR/$(date +%s)-$$.json"
-TMP_FILE="${SIGNAL_FILE}.tmp"
-printf '{"location":"%s","requested_at":"%s"}' "$LOCATION" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$TMP_FILE"
-mv "$TMP_FILE" "$SIGNAL_FILE"
-
-echo "Roombas started at $LOCATION — return monitoring will begin shortly"
+echo "Roomba start commands accepted at $location. Wi-Fi return monitoring requested."

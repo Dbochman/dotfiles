@@ -81,9 +81,9 @@ Current required local-seed/cache keys are grouped by meaning:
 
 - general private identities: `DYLAN_EMAIL`, `JULIA_EMAIL`;
 - service-specific identities: `OPENCLAW_EMAIL`, `OPENTABLE_EMAIL`,
-  `ECHONEST_EMAIL`, `STARMARKET_GMAIL`, `TRYFI_EMAIL`;
+  `ECHONEST_EMAIL`, `STARMARKET_GMAIL`;
 - credentials or authentication material: `STARMARKET_DEVICE_TOKEN`,
-  `EIGHTSLEEP_CLIENT_SECRET`, `CIELO_API_KEY`, `TRYFI_PASSWORD`;
+  `EIGHTSLEEP_CLIENT_SECRET`, `CIELO_API_KEY`;
 - private device/account identifiers: `STARMARKET_USER_HASH`,
   `EIGHTSLEEP_CLIENT_ID`, `EIGHTSLEEP_DYLAN_USER_ID`,
   `EIGHTSLEEP_JULIA_USER_ID`, `EIGHTSLEEP_CROSSTOWN_DEVICE_ID`,

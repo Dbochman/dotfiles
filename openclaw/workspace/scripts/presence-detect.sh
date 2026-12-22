@@ -4,9 +4,8 @@
 # Detects who is home at each location by querying local network devices.
 #
 # Usage:
-#   presence-detect.sh cabin       # Scan cabin WiFi + Potato GPS (run on Mac Mini)
+#   presence-detect.sh cabin       # Scan cabin WiFi (run on Mac Mini)
 #   presence-detect.sh crosstown   # Scan Crosstown LAN (run on MacBook Pro)
-#   presence-detect.sh potato      # Scan Potato GPS only (run on Mac Mini)
 #   presence-detect.sh evaluate    # Correlate all signals (run on Mac Mini)
 #   presence-detect.sh observe cabin|crosstown  # Read-only network observation
 #
@@ -34,9 +33,9 @@ PRESENCE_SCANNER_DEPLOYMENT_CONTRACT="strict-site-bindings-v1"
 PRESENCE_SCANNER_CONFIG_CONTRACT="cabin-sources-v2"
 
 # The Mini installs this immutable pair only after scanner approval.
-PRESENCE_RUNTIME_DIR="presence-v1"
-PRESENCE_EVALUATOR_SHA256="7d5ca5e45df5950a3dd052ec1ffb8c7f5c761d38d9851f0e041c90c97160d27b"
-PRESENCE_PUBLISHER_SHA256="21f1622d5fb0809710f96037ae46f3b29c9cc6781194d12ab362ccfeb8673959"
+PRESENCE_RUNTIME_DIR="presence-v2"
+PRESENCE_EVALUATOR_SHA256="29c0852679310af571b59121b85b4e439df2cbb33e098af6c86d64426745a13d"
+PRESENCE_PUBLISHER_SHA256="fc525fe803d3e190d9f0ed97a7a4709457eb6a14acd7eb30d71d080ea35ecb39"
 
 REQUESTED_MODE="${1:-}"
 READ_ONLY_OBSERVATION=0
@@ -642,49 +641,6 @@ console.log(JSON.stringify({
   printf '%s\n' "$parsed"
 }
 
-# ── Potato: Fi collar GPS (runs on Mac Mini, queries cellular API) ──────────
-# Fi-collar already classifies coords against CROSSTOWN_LAT/LON and CABIN_LAT/LON
-# (radii 150m/300m); we just relay its `location`/`at_location` fields.
-
-scan_potato() {
-  local fi_response
-  fi_response=$(
-    set -a
-    [ -f "$HOME/.openclaw/.secrets-cache" ] && . "$HOME/.openclaw/.secrets-cache"
-    set +a
-    /usr/bin/python3 -I -c '
-import subprocess, sys
-try:
-    result = subprocess.run(["/opt/homebrew/bin/fi-collar", "location"],
-                            stdout=subprocess.PIPE, timeout=30, check=True)
-except (OSError, subprocess.SubprocessError):
-    sys.exit(1)
-sys.stdout.buffer.write(result.stdout)
-' 2>/dev/null
-  )
-
-  if [ -z "$fi_response" ] || [ "$fi_response" = "{}" ]; then
-    echo '{"error":"fi_unreachable","name":"Potato"}'
-    return 1
-  fi
-
-  printf '%s' "$fi_response" | "$NODE" -e "
-const data = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-if (data.error) { console.log(JSON.stringify({error: data.error, name: 'Potato'})); process.exit(0); }
-console.log(JSON.stringify({
-  name: 'Potato',
-  timestamp: new Date().toISOString(),
-  location: data.location,
-  at_location: data.at_location,
-  distance_m: data.distance_m,
-  activity: data.activity,
-  lastReport: data.lastReport,
-  latitude: data.latitude,
-  longitude: data.longitude
-}, null, 2));
-" 2>/dev/null || echo '{"error":"parse_failed","name":"Potato"}'
-}
-
 # Validate the strict stdout contract used by side-effect-free callers. This is
 # intentionally separate from scheduled scan modes so their behavior is
 # unchanged.
@@ -931,20 +887,7 @@ case "$LOCATION" in
     result=$(scan_cabin)
     printf '%s\n' "$result" | write_private_state_file "${STATE_DIR}/cabin-scan.json"
     log "Cabin scan completed"
-    # Commit human presence first. Fi is informational and may be offline.
     evaluate >/dev/null
-    if potato_result=$(scan_potato) && printf '%s\n' "$potato_result" | \
-        write_private_state_file "${STATE_DIR}/potato-scan.json"; then
-      log "Potato scan completed"
-    else
-      log "WARN: Collar update unavailable; human presence committed"
-    fi
-    ;;
-  potato)
-    result=$(scan_potato)
-    printf '%s\n' "$result" | write_private_state_file "${STATE_DIR}/potato-scan.json"
-    log "Potato scan completed"
-    echo "$result"
     ;;
   crosstown)
     result=$(scan_crosstown)

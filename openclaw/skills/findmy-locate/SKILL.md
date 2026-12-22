@@ -109,5 +109,5 @@ TTL cleanup is a fallback, not a reason to retain the image until expiry.
 - The People tab visible and accessibility-readable
 
 This skill does not continuously track anyone, determine household occupancy,
-or trigger automation. Use `presence` for coarse home/away state and
-`fi-collar` only for the dog's location.
+or trigger automation. Use `presence` for coarse home/away state.
+Live pet location is unavailable.

@@ -376,8 +376,8 @@ the owned schedule. The dashboard uses its existing managed-pause presentation.
   delegates only an explicit current-image request to `nest-camera`.
 - `ai.openclaw.ring-event-listener` remains the only Ring FCM connection and
   tees normalized events to a dedicated publisher worker. It sends only a
-  fresh safe-site `person_motion` datagram to dog-walk automation; bus health
-  and publication are not automation dependencies.
+  site-scoped `person_motion` hint to the compatibility socket. The walk
+  service ignores it. Walk starts require an explicit resident request.
 - The Mini's [presence publisher](PRESENCE.md#scanner-and-evaluator) commits
   canonical state and stages transitions for the protected source outbox.
 - Ten attended-install LaunchAgents schedule ingestion, correlation, bounded
@@ -1107,7 +1107,7 @@ publishing independently. Preserve the database, spools, pending source
 batches, and checkpoints for diagnosis. Do not delete runtime state or rotate
 the dedupe key during rollback.
 
-Stopping the bus does not stop Ring dog-walk processing, canonical presence,
+Stopping the bus does not stop Ring ingress or walk monitoring, canonical presence,
 vacancy actions, the Nest listener or Cabin reviewer, camera on-demand access,
 or the existing August CLI. If `check-config` reports insecure permissions, an
 unknown schema, integrity failure, or unexpected presence recovery state,

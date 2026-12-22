@@ -89,7 +89,7 @@ refreshed, deferred-active, preserved-unloaded and failed/rolled-back jobs.
 
 | Log file | Service | Description |
 |----------|---------|-------------|
-| `dog-walk-automation.log` | `ai.openclaw.dog-walk-automation` | Fi/network dog-walk policy, route tracking, collar mode, and Roomba lifecycle |
+| `dog-walk-automation.log` | `ai.openclaw.dog-walk-automation` | Manual walk requests, Wi-Fi returns and Roomba docking |
 | `ring-event-listener.log` | `ai.openclaw.ring-event-listener` | Sole Ring FCM ingress, normalized publication, direct dings, and local signal health |
 | `ola-webhook-bridge.log` / `.err.log` | Retired October 25, 2026 | Historical operational metadata retained; no active writer. See [retirement record](../OLA.md). |
 | `cielo-refresh.log` | `com.openclaw.cielo-refresh` | Safe Cielo API-refresh outcomes and bounded PinchTab fallback state; never tokens or raw responses |

@@ -23,6 +23,11 @@ assert.deepEqual(initial, evaluatePresence(input));
 assert.equal(initial.people.A.location, 'cabin');
 assert.equal(initial.crosstown.occupancy, 'confirmed_vacant');
 assert.deepEqual(initial.transitions, []);
+// Legacy location files or previous state cannot reintroduce a pet as a resident.
+const legacy = {location: 'cabin', latitude: 1, at_location: true};
+assert.deepEqual(evaluatePresence({...input, potato: legacy}), initial);
+const oldState = {...initial, people: {...initial.people, Potato: legacy}};
+assert.deepEqual(evaluatePresence({...input, prev: oldState}), evaluatePresence({...input, prev: initial}));
 const ambiguous = evaluatePresence(freeze({...input, prev: initial, crosstown: scan(true)}));
 assert.equal(ambiguous.people.A.location, 'cabin');
 assert.equal(ambiguous.crosstown.occupancy, 'occupied');

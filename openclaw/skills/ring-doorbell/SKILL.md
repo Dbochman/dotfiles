@@ -107,7 +107,7 @@ That boundary accepts safe site/alias keys only; it does not expose provider
 identifiers to the event journal, status projection, or OpenClaw prompt.
 
 For related tasks, switch to:
-- **dog-walk**: Automated dog walk detection + Roomba automation (uses Ring for return monitoring only)
+- **dog-walk**: Manual dog walks and Wi-Fi return docking. Ring motion never starts or ends a walk.
 - **presence**: Check who is home
 - **roomba**: Direct Roomba control at the Cabin
 - **crosstown-roomba**: Direct Roomba control at Crosstown

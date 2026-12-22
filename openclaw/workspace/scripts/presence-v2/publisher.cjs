@@ -331,8 +331,7 @@ function readEvaluationInput(filename) {
 function snapshotEvaluationInputs() {
   const inputs = {
     cabin: readEvaluationInput('cabin-scan.json'),
-    crosstown: readEvaluationInput('crosstown-scan.json'),
-    potato: readLegacyJson(path.join(stateDir, 'potato-scan.json'), null)
+    crosstown: readEvaluationInput('crosstown-scan.json')
   };
   const marker = process.env.SCAN_READ_MARKER;
   const release = process.env.SCAN_READ_RELEASE_FILE;

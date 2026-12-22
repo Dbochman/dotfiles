@@ -102,9 +102,7 @@ class RingHomeEventTests(unittest.TestCase):
         self.module._ring_home_event_publisher = self.publisher
         self.module._recent_events.clear()
         self.module._last_ding_attempt.clear()
-        self.module._ring_departure_motion.clear()
         self.module._return_monitor_active = False
-        self.module._ring_motion_during_walk = False
         self.module.HOME_EVENTS_RING_ENABLED = True
         self.signals: list[str] = []
         self.module._ring_automation_signal_sender = self.signals.append
@@ -368,25 +366,6 @@ class RingHomeEventTests(unittest.TestCase):
         self.assertIn("reason=producer_disabled", "\n".join(self.logs))
         self.assertEqual(self.signals, ["crosstown"])
 
-    def test_validated_automation_signal_updates_only_dog_walk_state(self) -> None:
-        observed_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-        payload = json.dumps(
-            {
-                "schema_version": 1,
-                "signal": "person_motion",
-                "site": "crosstown",
-                "observed_at": observed_at,
-            }
-        ).encode()
-
-        site = self.module._decode_ring_automation_signal(payload)
-        self.module._apply_ring_automation_signal(site)
-        self.assertIn("crosstown", self.module._ring_departure_motion)
-
-        self.module._return_monitor_active = True
-        self.module._apply_ring_automation_signal(site)
-        self.assertTrue(self.module._ring_motion_during_walk)
-
     def test_automation_signal_contract_rejects_stale_or_expanded_payloads(self) -> None:
         stale = {
             "schema_version": 1,
@@ -405,7 +384,7 @@ class RingHomeEventTests(unittest.TestCase):
                 json.dumps(stale).encode(), now=now
             )
 
-    def test_protected_local_socket_delivers_ring_signal_to_dog_walk_process(self) -> None:
+    def test_legacy_ring_socket_accepts_motion_without_starting_a_walk(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "dog-walk"
             root.mkdir(mode=0o700)
@@ -422,13 +401,10 @@ class RingHomeEventTests(unittest.TestCase):
                     self.assertTrue(
                         self.module._send_ring_automation_signal("crosstown")
                     )
-                    deadline = time.monotonic() + 1
-                    while (
-                        "crosstown" not in self.module._ring_departure_motion
-                        and time.monotonic() < deadline
-                    ):
-                        await asyncio.sleep(0.01)
-                    self.assertIn("crosstown", self.module._ring_departure_motion)
+                    await asyncio.sleep(0.05)
+                    self.assertFalse(task.done())
+                    self.assertFalse(self.module._return_monitor_active)
+                    self.assertFalse(hasattr(self.module, "_ring_departure_motion"))
                 finally:
                     task.cancel()
                     await asyncio.gather(task, return_exceptions=True)

@@ -1,3 +1,5 @@
+> Historical migration notes. For current operation see [Manual walks](DOG-WALK-DETECTION.md). Fi is retired.
+
 # Dog Walk Skill Migration (2026-04-04)
 
 > Historical migration record. As of 2026-08-05, the combined

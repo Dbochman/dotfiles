@@ -29,15 +29,9 @@ archive, but it still owns daily weights and battery history.
 
 ### Event-Driven (Dog Walk Automation)
 
-Collected by `dog-walk-automation.py`, written on each dog-walk event. Ring
-provider ingress is isolated in `ring-event-listener.py` and passes only a
-fresh safe-site person-motion hint over a protected local socket.
-
-| Source | Data | Trigger |
-|--------|------|---------|
-| Fi GPS Collar | Departure detection (Potato leaves geofence) | Every 3 min from 7 AM-9 PM (three contiguous windows) |
-| Ring motion + WiFi + Fi GPS | Return detection (multi-signal) | Every 60s during active walk |
-| Roomba automation | Start/dock times, triggers | Departure/return events |
+The [manual walk service](DOG-WALK-DETECTION.md) records explicit start
+requests, walker checks, Wi-Fi return checks, dock results and timeouts.
+There is no collar poll. Ring motion cannot trigger a walk or a return.
 
 ### Existing (not part of this system)
 
@@ -58,7 +52,6 @@ fresh safe-site person-motion hint over a protected local socket.
 │
 ├── dog-walk/                            # Event-driven data
 │   ├── state.json                       # Current dog walk + Roomba state
-│   ├── fi-health.json                   # Latest successful monitoring poll
 │   └── history/
 │       └── YYYY-MM-DD.jsonl             # Dog walk event history
 │
@@ -143,72 +136,16 @@ fresh safe-site person-motion hint over a protected local socket.
 }
 ```
 
-### Dog Walk Listener State (`dog-walk/state.json`)
+### Dog walk state (`dog-walk/state.json`)
 
-```json
-{
-  "timestamp": "2026-04-04T13:18:00Z",
-  "event_type": "return_poll",
-  "home_location": "crosstown",
-  "home_location_seen_at": "2026-04-04T13:03:00Z",
-  "home_location_source": "fi_gps",
-  "home_location_distance_m": 19,
-  "dog_walk": {
-    "active": true,
-    "walk_id": "20260404T130600Z-crosstown-deadbeef",
-    "location": "crosstown",
-    "origin_location": "crosstown",
-    "departed_at": "2026-04-04T13:06:00Z",
-    "returned_at": null,
-    "people": 0,
-    "dogs": 1,
-    "walkers": ["dylan", "julia"],
-    "return_signal": null,
-    "walk_duration_minutes": null,
-    "distance_m": 0,
-    "point_count": 1
-  },
-  "roombas": {
-    "crosstown": {
-      "status": "running",
-      "started_at": "2026-04-04T13:06:01Z",
-      "docked_at": null,
-      "trigger": "dog_walk_departure",
-      "last_command_result": {
-        "success": true,
-        "results": [
-          {"name": "crosstown-roomba", "command": "start all", "returncode": 0, "output": "OK", "error": null}
-        ]
-      }
-    }
-  },
-  "return_monitoring": {
-    "active": true,
-    "location": "crosstown",
-    "started_at": "2026-04-04T13:06:01Z",
-    "polls": 3,
-    "last_poll_at": "2026-04-04T13:18:00Z",
-    "last_fi_gps": {
-      "distance_m": 512,
-      "at_location": false,
-      "battery": 88,
-      "activity": "Walk",
-      "age_s": 41
-    },
-    "last_network_check": {
-      "any_present": false,
-      "people": {
-        "dylan": {"present": false},
-        "julia": {"present": false}
-      }
-    }
-  }
-}
-```
+`dog_walk` records the active flag, walk ID, location, start and return times,
+walkers, duration and return signal. `return_monitoring` records active status,
+poll count and the last network check. `roombas` holds the last command
+outcome per home. Older records may include historical collar fields.
 
-`home_location` is the last home geofence Potato was positively inside. Departure detection now anchors to that Fi-derived home rather than choosing a house from presence state first.
-
-Per-walk route files are stored separately at `~/.openclaw/dog-walk/routes/<location>/<YYYY-MM-DD>/<walk_id>.json`. These contain `distance_m`, `point_count`, the persisted Fi point list used for future route maps, and an inferred `end_location`. Routes marked as inter-home transits are filtered out of the dashboard route-summary API.
+Per-walk files under `~/.openclaw/dog-walk/routes/<location>/<YYYY-MM-DD>/`
+preserve archived points and summaries. New manual walks have no GPS points
+and a null distance. The dashboard filters historical inter-home transfers.
 
 ## LaunchAgent
 
@@ -257,8 +194,7 @@ The wrapper script sources `~/.openclaw/.secrets-cache` for API credentials befo
 - Walk frequency per day/week
 - Walk duration (departed_at → returned_at)
 - Time-of-day patterns
-- Which return signal fires first (WiFi / Ring motion / Fi GPS / timeout)
-- How often first Fi departures reset before confirmation
+- Wi-Fi returns compared with two-hour timeouts
 
 ## Dependencies
 
@@ -267,7 +203,6 @@ The wrapper script sources `~/.openclaw/.secrets-cache` for API credentials befo
 | Locked Litter-Robot venv | Cat weights and two-site LR4 status | Whisker/AWS Cognito at `~/.config/litter-robot/config.yaml`; exact protected bindings at `bindings.json` |
 | Eight Sleep API | Sleep data | Token at `~/.config/eightctl/token-cache.json` |
 | Ring venv | Doorbell dings + return-motion signal | OAuth at `~/.config/ring/token-cache.json` |
-| Fi collar session | Dog walk GPS + geofence checks | `~/.config/fi-collar/session.json` |
 
 ## Future Extensions
 

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import inspect
 import json
@@ -10,8 +11,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import threading
-import time
 import types
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -104,24 +103,6 @@ class DogWalkDurabilityTests(unittest.TestCase):
         self.module._write_json_file(self.path, route)
         return route
 
-    def test_valid_fi_poll_records_only_success_time_even_without_a_walk(self):
-        state = self.root / "state.json"
-        response = mock.Mock(returncode=0)
-        data = {"latitude": 0, "longitude": 0, "connection": "Base",
-                "lastReport": datetime.now(timezone.utc).isoformat()}
-        response.stdout = json.dumps(data)
-        with mock.patch.object(self.module, "STATE_FILE", state), mock.patch.object(
-            self.module.subprocess, "run", return_value=response
-        ):
-            self.assertIsNotNone(self.module._check_fi_gps())
-            health = self.root / "fi-health.json"
-            self.assertEqual(set(json.loads(health.read_text())), {"last_success"})
-            previous = health.read_text()
-            response.stdout = json.dumps(dict(data, lastReport="2000-01-01T00:00:00Z"))
-            self.assertIsNone(self.module._check_fi_gps())
-            self.assertEqual(health.read_text(), previous)
-            self.assertFalse(state.exists())
-
     def test_atomic_replace_fault_preserves_previous_route(self) -> None:
         original = self.write_route()
         replacement = {**original, "is_car_trip": True}
@@ -138,11 +119,7 @@ class DogWalkDurabilityTests(unittest.TestCase):
     def test_all_route_mutators_use_the_locked_atomic_writer(self) -> None:
         mutators = [
             self.module._init_walk_route,
-            self.module._append_walk_route_point,
             self.module._finalize_walk_route,
-            self.module._enrich_route_with_fi_walks,
-            self.module._mark_route_car_trip,
-            self.module._merge_walk_path_into_route,
         ]
         for mutator in mutators:
             with self.subTest(mutator=mutator.__name__):
@@ -151,81 +128,102 @@ class DogWalkDurabilityTests(unittest.TestCase):
                 self.assertIn("_write_json_file(", source)
                 self.assertNotIn(".write_text(", source)
 
-    def test_concurrent_enrichment_and_car_mark_preserve_each_others_fields(self) -> None:
-        self.write_route()
-        merge_entered = threading.Event()
-        release_merge = threading.Event()
-        car_started = threading.Event()
-        errors: list[BaseException] = []
+    def test_manual_walk_has_duration_without_gps_and_preserves_history(self):
+        original = self.write_route(fi_distance_m=840, points=[{"ts": self.started_at}])
+        self.module.STATE_FILE = self.root / "state.json"
+        self.module.HISTORY_DIR = self.root / "history"
+        self.module._update_state_dog_walk(
+            "cabin", "departure", roomba_result={"success": True, "source": "dog-walk-start"},
+        )
+        self.module._update_state_dog_walk("cabin", "dock", return_signal="network_wifi")
+        walk = self.module._read_state()["dog_walk"]
+        self.assertFalse(walk["active"])
+        self.assertIsNotNone(walk["walk_duration_minutes"])
+        self.assertIsNone(walk["distance_m"])
+        self.assertEqual(walk["return_signal"], "network_wifi")
+        self.assertEqual(json.loads(self.path.read_text()), original)
 
-        merged = {
-            "fi_start": "2026-07-05T11:59:00Z",
-            "fi_end": "2026-07-05T12:31:00Z",
-            "fi_distance_m": 1234,
-            "fi_walker": "Dylan",
-            "fi_walk_count": 2,
-        }
-        active_state = {
-            "dog_walk": {
-                "active": True,
-                "walk_id": self.walk_id,
-                "origin_location": self.origin,
-                "departed_at": self.started_at,
-            }
-        }
+    def test_only_manual_inbox_can_arm_a_walk(self):
+        source = LISTENER_PATH.read_text()
+        for marker in ("fi-collar", "tryfi", "LOST_DOG", "_fi_departure_poll_loop", "fi-health"):
+            self.assertNotIn(marker, source)
+        self.assertEqual(source.count("start_return_monitor("), 2)  # definition + inbox
+        self.assertIn("start_return_monitor(location)", inspect.getsource(self.module._inbox_poll_loop))
 
-        def blocking_merge(*_args, **_kwargs):
-            merge_entered.set()
-            if not release_merge.wait(2):
-                raise TimeoutError("test did not release enrichment")
-            return merged
+    def test_return_needs_wifi_after_grace_period_or_timeout(self):
+        for timeout in (False, True):
+            with self.subTest(timeout=timeout):
+                clock = [0]
+                checks = []
 
-        def capture_errors(function):
-            try:
-                function()
-            except BaseException as error:  # surfaced in the parent test thread
-                errors.append(error)
+                async def sleep(seconds):
+                    clock[0] += seconds
 
-        def enrich() -> None:
-            self.module._enrich_route_with_fi_walks(
-                [{"fake": True}],
-                walk_id=self.walk_id,
-                origin=self.origin,
-                started_at=self.started_at,
-            )
+                def observe(site):
+                    self.assertEqual(site, "cabin")
+                    checks.append(clock[0])
+                    if len(checks) == 1:
+                        return {"ok": False, "any_present": True}
+                    return {"ok": True, "any_present": not timeout}
 
-        def mark_car() -> None:
-            car_started.set()
-            self.module._mark_route_car_trip(self.origin)
+                # Patch only the runtime's clock, never the asyncio event loop.
+                with (
+                    mock.patch.object(self.module, "time", types.SimpleNamespace(monotonic=lambda: clock[0])),
+                    mock.patch.object(self.module.asyncio, "sleep", sleep),
+                    mock.patch.object(self.module, "_detect_who_left", return_value=[]),
+                    mock.patch.object(self.module, "_check_network_presence", side_effect=observe),
+                    mock.patch.object(self.module, "_run_roomba_command_async") as command,
+                    mock.patch.object(self.module, "_send_imessage_async") as notice,
+                    mock.patch.object(self.module, "_update_state_return_monitor_async") as monitor,
+                    mock.patch.object(self.module, "_update_state_dog_walk_async") as walk,
+                    mock.patch.object(self.module, "_verify_dock_and_retry"),
+                ):
+                    asyncio.run(self.module._return_poll_loop("cabin"))
+                    self.assertEqual(checks[:2], [600, 630])
+                    self.assertEqual(clock[0], 7200 if timeout else 630)
+                    command.assert_awaited_once_with("cabin", "dock")
+                    self.assertEqual(walk.await_args.kwargs["return_signal"],
+                                     "timeout" if timeout else "network_wifi")
+                    self.assertEqual(notice.await_count, int(timeout))
+                    monitor.assert_awaited_with("cabin", "stop")
 
-        with (
-            mock.patch.object(self.module, "_merge_fi_walks", blocking_merge),
-            mock.patch.object(self.module, "_read_state", return_value=active_state),
-        ):
-            enrich_thread = threading.Thread(
-                target=lambda: capture_errors(enrich), daemon=True
-            )
-            car_thread = threading.Thread(
-                target=lambda: capture_errors(mark_car), daemon=True
-            )
-            enrich_thread.start()
-            self.assertTrue(merge_entered.wait(1), "enrichment never entered mutation")
-            car_thread.start()
-            self.assertTrue(car_started.wait(1), "car mutation never started")
-            time.sleep(0.05)
-            self.assertTrue(car_thread.is_alive(), "car mutation bypassed route lock")
-            release_merge.set()
-            enrich_thread.join(2)
-            car_thread.join(2)
+    def test_manual_command_uses_installed_binaries_and_queues_one_request(self):
+        script = REPO_ROOT / "openclaw/bin/dog-walk-start"
+        for site in ("cabin", "crosstown"):
+            home = self.root / site
+            binaries = home / ".openclaw/bin"
+            binaries.mkdir(parents=True)
+            for name in ("launchctl", "roomba", "crosstown-roomba"):
+                path = binaries / name
+                body = 'echo \'"PID" = 42;\'' if name == "launchctl" else 'echo "$*" >> "$HOME/commands"'
+                path.write_text("#!/bin/bash\n" + body + "\n")
+                path.chmod(0o700)
+            env = dict(os.environ, HOME=str(home), PATH=f"{binaries}:/usr/bin:/bin")
+            def start():
+                return subprocess.run(["/bin/bash", str(script), site], env=env, capture_output=True)
+            self.assertEqual(start().returncode, 0)
+            self.assertNotEqual(start().returncode, 0)
+            expected = ["start floomba", "start philly"] if site == "cabin" else ["start all"]
+            self.assertEqual((home / "commands").read_text().splitlines(), expected)
+            request, = (home / ".openclaw/dog-walk/inbox").glob("*.json")
+            self.assertEqual(json.loads(request.read_text())["location"], site)
 
-        self.assertFalse(enrich_thread.is_alive())
-        self.assertFalse(car_thread.is_alive())
-        self.assertEqual(errors, [])
-        route = json.loads(self.path.read_text())
-        self.assertTrue(route["is_car_trip"])
-        self.assertEqual(route["fi_distance_m"], 1234)
-        self.assertEqual(route["fi_walk_count"], 2)
-        self.assertEqual(route["custom_metadata"], {"preserve": True})
+    def test_dashboard_preserves_archived_routes_without_live_collar_data(self):
+        spec = importlib.util.spec_from_file_location(
+            "walk_dashboard", REPO_ROOT / "openclaw/bin/dog-walk-dashboard.py",
+        )
+        dashboard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dashboard)
+        dashboard.STATE_FILE = self.root / "state.json"
+        dashboard.STATE_FILE.write_text(json.dumps({
+            "home_location": "old", "candidate_location": "old",
+            "return_monitoring": {"active": False, "last_fi_gps": {"distance_m": 19}},
+        }))
+        self.assertEqual(dashboard.load_current_state(), {"return_monitoring": {"active": False}})
+        self.assertNotIn("/api/fi", dashboard.DASHBOARD_HTML)
+        self.assertNotIn("No verified Fi poll", dashboard.DASHBOARD_HTML)
+        self.assertIn("Wi-Fi return docking", dashboard.DASHBOARD_HTML)
+        self.assertEqual(dashboard._route_summary({"fi_distance_m": 140})["fi_distance_m"], 140)
 
     def fresh_observation(self, location: str, **presence) -> str:
         return json.dumps(
@@ -426,78 +424,6 @@ class DogWalkDurabilityTests(unittest.TestCase):
             self.assertEqual([call.args[0] for call in command.call_args_list], [
                 ["roomba", "dock", "floomba"], ["roomba", "dock", "philly"],
             ])
-
-    def test_automatic_departure_roomba_start_requires_empty_resident_network(self) -> None:
-        with (
-            mock.patch.object(
-                self.module,
-                "_run_network_observation",
-                return_value={
-                    "ok": True,
-                    "people": {
-                        "Dylan": {"present": False},
-                        "Julia": {"present": True},
-                    },
-                },
-            ),
-            mock.patch.object(self.module, "run_roomba_command") as command,
-        ):
-            result = self.module._start_roombas_for_automatic_departure("cabin")
-        self.assertEqual(result["skipped"], "resident_still_home")
-        self.assertEqual(result["present_count"], 1)
-        command.assert_not_called()
-
-        with (
-            mock.patch.object(
-                self.module,
-                "_run_network_observation",
-                return_value={
-                    "ok": True,
-                    "people": {
-                        "Dylan": {"present": False},
-                        "Julia": {"present": False},
-                    },
-                },
-            ),
-            mock.patch.object(
-                self.module,
-                "run_roomba_command",
-                return_value={"success": True, "results": []},
-            ) as command,
-        ):
-            result = self.module._start_roombas_for_automatic_departure("cabin")
-        self.assertTrue(result["success"])
-        command.assert_called_once_with("cabin", "start")
-
-    def test_automatic_departure_roomba_start_fails_closed_on_incomplete_presence(self) -> None:
-        cases = [
-            {"ok": False, "people": {}, "error": "fake"},
-            {"ok": True, "people": {"Dylan": {"present": False}}},
-        ]
-        for observation in cases:
-            with (
-                self.subTest(observation=observation),
-                mock.patch.object(
-                    self.module, "_run_network_observation", return_value=observation
-                ),
-                mock.patch.object(self.module, "run_roomba_command") as command,
-            ):
-                result = self.module._start_roombas_for_automatic_departure(
-                    "cabin"
-                )
-                self.assertEqual(result["skipped"], "presence_unavailable")
-                command.assert_not_called()
-
-    def test_all_fi_departure_paths_use_the_resident_guard(self) -> None:
-        source = inspect.getsource(self.module._fi_departure_poll_loop)
-
-        self.assertEqual(source.count("await guarded_departure_start("), 3)
-        self.assertNotIn(
-            '_run_roomba_command_async(combo_location, "start")', source
-        )
-        self.assertNotIn(
-            '_run_roomba_command_async(candidate_location, "start")', source
-        )
 
 
 if __name__ == "__main__":

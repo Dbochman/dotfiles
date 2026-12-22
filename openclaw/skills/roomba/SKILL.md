@@ -64,16 +64,10 @@ roomba list
 
 ## Dog Walk Mode
 
-**IMPORTANT: During walk hours (8-10 AM, 11 AM-1 PM, 5-8 PM), ALWAYS use `dog-walk-start` instead of `roomba start`.** This starts Roombas AND activates return monitoring (Fi GPS + WiFi + Ring motion), so they auto-dock when Dylan/Julia return. Without this, Roombas run until battery dies.
-
-```bash
-dog-walk-start cabin       # Start Roombas + return monitoring at cabin
-dog-walk-start crosstown   # Start Roombas + return monitoring at crosstown
-```
-
-Use bare `roomba start` ONLY for non-walk cleaning (cleaning day, routine, specific room, etc.) where you don't need auto-dock on return.
-
-The **dog-walk listener** handles walk detection automatically — when Potato's Fi GPS collar leaves the geofence, it starts the Roombas and begins return monitoring. The agent does NOT need to act on walk departures.
+For an explicit dog walk at this home, use the dog-walk skill and run
+`~/.openclaw/bin/dog-walk-start cabin` once. It requests cleaning and Wi-Fi
+return docking. Use the normal cleaner commands for ordinary cleaning.
+The time of day never turns a cleaning request into a walk.
 
 ## Routine Integration
 
@@ -102,7 +96,7 @@ This skill controls Roombas at the **Cabin only** (Floomba + Philly via Google A
 For related tasks, switch to:
 - **crosstown-roomba**: Roomba control at Crosstown (Boston) — different robots, different protocol (MQTT via MacBook Pro)
 - **cabin-routines**: Full cabin routines (away, welcome home, goodnight) that include Roomba start/dock alongside lights, thermostats, and audio
-- **dog-walk**: Automated dog walk detection triggers Roomba start/dock via Fi GPS departure
+- **dog-walk** handles manual starts and Wi-Fi return docking.
 - **presence**: Check if anyone is home at the cabin before starting Roombas
 
 ## Troubleshooting

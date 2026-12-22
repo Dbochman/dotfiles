@@ -118,13 +118,10 @@ Roomba J5     ←─MQTT:8883─→ rest980 :3001 ─┘        (MacBook Pro)   
 
 ## Dog Walk Mode
 
-**IMPORTANT: During walk hours (8-10 AM, 11 AM-1 PM, 5-8 PM), ALWAYS use `dog-walk-start` instead of `crosstown-roomba start`.** This starts Roombas AND activates return monitoring (Fi GPS + WiFi + Ring motion), so they auto-dock when Dylan/Julia return. Without this, Roombas run until battery dies.
-
-```bash
-dog-walk-start crosstown   # Start Roombas + return monitoring
-```
-
-Use bare `crosstown-roomba start` ONLY for non-walk cleaning (cleaning day, routine, etc.) where you don't need auto-dock on return.
+For an explicit dog walk at this home, use the dog-walk skill and run
+`~/.openclaw/bin/dog-walk-start crosstown` once. It requests cleaning and Wi-Fi
+return docking. Use the normal cleaner commands for ordinary cleaning.
+The time of day never turns a cleaning request into a walk.
 
 ## Disambiguation
 
@@ -141,7 +138,7 @@ the persistent authenticated rest980 services on the MacBook Pro).
 For related tasks, switch to:
 - **roomba**: Roomba control at the Cabin (Floomba + Philly via Google Assistant)
 - **crosstown-routines**: Full Crosstown routines (away, welcome home, goodnight) that include Roomba start/dock alongside lights, thermostats, and audio
-- **dog-walk**: Automated dog walk detection auto-starts/docks Roombas at Crosstown via Fi GPS departure
+- **dog-walk** handles manual starts and Wi-Fi return docking.
 - **presence**: Check if anyone is home at Crosstown before starting Roombas
 - Vacancy automation (`com.openclaw.vacancy-actions` LaunchAgent) also starts Roombas when Crosstown becomes `confirmed_vacant` — this is independent of the dog walk system
 

@@ -57,8 +57,6 @@ CACHE_ONLY_KEYS = [
     "EIGHTSLEEP_CABIN_DEVICE_ID",
     "PETLIBRO_APPSN",
     "CIELO_API_KEY",
-    "TRYFI_EMAIL",
-    "TRYFI_PASSWORD",
     "CROSSTOWN_LAT",
     "CROSSTOWN_LON",
     "CABIN_LAT",
@@ -190,7 +188,7 @@ esac
 
     def seed_values(self) -> dict[str, str]:
         values = {key: f"fake-cache-{key.lower()}" for key in CACHE_ONLY_KEYS}
-        values["TRYFI_PASSWORD"] = "fake cache value with spaces '$HOME # !"
+        values["CIELO_API_KEY"] = "fake cache value with spaces '$HOME # !"
         values.update(
             {
                 f"OP_REF_{key}": f"ref://{key}"
@@ -397,12 +395,13 @@ esac
         for key in FINANCE_VAULT_KEYS:
             self.assertNotIn(key, text)
 
-        expected = self.seed_values()["TRYFI_PASSWORD"]
+        self.assertNotIn("TRYFI_", text)
+        expected = self.seed_values()["CIELO_API_KEY"]
         check = subprocess.run(
             [
                 "bash",
                 "-c",
-                'source "$1"; [[ "$TRYFI_PASSWORD" == "$2" ]]',
+                'source "$1"; [[ "$CIELO_API_KEY" == "$2" ]]',
                 "_",
                 str(self.cache),
                 expected,

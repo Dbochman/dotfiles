@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dog Walk Dashboard — single-file HTTP server with embedded UI.
 
-Serves a JSON API and Chart.js dashboard for dog walk history, Fi GPS tracking,
+Serves a JSON API and Chart.js dashboard for manual walks, Wi-Fi returns,
 and route visualization. Roomba status and snooze controls moved to roomba-dashboard.py.
 
 Same architecture as nest-dashboard.py. Intended for home-LAN and
@@ -11,10 +11,7 @@ Tailscale-tailnet access; not public internet.
 import json
 import os
 import signal
-import subprocess
 import sys
-import threading
-import time
 from datetime import datetime, timedelta, timezone
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -23,14 +20,11 @@ from urllib.parse import urlparse, parse_qs
 HISTORY_DIR = os.path.expanduser("~/.openclaw/dog-walk/history")
 STATE_FILE = os.path.expanduser("~/.openclaw/dog-walk/state.json")
 ROUTES_DIR = os.path.expanduser("~/.openclaw/dog-walk/routes")
-FI_COLLAR_CMD = os.path.expanduser("~/.openclaw/bin/fi-collar")
 SECRETS_FILE = os.path.expanduser("~/.openclaw/.secrets-cache")
 PORT = 8552
 MAX_DAYS = 365
-FI_CACHE_TTL = 120  # seconds — Fi GPS updates ~every 7min at rest, cache for 2min
 PRESENCE_FILE = os.path.expanduser("~/.openclaw/presence/state.json")
 
-_fi_cache = {"data": None, "ts": 0, "lock": threading.Lock()}
 
 HOME_META = {
     "cabin": {
@@ -50,53 +44,19 @@ HOME_META = {
 }
 
 
-def _load_secrets_env():
-    """Load secrets into env if not already set (for Fi API auth)."""
-    if os.environ.get("TRYFI_EMAIL"):
-        return
-    if not os.path.exists(SECRETS_FILE):
-        return
-    with open(SECRETS_FILE) as f:
-        for line in f:
-            line = line.strip()
-            if "=" in line and not line.startswith("#"):
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k, v)
-
-
-def fetch_fi_status():
-    """Fetch Fi collar status, with caching."""
-    with _fi_cache["lock"]:
-        if time.time() - _fi_cache["ts"] < FI_CACHE_TTL and _fi_cache["data"] is not None:
-            return _fi_cache["data"]
-
-    _load_secrets_env()
+def _home_coordinates():
+    """Read only the coordinates used by the historical map."""
+    keys = {meta[field] for meta in HOME_META.values() for field in ("env_lat", "env_lon")}
+    values = {key: os.environ[key] for key in keys if key in os.environ}
     try:
-        result = subprocess.run(
-            [FI_COLLAR_CMD, "status"],
-            capture_output=True, text=True, timeout=15,
-        )
-        if result.returncode != 0:
-            return {"error": "fi-collar unavailable"}
-
-        # Parse multi-line JSON output (pet + base station)
-        lines = [l.strip() for l in result.stdout.strip().split("\n") if l.strip()]
-        pet = None
-        base = None
-        for line in lines:
-            obj = json.loads(line)
-            if obj.get("type") == "base":
-                base = obj
-            else:
-                pet = obj
-
-        data = {"pet": pet, "base": base}
-        with _fi_cache["lock"]:
-            _fi_cache["data"] = data
-            _fi_cache["ts"] = time.time()
-        return data
-    except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError) as e:
-        return {"error": str(e)}
+        with open(SECRETS_FILE) as handle:
+            for line in handle:
+                key, _, value = line.strip().partition("=")
+                if key in keys:
+                    values.setdefault(key, value)
+    except OSError:
+        pass
+    return values
 
 
 def _parse_iso8601(ts_str):
@@ -120,11 +80,11 @@ def _normalize_location(location, allow_all=True):
 
 
 def _load_home_config():
-    _load_secrets_env()
+    coordinates = _home_coordinates()
     homes = {}
     for location, meta in HOME_META.items():
-        lat = os.environ.get(meta["env_lat"])
-        lon = os.environ.get(meta["env_lon"])
+        lat = coordinates.get(meta["env_lat"])
+        lon = coordinates.get(meta["env_lon"])
         homes[location] = {
             "location": location,
             "label": meta["label"],
@@ -231,25 +191,18 @@ def load_current_state():
     """Load current state from state.json."""
     try:
         with open(STATE_FILE) as f:
-            return json.load(f)
+            state = json.load(f)
+        if not isinstance(state, dict):
+            return None
+        for key in list(state):
+            if key.startswith(("home_location", "candidate_")):
+                state.pop(key)
+        monitor = state.get("return_monitoring")
+        if isinstance(monitor, dict):
+            monitor.pop("last_fi_gps", None)
+        return state
     except (OSError, json.JSONDecodeError):
         return None
-
-
-def monitoring_status(now=None):
-    now = now or datetime.now(timezone.utc)
-    expected = 7 <= now.astimezone().hour < 21
-    stamp = None
-    try:
-        with open(os.path.join(os.path.dirname(STATE_FILE), "fi-health.json")) as handle:
-            value = json.load(handle)["last_success"]
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        if parsed.tzinfo and parsed <= now:
-            stamp = parsed.isoformat()
-    except (OSError, ValueError, TypeError, AttributeError, KeyError):
-        pass
-    return {"last_success": stamp, "scheduled": expected,
-            "recent": bool(stamp and now - parsed <= timedelta(minutes=10))}
 
 
 def load_route_summaries(days, location="all"):
@@ -358,7 +311,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             location = qs.get("location", ["all"])[0]
             self._serve_heatmap(days, location)
         elif path == "/api/fi":
-            self._serve_fi()
+            self._respond(410, {"error": "fi_retired"})
         elif path == "/api/presence":
             self._serve_presence()
         else:
@@ -382,7 +335,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _serve_current(self):
         state = load_current_state() or {"error": "no state data"}
-        self._respond(200, {**state, "monitoring": monitoring_status()})
+        self._respond(200, {**state, "walk_mode": "manual", "return_source": "network_wifi"})
 
     def _serve_homes(self):
         homes = _load_home_config()
@@ -425,10 +378,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
             },
             "points": points,
         })
-
-    def _serve_fi(self):
-        data = fetch_fi_status()
-        self._respond(200, data)
 
     def _serve_presence(self):
         try:
@@ -500,7 +449,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem}
 .header h1{font-size:1.15rem;font-weight:600}
 .header-right{display:flex;align-items:center;gap:1rem}
-.stale-warn{font-size:0.75rem;color:#ef4444;font-weight:500;display:none}
 .last-update{font-size:0.7rem;color:var(--muted)}
 
 /* Controls */
@@ -581,7 +529,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 <div class="header">
   <h1>Dog Walk Dashboard</h1>
   <div class="header-right">
-    <span class="stale-warn" id="staleWarn">Data stale</span>
     <span class="last-update" id="lastUpdate"></span>
   </div>
 </div>
@@ -589,7 +536,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
 <div class="error-banner" id="errorBanner"></div>
 
 <div class="stats" id="statusCards"><div class="loading">Loading...</div></div>
-<div class="stats" id="potatoCard"></div>
 <div class="controls" id="locationControls">
   <button data-location="all" class="active">Both</button>
   <button data-location="cabin">Cabin</button>
@@ -629,7 +575,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   <div class="chart-box" id="durationBox"><h2>Walk Duration (minutes)</h2><div class="chart-wrap"><canvas id="durationChart"></canvas></div></div>
   <div class="chart-box" id="walksPerDayBox"><h2>Walks per Day</h2><div class="chart-wrap"><canvas id="walksPerDayChart"></canvas></div></div>
   <div class="chart-box" id="signalBox"><h2>Return Signal Distribution</h2><div class="chart-wrap"><canvas id="signalChart"></canvas></div></div>
-  <div class="chart-box" id="funnelBox"><h2>Departure Pipeline</h2><div class="chart-wrap"><canvas id="funnelChart"></canvas></div></div>
+  <div class="chart-box" id="funnelBox"><h2>Walk Starts and Completions</h2><div class="chart-wrap"><canvas id="funnelChart"></canvas></div></div>
 </div>
 
 <script>
@@ -696,24 +642,11 @@ function isManualDeparture(event) {
   return !!(result && result.source === 'dog-walk-start');
 }
 
-// ── Staleness ──
-
-function renderStaleness(state) {
-  const el = document.getElementById('lastUpdate');
-  const warn = document.getElementById('staleWarn');
-  const monitor = state?.monitoring || {};
+function renderWalkMode(state) {
   const stamp = state?.timestamp || state?.last_updated;
-  const last = value => value ? new Date(value).toLocaleString() : 'unknown';
-  el.textContent = 'Fi check ' + last(monitor.last_success) + ' · Walk state ' + last(stamp);
-  if (monitor.scheduled && !monitor.recent) {
-    warn.textContent = 'No verified Fi poll in 10 min';
-    warn.style.display = 'inline';
-    return;
-  }
-  warn.style.display = 'none';
+  document.getElementById('lastUpdate').textContent = 'Manual starts · Wi-Fi return docking' +
+    (stamp ? ' · Last walk event ' + new Date(stamp).toLocaleString() : '');
 }
-
-// ── Status cards ──
 
 function renderStatusCards(state) {
   const el = document.getElementById('statusCards');
@@ -721,24 +654,22 @@ function renderStatusCards(state) {
 
   let html = '';
   const walk = state.dog_walk || {};
-  const isActive = walk.active;
 
-  // Today's totals (8 AM - midnight local time)
+  // Today's walks, including manual starts outside the old polling hours
   const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0);
-  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 0, 0);
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const todayWalks = buildWalkRows(currentRoutes, currentEvents).filter(w => {
     if (!w.started_at) return false;
     const t = new Date(w.started_at);
     return t >= todayStart && t < todayEnd;
   });
-  const todayDistance = todayWalks.reduce((sum, w) => sum + (w.distance_m || 0), 0);
   const todayDuration = todayWalks.reduce((sum, w) => sum + (w.duration || 0), 0);
   const activeWalk = todayWalks.find(w => w.active);
 
-  html += '<div class="stat"><div class="stat-label">Today\'s Distance</div>';
-  html += '<div class="stat-value" style="color:' + (todayDistance > 0 ? C.blue : C.muted) + '">' + fmtDistance(todayDistance) + '</div>';
-  html += '<div class="stat-sub">' + todayWalks.length + ' walk' + (todayWalks.length !== 1 ? 's' : '') + (activeWalk ? ' (1 active)' : '') + '</div>';
+  html += '<div class="stat"><div class="stat-label">Today\'s Walks</div>';
+  html += '<div class="stat-value" style="color:' + (todayWalks.length ? C.blue : C.muted) + '">' + todayWalks.length + '</div>';
+  html += '<div class="stat-sub">' + (activeWalk ? 'Walk in progress' : 'Manual starts') + '</div>';
   html += '</div>';
 
   html += '<div class="stat"><div class="stat-label">Today\'s Duration</div>';
@@ -749,81 +680,11 @@ function renderStatusCards(state) {
   }
   html += '</div>';
 
-  if (!isActive && state.event_type === 'departure_candidate' && state.candidate_location) {
-    const ageMin = state.candidate_started_at ? Math.max(0, Math.round((Date.now() - new Date(state.candidate_started_at).getTime()) / 60000)) : null;
-    const dist = state.candidate_last_distance_m != null ? state.candidate_last_distance_m + 'm away' : 'outside geofence';
-    html += '<div class="stat"><div class="stat-label">Departure Candidate</div>';
-    html += '<div class="stat-value" style="color:' + C.amber + '">' + (ageMin != null ? ageMin + 'm' : 'Pending') + '</div>';
-    html += '<div class="stat-sub">' + state.candidate_location + ' · ' + dist + '</div>';
-    html += '<div class="stat-sub">Waiting for second Fi reading</div>';
-    html += '</div>';
-  }
-
   const rm = state.return_monitoring || state.findmy_polling || {};
   if (rm.active) {
     html += '<div class="stat"><div class="stat-label">Return Monitor</div>';
     html += '<div class="stat-value" style="color:' + C.teal + '">Active</div>';
     html += '<div class="stat-sub">Polls: ' + (rm.polls || 0) + '</div>';
-    if (rm.last_fi_gps) {
-      const dist = rm.last_fi_gps.distance_m;
-      const atHome = rm.last_fi_gps.at_location;
-      html += '<div class="stat-sub">Potato: ' + (atHome ? 'Home' : dist + 'm away') + '</div>';
-    }
-    html += '</div>';
-  }
-
-  el.innerHTML = html;
-}
-
-function renderPotatoCard(fi) {
-  const el = document.getElementById('potatoCard');
-  if (!fi || fi.error || !fi.pet) {
-    el.innerHTML = '<div class="stat"><div class="stat-label">Potato (Fi)</div><div class="stat-value" style="color:' + C.muted + '">Offline</div></div>';
-    return;
-  }
-  const p = fi.pet;
-  const base = fi.base;
-
-  const bat = p.battery;
-  const batColor = bat == null ? C.muted : bat > 50 ? C.green : bat > 20 ? C.amber : C.red;
-  const batText = bat != null ? bat + '%' : '?';
-
-  const activity = p.activity || 'Unknown';
-  const actColor = activity === 'Walk' ? C.green : C.muted;
-
-  const conn = p.connection || 'Unknown';
-  const connIcon = conn === 'Base' ? 'Charging' : conn === 'User' ? 'Bluetooth' : conn === 'Cellular' ? 'LTE' : conn;
-  const connDetail = p.connectionDetail ? ' (' + p.connectionDetail + ')' : '';
-
-  const dist = p.distance_m != null ? p.distance_m + 'm' : '';
-  const atHome = p.at_location;
-  const locColor = atHome ? C.green : C.amber;
-  const loc = p.location || '?';
-  const place = p.place || '';
-
-  let ageText = '';
-  if (p.connectionDate) {
-    const ageMin = Math.round((Date.now() - new Date(p.connectionDate).getTime()) / 60000);
-    ageText = ageMin < 1 ? 'just now' : ageMin < 60 ? ageMin + 'm ago' : Math.floor(ageMin/60) + 'h ' + (ageMin%60) + 'm ago';
-  }
-
-  let html = '';
-  html += '<div class="stat"><div class="stat-label">Potato Battery</div>';
-  html += '<div class="stat-value" style="color:' + batColor + '">' + batText + '</div>';
-  html += '<div class="stat-sub">' + connIcon + connDetail + '</div>';
-  if (ageText) html += '<div class="stat-sub">' + ageText + '</div>';
-  html += '</div>';
-
-  html += '<div class="stat"><div class="stat-label">Potato Location</div>';
-  html += '<div class="stat-value" style="color:' + actColor + '">' + activity + '</div>';
-  html += '<div class="stat-sub" style="color:' + locColor + '">' + (atHome ? 'Home' : dist + ' from home') + '<span class="stat-tag">' + loc + '</span></div>';
-  if (place) html += '<div class="stat-sub">' + place + '</div>';
-  html += '</div>';
-
-  if (base) {
-    html += '<div class="stat"><div class="stat-label">Fi Base (' + (base.name || '?') + ')</div>';
-    html += '<div class="stat-value" style="color:' + (base.online ? C.green : C.red) + '">' + (base.online ? 'Online' : 'Offline') + '</div>';
-    html += '</div>';
   }
 
   el.innerHTML = html;
@@ -872,7 +733,7 @@ function buildWalkRows(routes, events) {
       is_car_trip: route.is_car_trip,
     };
   }).filter(w => !w.is_car_trip)
-    .filter(w => w.active || (w.distance_m != null && w.distance_m >= 50) || (w.duration != null && w.duration >= 5))
+    .filter(w => w.active || w.manual || (w.distance_m != null && w.distance_m >= 50) || (w.duration != null && w.duration >= 5))
     .sort((a, b) => (b.started_at || '').localeCompare(a.started_at || ''));
 }
 
@@ -895,13 +756,13 @@ function renderRouteCards() {
     return;
   }
 
-  const totalDistance = currentRoutes.reduce((sum, route) => sum + (route.distance_m || 0), 0);
-  const avgDistance = totalDistance / currentRoutes.length;
-  const activeCount = currentRoutes.filter(route => route.active).length;
+  const measured = currentRoutes.filter(route => Number.isFinite(route.distance_m) && route.point_count > 0);
+  const totalDistance = measured.length ? measured.reduce((sum, route) => sum + route.distance_m, 0) : null;
+  const avgDistance = measured.length ? totalDistance / measured.length : null;
   const selected = currentRoutes.find(route => route.walk_id === currentSelectedWalkId);
 
   let html = '';
-  html += '<div class="stat"><div class="stat-label">Tracked Distance</div><div class="stat-value" style="color:' + C.blue + '">' + fmtDistance(totalDistance) + '</div><div class="stat-sub">' + currentRoutes.length + ' walks</div></div>';
+  html += '<div class="stat"><div class="stat-label">Tracked Distance</div><div class="stat-value" style="color:' + C.blue + '">' + fmtDistance(totalDistance) + '</div><div class="stat-sub">' + measured.length + ' mapped walks</div></div>';
   html += '<div class="stat"><div class="stat-label">Average Walk</div><div class="stat-value" style="color:' + C.teal + '">' + fmtDistance(avgDistance) + '</div><div class="stat-sub">' + getVisibleLocations().map(homeLabel).join(' + ') + '</div></div>';
 
   if (selected) {
@@ -945,7 +806,7 @@ function setMapMeta() {
     meta.textContent = 'No tracked route files in the selected window';
     return;
   }
-  const label = currentLayer === 'heatmap' ? 'Heatmap density' : currentLayer === 'coverage' ? 'Street coverage — all walks shown at full weight' : 'Approximate Fi route overlays';
+  const label = currentLayer === 'heatmap' ? 'Heatmap density' : currentLayer === 'coverage' ? 'Street coverage — all walks shown at full weight' : 'Archived GPS routes';
   meta.textContent = label + ' · ' + currentDays + 'd · ' + currentRoutes.length + ' walks';
 }
 
@@ -1136,7 +997,7 @@ async function renderHeatmaps(token) {
     } else {
       fitMap(map, location, []);
       setMapSub(location, 'No heatmap points');
-      setMapMessage(location, 'No Fi route points are available to build a heatmap here yet.');
+      setMapMessage(location, 'No archived GPS points in this period.');
     }
   }
 }
@@ -1353,7 +1214,7 @@ function renderCharts(events) {
   for (const [reason, count] of Object.entries(funnel.resetReasons).sort((a, b) => b[1] - a[1])) {
     fLabels.push(SKIP_LABELS[reason] || reason); fValues.push(count); fColors.push(SKIP_COLORS[reason] || '#6b7280');
   }
-  fLabels.push('Fi Departures', 'Manual Starts', 'Completed Walks');
+  fLabels.push('Historical Fi Starts', 'Manual Starts', 'Completed Walks');
   fValues.push(funnel.autoDepartures, funnel.manualStarts, funnel.completions);
   fColors.push(C.green, C.orange, C.teal);
 
@@ -1394,26 +1255,23 @@ function renderCharts(events) {
 
 async function refresh() {
   try {
-    const [eventsResp, stateResp, fiResp, routesResp, homesResp] = await Promise.all([
+    const [eventsResp, stateResp, routesResp, homesResp] = await Promise.all([
       fetch('/api/events?days=' + currentDays),
       fetch('/api/current'),
-      fetch('/api/fi'),
       fetch('/api/routes?days=' + currentDays + '&location=' + currentLocation),
       fetch('/api/homes'),
     ]);
     if (!eventsResp.ok || !stateResp.ok || !routesResp.ok || !homesResp.ok) throw new Error('HTTP ' + eventsResp.status);
     const eventsData = await eventsResp.json();
     const state = await stateResp.json();
-    const fi = await fiResp.json();
     currentEvents = eventsData.events || [];
     currentRoutes = (await routesResp.json()).routes || [];
     currentHomes = (await homesResp.json()).homes || {};
     normalizeSelectedWalk();
 
     document.getElementById('errorBanner').style.display = 'none';
-    renderStaleness(state);
+    renderWalkMode(state);
     renderStatusCards(state);
-    renderPotatoCard(fi);
     renderRouteCards();
     renderWalkTable();
     await renderMaps();
