@@ -34,7 +34,7 @@
     ],
     "defaultMode": "bypassPermissions"
   },
-  "model": "claude-fable-5-2[1m]",
+  "model": "opus[1m]",
   "hooks": {
     "PreToolUse": [
       {
