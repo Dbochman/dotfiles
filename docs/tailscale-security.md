@@ -114,6 +114,22 @@ dependencies. See the linked runbook for the service-restart check, the
 pending attended reboot test, and the required `--accept-routes` option when
 restoring Crosstown's existing Tailscale configuration.
 
+### Work Mac reconnect policy review
+
+An awake Mac can stay signed in while the Tailscale backend is stopped.
+Check the backend state before reconnecting with saved preferences.
+The [Mini monitor](../openclaw/LAUNCHAGENTS.md#work-mac-connectivity-monitor)
+and [manual recovery path](ssh-host-access.md#work-mac-recovery-from-the-cabin)
+operate independently of these settings.
+
+Leave automatic reconnect unset pending review of the managed work Mac's VPN
+requirements. [Tailscale's native policy](https://tailscale.com/docs/features/tailscale-system-policies)
+supports `ReconnectAfter` set to `10m` without `AlwaysOn.Enabled`. It can also
+reverse an intentional disconnect. It cannot restore power, connectivity or
+an expired login. If adopted, test during an attended window with recovery
+available and check that the work VPN still operates as intended. An alert at
+the same ten-minute threshold may arrive while the client is reconnecting.
+
 ### October policy rollback
 
 The October rollout's protected evidence is under

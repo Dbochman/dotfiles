@@ -102,6 +102,27 @@ Host crosstown-recovery
   ConnectTimeout 10
   ConnectionAttempts 1
 
+# From the personal Mac on the Cabin LAN. The Mini opens the ZeroTier hop
+# with its own key. Only the personal Mac authenticates to the work laptop.
+Host work-mbp-recovery
+  # Keep the DHCP address off Git. OpenSSH uses the first HostName it finds.
+  Include ~/.ssh/work-mbp-recovery.local
+  HostName work-mbp.invalid
+  HostKeyAlias 100.73.15.5
+  User dbochman
+  IdentityFile ~/.ssh/id_work_mbp
+  IdentitiesOnly yes
+  IdentityAgent none
+  BatchMode yes
+  StrictHostKeyChecking yes
+  UpdateHostKeys no
+  ForwardAgent no
+  ControlPath none
+  ConnectTimeout 25
+  ServerAliveInterval 20
+  ServerAliveCountMax 3
+  ProxyCommand ssh -Ta -o BatchMode=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o IdentitiesOnly=yes -o ControlPath=none -o HostName=mac-mini.local -o HostKeyAlias=dylans-mac-mini dylans-mac-mini ssh -Ta -o ControlPath=none -W %h:%p crosstown-recovery
+
 # Work MacBook Pro (via Tailscale)
 Host dylans-work-mbp
   HostName 100.73.15.5

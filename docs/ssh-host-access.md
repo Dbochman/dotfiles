@@ -92,6 +92,43 @@ trouble, confirm the console user is `juliajoy` with
 keys, update the fingerprints below. Git preserves the configuration and
 runbook; private keys and host trust remain machine-local provisioning.
 
+## Work Mac recovery from the Cabin
+
+From the personal Mac on the Cabin LAN, use `ssh work-mbp` normally. If
+Tailscale is unavailable, use the independent path.
+
+```bash
+ssh work-mbp-recovery
+```
+
+The personal Mac connects to the Mini over the Cabin LAN. The Mini opens
+the ZeroTier hop with its own `crosstown-recovery` identity. The Crosstown
+Mac forwards the connection to the work Mac's SSH port on its LAN. The
+personal Mac verifies the work Mac's existing Tailscale host key and uses
+its local work key. This path needs no agent forwarding or Tailscale DNS.
+
+For initial setup or a DHCP change, verify the work Mac's current LAN lease.
+On the personal Mac, keep a single `HostName <verified-LAN-IP>` line in
+`~/.ssh/work-mbp-recovery.local` (mode `0600`, outside Git). The tracked
+alias includes this file inside its host block. If `ssh -G work-mbp-recovery`
+shows `work-mbp.invalid`, the private address is missing. Stop on any host key
+mismatch. Both relay Macs, both internet connections and Remote Login on the
+work Mac must be available.
+
+To check Tailscale on the work Mac after connecting, run the following in
+the recovery shell. If the client is signed in and stopped and reconnecting
+is appropriate, use `"$ts" up` with its saved preferences. Keep the recovery
+shell open until a fresh `ssh work-mbp` succeeds from the personal Mac.
+
+```bash
+export TAILSCALE_BE_CLI=1
+ts=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+"$ts" status --json | /usr/bin/python3 -c 'import json,sys; print(json.load(sys.stdin)["BackendState"])'
+```
+
+The [Cabin Mini monitor](../openclaw/LAUNCHAGENTS.md#work-mac-connectivity-monitor)
+checks the Tailscale path independently of SSH. It never triggers recovery.
+
 ## Cabin and Crosstown recovery over ZeroTier
 
 Configured November 8, 2026. Both Macs have the official ZeroTier One 1.16.2

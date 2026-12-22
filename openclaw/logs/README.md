@@ -10,6 +10,12 @@ Most service logs live at `~/.openclaw/logs/` on the Mac Mini (and MacBook Pro f
 
 ## Logging Model
 
+The Cabin Mini's `work-mbp-monitor.py` keeps one atomic, owner-only
+`~/.openclaw/run/work-mbp-monitor/status.json` snapshot. It contains
+`checked_at` and `failed_since` as Unix seconds, a fixed reason and the
+alert state. A healthy result clears `failed_since`. The monitor does not
+retain ping output, message text, routing details or a growing log.
+
 The home-event service, camera, and delivery wrappers now batch preflight
 metadata reads and correct log permissions only when needed. Each invocation
 still validates path types, symlinks, ownership and private modes; normal pass

@@ -54,6 +54,7 @@ Codex loads the rules; validate them locally with
 - `ssh_config` - Uses 1Password SSH Agent by default, with dedicated on-disk keys for a few Tailscale hosts
 - `docs/setup-1password.md` - Guide for SSH keys and environment variables
 - [SSH host access](docs/ssh-host-access.md) - Host trust topology and bidirectional Cabin–Crosstown ZeroTier recovery commands
+- [Work Mac recovery](docs/ssh-host-access.md#work-mac-recovery-from-the-cabin) - Use `ssh work-mbp-recovery` from the Cabin when Tailscale is unavailable. See the [connectivity monitor](openclaw/LAUNCHAGENTS.md#work-mac-connectivity-monitor) for alert timing and checks.
 - [Julia's clipboard over SSH](docs/ssh-host-access.md#julias-macbook-neo-ssh-and-clipboard-delivery) - Mini-to-Julia aliases, clipboard commands, and key provisioning
 - [Tailscale security](docs/tailscale-security.md) - EchoNest isolation, Funnel retirement, enrollment, independent recovery access, and policy rollback
 - `docs/setup-devcontainer-ssh.md` - Devcontainer aliases, connection path, and latency checks

@@ -495,6 +495,7 @@ Payroll data may still be unavailable, but the linked Plaid sources should popul
 | `ai.openclaw.whisker-event-adapter` | 60s | `home-event-service-wrapper.sh whisker` | Silently baselines the two exact Litter-Robot histories, then publishes only future normalized cat-presence observations while paired history remains continuous; both tracked site flags remain `0`. |
 | `ai.openclaw.home-event-action` | 30s | `home-event-action-wrapper.sh` | Processes exact policy-owned Hue and separately gated Petlibro schedule actions with fresh evidence and device readback; restores only owned state. It never invokes the operator-only audited `return-feeder-to-automation` command or automatically adopts a manual pause. |
 | `ai.openclaw.imsg-bridge-ensure` | 5min + login | `imsg-bridge-ensure` | Verifies native `imsg` bridge v2 after reboot, repairs Messages injection with a cooldown, then restarts the gateway only after readiness |
+| `ai.openclaw.work-mbp-monitor` | 60s + login | `work-mbp-monitor.py --run` | Checks the Mini's Tailscale path to the work Mac and alerts Dylan after ten minutes of failures. See [monitor operation](#work-mac-connectivity-monitor). |
 | `ai.openclaw.airthings-snapshot` | 5min + login | `airthings-snapshot` | Reads the exact Cabin Living Room Wave Enhance over local BLE through a 35-second request-scoped reader watchdog, preserves specific safe failure reasons, appends one Airthings-only row, then evaluates the separately gated ventilation notifier and paired sustained-good follow-up; notification failures do not invalidate successful sensor collection |
 | `com.openclaw.presence-cabin` | 5min | `presence-checked-run.py cabin` → approved `presence-detect.sh` | Cabin network presence scan (Starlink controller + mesh gRPC sources); categorized runtime/config startup diagnostics; scanner bytes and identity policy unchanged |
 | `ai.openclaw.usage-snapshot` | 15min | `usage-snapshot.sh` | Snapshots Anthropic API usage to JSONL history |
@@ -803,6 +804,49 @@ from a LaunchAgent. See `BOA-SESSION-DURABILITY-HANDOFF.md`.
 | Label | Program | Description |
 |-------|---------|-------------|
 | `com.openclaw.bt-connect` | `/bin/ln -sf bt_op.command` | Creates symlink for Bluetooth operations script |
+
+## Work Mac connectivity monitor
+
+The Cabin Mini runs a bounded Tailscale TSMP ping to the work Mac's fixed
+tailnet address each minute. A direct or relayed reply clears the incident.
+This tests Tailscale connectivity without SSH credentials or a login attempt.
+After ten minutes of unsuccessful samples, the monitor attempts one iMessage
+to Dylan. It distinguishes a disconnected Mini or failed check from a missing
+reply. A gap over 150 seconds resets the timer for a pending alert. If the
+owner route or bridge is unavailable, the next failed sample retries readiness.
+An ambiguous send stays `unconfirmed` until the peer replies, preventing
+duplicate messages. Recovery is silent.
+
+The monitor needs the Mini's logged-in session, the existing Tailscale CLI,
+the owner route in the protected cache and the supervised iMessage bridge.
+It cannot report a Mini power failure. It never changes VPN state. Use
+[the manual recovery alias](../docs/ssh-host-access.md#work-mac-recovery-from-the-cabin)
+from the personal Mac. To check the monitor without sending or altering state,
+run these commands on the Mini.
+
+```bash
+~/.openclaw/bin/work-mbp-monitor.py --probe
+~/.openclaw/bin/work-mbp-monitor.py --check-delivery
+cat ~/.openclaw/run/work-mbp-monitor/status.json
+launchctl print "gui/$(id -u)/ai.openclaw.work-mbp-monitor"
+```
+
+For a first install on the Mini from the dotfiles root, confirm
+`financial-scrape-alert-notifier.py` is deployed alongside the script for
+its existing owner-route and native bridge helpers. The daily script deployer
+refreshes the Python files. Load the new plist once.
+
+```bash
+label=ai.openclaw.work-mbp-monitor
+install -m 755 openclaw/bin/work-mbp-monitor.py ~/.openclaw/bin/
+install -m 644 "openclaw/launchagents/$label.plist" ~/Library/LaunchAgents/
+~/.openclaw/bin/work-mbp-monitor.py --probe
+~/.openclaw/bin/work-mbp-monitor.py --check-delivery
+launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/$label.plist"
+```
+
+To pause only this monitor for the current session, use
+`launchctl bootout "gui/$(id -u)/ai.openclaw.work-mbp-monitor"`.
 
 ## ZeroTier recovery service (both Macs)
 

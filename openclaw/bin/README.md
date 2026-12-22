@@ -4,6 +4,11 @@ Helper scripts deployed to `~/.openclaw/bin/` (and `~/bin/`) on the Mac Mini. Th
 
 ## Deployment
 
+`work-mbp-monitor.py` runs on the Cabin Mini every minute. It checks the
+work Mac over Tailscale and uses the existing owner-only iMessage transport
+after ten minutes of failures. Use `--probe` and `--check-delivery` for
+read-only checks. See [monitor operation](../LAUNCHAGENTS.md#work-mac-connectivity-monitor).
+
 `resy-notify-improve.py` is a temporary, explicitly authorized dinner-replacement
 worker invoked directly from its tracked source by a Mini LaunchAgent. It reads
 matching Gmail alerts every five minutes, contacts Resy only after an alert,
