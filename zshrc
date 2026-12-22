@@ -221,6 +221,9 @@ home-mobile-ro() {
   command tmux attach-session -r -t home
 }
 
+# Join the shared cabin session without detaching other clients.
+alias cabin='tmux new-session -A -s cabin-backend'
+
 # Short aliases for Termius.
 alias hmi='home-mobile'
 alias hmr='home-mobile-ro'
