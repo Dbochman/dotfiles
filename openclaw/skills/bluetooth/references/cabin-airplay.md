@@ -16,7 +16,8 @@ session, not on the operator's laptop. An active GUI session and existing
 Accessibility/Automation permissions are needed for System Events selection;
 do not change security settings to make it work.
 
-The receiver's advertised AirPlay name is **AMBEO Soundbar Mini**. The Bluetooth
+On December 21 the receiver advertised **Living Room speaker** over AirPlay.
+The earlier AirPlay name was **AMBEO Soundbar Mini**. The Bluetooth
 entry was renamed **Soundbar**. Prefer AirPlay: audible playback was confirmed
 December 4, 2026 after Bluetooth connected but remained silent. This is an
 observed recovery, not a diagnosis of a defective Bluetooth implementation.
@@ -40,11 +41,10 @@ receiver did not appear in the CLI output list even though Sound Settings could
 discover it. Its UID and numeric device ID are transient: do not reuse captured
 IDs across sessions. A generic `AirPlay` name alone does not identify the AMBEO.
 
-If discovery is needed, `dns-sd -B _airplay._tcp local.` found
-`AMBEO Soundbar Mini`. This is a continuous browse: bound it to about 8 seconds
-with the calling process's timeout, terminate only that browse, and filter
-results to the requested receiver. Discovery proves reachability, not selection
-or audible playback. Do not inventory unrelated LAN services.
+For the current name, resolve only `dns-sd -L 'Living Room speaker' _airplay._tcp local.`
+and match manufacturer **Sennheiser** and model **AMBEO Soundbar Mini**.
+Bound the lookup to a few seconds and avoid logging raw records. Discovery
+alone cannot establish output selection or audible playback.
 
 ## Select the receiver
 
@@ -54,8 +54,8 @@ When asked to use the soundbar, open Sound Settings on the Mini:
 open -a 'System Settings' 'x-apple.systempreferences:com.apple.Sound-Settings.extension'
 ```
 
-Select **Output → AMBEO Soundbar Mini**, with type **AirPlay**, rather than
-**Soundbar / Bluetooth**. For automation, inspect the current Sound window's
+Select the verified **Output → Living Room speaker** with type **AirPlay**.
+For automation, inspect the current Sound window's
 accessibility tree with System Events (or the `peekaboo` skill in the GUI
 session). Match the live output row's exact device name and type, then select
 that row. In the attended setup, System Events successfully selected the row
@@ -74,8 +74,12 @@ restart shared macOS services.
 
 ## Volume and audible verification
 
-Volume applies to the current default output. Verify the route first and use
-the user's requested level; for an agreed test, 30% was used successfully:
+For YouTube on the Epson, `cabin-projector youtube 'URL'` sets the verified
+AMBEO output to **50%** once at startup. A requested level takes precedence.
+Keep manual changes during playback. Use `--check` for read-only verification.
+
+Volume applies to the current default output. Verify the route first. For an
+agreed test, 30% was used successfully:
 
 ```bash
 osascript -e 'set volume output volume 30 without output muted'

@@ -11,6 +11,11 @@ Control Bluetooth devices and audio routing on the Mac Mini (macOS Tahoe 26.x).
 
 ## Cabin Soundbar: Prefer AirPlay
 
+For YouTube on the Epson with soundbar audio, follow the
+[cabin-projector playback steps](../cabin-projector/SKILL.md). That command
+sets AMBEO to 50% at startup unless the user requests a different level.
+Leave existing volume alone for status checks and unrelated audio requests.
+
 For music on **AMBEO + Kitchen speaker + Bedroom speaker**, use **Great room**,
 the Google Cast group documented in the `spotify-speakers` skill. Its members have
 individual volumes; only hearing the AMBEO does not establish a routing failure.
@@ -22,15 +27,16 @@ or diagnosing silence. The working route verified December 4, 2026 is
 **Mac Mini → AirPlay over the LAN → AMBEO Mini**. Bluetooth paired and appeared
 connected but did not provide reliable audible playback in that session.
 
-The same soundbar appeared as **AMBEO Soundbar Mini / AirPlay** and
+The current AirPlay name is **Living Room speaker**. Verify its Sennheiser
+AMBEO Soundbar Mini model before use. It previously appeared as **AMBEO Soundbar Mini / AirPlay** and
 **Soundbar / Bluetooth** in Sound Settings. Match both name and transport.
 `SwitchAudioSource` can report an active AirPlay route simply as `AirPlay`;
 its device ID/UID is session-dependent. It may not enumerate the receiver until
 it has been selected through Sound Settings. Do not blindly select another
 household's generic AirPlay output or replace this route with the Kitchen speaker.
 
-Soundbar playback was confirmed by the owner. Lip-sync looked good over VNC;
-the Epson projector was disconnected, so projector lip-sync remains untested.
+The owner confirmed picture on the Epson and sound from the AMBEO together.
+Precise lip-sync remains untested.
 
 ## Known Devices
 

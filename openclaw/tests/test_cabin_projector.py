@@ -84,3 +84,36 @@ class ProjectorTests(unittest.TestCase):
             bits = frame[3:66:2]
             data = sum((v > 1200) << i for i, v in enumerate(bits))
             self.assertEqual(data.to_bytes(4, "little").hex(), expected)
+
+
+class DesktopTests(unittest.TestCase):
+    def test_desktop_dispatches_one_fixed_command_and_cleans_up(self):
+        for action in ("status", "power"):
+            def pretend_terminal(argv, **kwargs):
+                self.assertEqual(argv[:-1], ["/usr/bin/open", "-gj", "-a", "Terminal"])
+                command = Path(argv[-1])
+                body = command.read_text()
+                self.assertEqual(body.count("/opt/homebrew/bin/cabin-projector "), 1)
+                self.assertIn(f"/opt/homebrew/bin/cabin-projector {action} >", body)
+                self.assertNotIn("--desktop", body)
+                self.assertLess(body.index("mv epson.command started"), body.index("/opt/homebrew"))
+                command.with_name("done").write_text('{"bridge":"online"}')
+
+            with patch.object(projector.subprocess, "run", side_effect=pretend_terminal) as launch:
+                self.assertEqual(projector.desktop(action)["bridge"], "online")
+                launch.assert_called_once()
+                self.assertFalse(Path(launch.call_args.args[0][-1]).exists())
+
+    def test_timeout_never_retries_or_sends_directly(self):
+        with patch.object(projector.subprocess, "run") as launch, patch.object(projector.time, "sleep"), \
+                patch.object(projector, "run") as direct:
+            with self.assertRaisesRegex(SystemExit, "uncertain"):
+                projector.desktop("power")
+            launch.assert_called_once()
+            direct.assert_not_called()
+
+    def test_desktop_does_not_accept_arbitrary_commands(self):
+        with patch.object(projector.subprocess, "run") as launch:
+            with self.assertRaises(SystemExit):
+                projector.desktop("power; echo")
+            launch.assert_not_called()

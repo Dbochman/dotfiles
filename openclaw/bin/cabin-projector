@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
 set -eu
+script=projector.py
+case "${1:-}" in
+    youtube)       script=youtube.py; shift ;;
+esac
 exec "$HOME/.openclaw/venvs/cabin-projector/bin/python" -I -B \
-    "$HOME/.openclaw/skills/cabin-projector/projector.py" "$@"
+    "$HOME/.openclaw/skills/cabin-projector/$script" "$@"

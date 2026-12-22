@@ -2,8 +2,11 @@
 import argparse
 import ipaddress
 import json
+from pathlib import Path
 import re
 import subprocess
+import tempfile
+import time
 
 import broadlink
 from broadlink.remote import pulses_to_data
@@ -82,11 +85,45 @@ def run(action: str) -> dict:
     return result
 
 
+def desktop(action: str) -> dict:
+    """Use the Mini's logged-in Terminal when direct LAN discovery fails."""
+    if action not in ("status", "power"):
+        raise SystemExit("Desktop mode supports only status and power.")
+    with tempfile.TemporaryDirectory(prefix="epson-") as directory:
+        root = Path(directory)
+        command = root / "epson.command"
+        # Consume the file before sending. Reopening the Terminal window
+        # cannot replay a power toggle, even if the acknowledgement is lost.
+        command.write_text(
+            '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\n'
+            'mv epson.command started || exit 1\n'
+            f'/opt/homebrew/bin/cabin-projector {action} >result 2>&1\n'
+            'mv result done\n'
+        )
+        command.chmod(0o700)
+        subprocess.run(["/usr/bin/open", "-gj", "-a", "Terminal", str(command)], check=True)
+        done = root / "done"
+        for _ in range(120):
+            if done.exists():
+                try:
+                    return json.loads(done.read_text())
+                except ValueError:
+                    break
+            time.sleep(0.1)
+    if action == "power":
+        raise SystemExit("Power delivery uncertain. Check the screen before another press.")
+    raise SystemExit("Desktop bridge check failed. No IR sent.")
+
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="See also: cabin-projector youtube --help",
+    )
     parser.add_argument("action", choices=["status", *KEYS])
+    parser.add_argument("--desktop", action="store_true", help="Run status or power via the Mini's Terminal")
     args = parser.parse_args()
     try:
-        print(json.dumps(run(args.action)))
+        print(json.dumps(desktop(args.action) if args.desktop else run(args.action)))
     except Exception as exc:
         raise SystemExit(f"Bridge unavailable ({type(exc).__name__}). No IR sent.") from exc

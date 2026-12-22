@@ -1,5 +1,17 @@
 # Cabin audio and projection
 
+## YouTube playback — December 21, 2026
+
+Use [the projector playback command](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
+on the cabin Mini. `cabin-projector youtube 'URL'` uses the signed-in Firefox
+YouTube Premium session and starts the AMBEO at **50%** over AirPlay. Pass
+`--volume N` to override it or `--check` to inspect without changes. The
+AirPlay receiver now advertises **Living Room speaker**. Verify manufacturer
+Sennheiser and model AMBEO Soundbar Mini before selecting it.
+
+The viewer confirmed full-screen picture on the Epson and audio from the
+soundbar together. Precise dialogue sync still needs a separate check.
+
 ## Working setup — December 4, 2026
 
 - **Source:** Cabin Mac Mini, streaming Netflix, YouTube, and music.
@@ -77,7 +89,7 @@ changing the working route during a documentation or read-only status request.
 
 ## Remaining checks
 
-- Connect the Epson and test dialogue in Netflix and YouTube against the actual
+- Test dialogue in Netflix and YouTube against the actual
   projected picture; VNC timing is not a substitute.
 - Complete room calibration and check firmware when Smart Control is usable.
 - Long-term AirPlay reconnection after sleep/reboot and direct Spotify Connect

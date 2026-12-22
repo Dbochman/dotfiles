@@ -4,6 +4,49 @@ As of December 21, 2026, the BroadLink RM4 Pro is at the cabin. The Epson
 remote is marked **217700200**. That number identifies the remote. The
 projector model has not been confirmed.
 
+## Play YouTube on the Epson and AMBEO
+
+Use the logged-in cabin Mac mini. If the Epson is already on, go straight to
+playback. If the state is unknown, ask the viewer. If the viewer confirms
+it is off and wants it on, send
+`cabin-projector --desktop power` once. The command discovers and authenticates
+the bridge, so a separate status check is optional. Begin setup during warm-up.
+Set `video_url` to the viewer's HTTPS YouTube link and run the playback command.
+
+```bash
+cabin-projector youtube "$video_url"
+```
+
+The Mini sends picture over HDMI and audio over AirPlay. The command checks
+for the Epson main display, verifies the Sennheiser AMBEO Mini advertised as
+**Living Room speaker**, and sets its output to **50%** at startup. It uses
+the Mini's signed-in Firefox, checks YouTube Premium and operates the requested
+player's controls. An explicit `--volume 35` overrides the default. This uses
+the Mini's existing Swift tools, Accessibility access and SwitchAudioSource.
+
+Append `--check` to verify an existing session without opening windows, sending
+IR or changing volume. Keep Firefox in front and Sound Settings on the Sound
+pane, which may be hidden. A successful check describes the Mini's software
+state. If the video is still playing when the projector turns back on, use
+this check to avoid resetting the volume. The viewer confirmed that one Power
+press brought the picture back after shutdown on December 21, 2026.
+
+## How the power command travels
+
+The Mini sends a LAN command to the paired BroadLink RM4 Pro. The bridge
+emits the Epson remote's infrared frame. The acknowledgement ends at the
+bridge. HDMI reported the Epson online even while the projector was off.
+The Mini's Terminal reached the bridge when direct discovery from Codex
+reported “No route to host.” Use `cabin-projector --desktop status` to test
+that path without sending a key. Avoid retries after uncertain delivery.
+
+During the December 21 attended shutdown, waiting for a chat response let
+the confirmation prompt expire. The viewer reported that shutdown requires
+two presses in slow succession. With the viewer present, two acknowledged
+presses **2.7 seconds apart** worked. The viewer confirmed the Epson was off.
+This timing is a single observation. Use the prompt and viewer confirmation
+to guide shutdown. Never send a second press for startup.
+
 ## How to use it
 
 - In Google Home, look under **Living Room** for the Epson added through
@@ -68,7 +111,7 @@ dotfiles root.
 envdir="$HOME/.openclaw/venvs/cabin-projector"
 uv venv --python 3.12 "$envdir"
 uv pip install --python "$envdir/bin/python" -r openclaw/skills/cabin-projector/requirements.txt
-python3 -B -m unittest discover -s openclaw/tests -p test_cabin_projector.py
+python3 -B -m unittest openclaw/tests/test_cabin_{projector,youtube}.py
 cabin-projector status
 ```
 
