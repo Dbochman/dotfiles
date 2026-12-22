@@ -8,13 +8,13 @@ metadata: {"openclaw":{"emoji":"T","requires":{"bins":["samsung-tv","samsung-tv-
 # Crosstown Samsung Frame
 
 Use `samsung-tv-dev` for installed-app discovery, app launches, content links,
-browser navigation, focused-app inspection, and LAN wake. It runs through SSH on the **Crosstown MacBook,
-`dylans-macbook-pro`**. Its TV-facing IPv4 address is discovered from the
-current local route/interface; do not bind to a remembered DHCP address.
-The TV uses Ethernet at `192.168.165.172`, MAC `B0:99:D7:36:26:2B`, model
-QN65LS03BAFXZA, firmware 1720.7 / Tizen 6.5. Its old Wi-Fi address/MAC are no
-longer the control or wake target.
-`dylans-mac` is a different Mac, not this developer host.
+browser navigation, focused-app inspection, and LAN wake. It runs over SSH
+on the Crosstown MacBook (`dylans-macbook-pro`). The helper discovers the
+Mac's TV-facing interface from the current route. Use the configured Ethernet
+target for control and wake. Keep the former Wi-Fi identity retired.
+The TV is a QN65LS03BAFXZA running firmware 1720.7 and Tizen 6.5.
+`dylans-mac` is a different computer.
+
 The owner renamed the device to **TV** on 2026-10-25; use that name for Google
 Home requests and Spotify Connect. Local remote commands accept `TV`, `frame`,
 or `crosstown`; the saved pairing token retains its original identity so the
@@ -232,26 +232,25 @@ still uses native display-on. If IR is unavailable or does not restore the TV,
 the bounded LAN wake/verified remote path remains available. Neither an IR
 acknowledgment nor a WoL packet alone confirms power-on.
 
-The RM4 Pro is identified by MAC `EC:0B:AE:8C:38:AF` and model/type, with
-local control unlocked. Its IP is discovered on the current Crosstown LAN
-for every IR request; do not use a remembered IP. **Samsung IR requests run through `dylans-macbook-pro`**,
-using its isolated BroadLink environment. Do not send Samsung IR directly from the Mini,
-learn a toggle as a wake command, reset the bridge, or re-pair the TV to fix wake.
+For Samsung IR, `samsung-tv-dev` uses the isolated BroadLink environment on
+`dylans-macbook-pro`. It requires a unique match for the configured bridge
+identity and device type with local control unlocked. While the bridge is at
+the Cabin, let the helper use its LAN fallback at Crosstown. Never send
+Samsung IR from the Mini, learn a toggle as a wake command, reset the bridge
+or re-pair the TV to troubleshoot wake.
+
 On October 26, Ethernet wake passed a short test; RM4 discrete ON restored the
 picture in two seconds and did not switch off an already-on TV. The owner
 confirmed the picture. A later integrated on test succeeded using both IR and
 the network/remote fallback; do not promise a two-second wake every time.
 Long standby/overnight reliability has not been tested.
 
-A subsequent DHCP change moved the Mac and RM4 and broke the old fixed-address
-wake path. Wake broadcasts, SDK callbacks and screenshot callbacks now use the
-Mac's current LAN address; IR discovery selects the known bridge by identity.
-The owner subsequently configured AmpliFi DHCP leases for TV Ethernet `.172`,
-RM4 `.162`, and Mac `.164` (all `192.168.165.*`), and updated the TV's Developer
-Mode host to `192.168.165.164`. SDB connection and native Spotify launch then
-succeeded. Keep these reservations; dynamic discovery remains in use.
-The TV's Developer Mode host address is separate: if its TCP port is reachable
-but SDB rejects connection after the Mac moves, check that configured host IP.
+Preserve the AmpliFi DHCP reservations. The Mac's current LAN address is used
+for wake broadcasts, SDK callbacks and screenshot callbacks. The TV also stores
+a Developer Mode host address. If the developer port is reachable but SDB
+rejects the connection after a DHCP change, check that this setting matches
+the Mac's current TV-facing address.
+
 IR wake does not require SDB. Do not describe an SDB failure as an offline IR
 bridge, or claim playback started from power-on alone.
 
