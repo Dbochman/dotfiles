@@ -37,6 +37,13 @@ Codex loads the rules; validate them locally with
 - `.claude/commands/` - Custom slash commands (rams, ui-skills, etc.)
 - `.claude/hooks/` - Pre-tool hooks (no-rm safety, continuous learning)
 
+Rex is optional. If Rex.app is installed and `rex` is missing from the
+command path, `install.sh` links the bundled CLI into `~/.local/bin` for
+the Claude session hook. Existing installations take precedence. The SSH
+configuration includes Rex's local terminal compatibility settings when
+present. Check both integrations with `rex skill status` and
+`rex terminfo status`.
+
 ### OpenClaw Operations
 - [Household Tasks](openclaw/TASKS-DASHBOARD.md) - Occupancy-based home checklists, vacancy resets, recurring chores, and magazine project ideas
 - [Cabin audio](openclaw/CABIN-AUDIO.md) - AMBEO Mini AirPlay setup, Mac control, and projector verification status

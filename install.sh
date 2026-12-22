@@ -1174,6 +1174,23 @@ prune_stale_managed_symlinks() {
   done
 }
 
+# The generated Claude hook invokes rex by name, including from /bin/sh.
+# Keep a separate CLI installation or an existing user link intact.
+link_bundled_rex_cli() {
+  local target="$HOME/.local/bin/rex"
+  local app cli
+  if command -v rex >/dev/null 2>&1 || [[ -e "$target" || -L "$target" ]]; then
+    return 0
+  fi
+  for app in /Applications/Rex.app "$HOME/Applications/Rex.app"; do
+    cli="$app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+    if [[ -f "$cli" && -x "$cli" ]]; then
+      link_file "$cli" "$target"
+      return
+    fi
+  done
+}
+
 # === Main Installation ===
 
 install_dotfiles() {
@@ -1595,6 +1612,7 @@ install_dotfiles() {
       [[ -f "$script" ]] && link_file "$script" "$HOME/.local/bin/$(basename "$script")"
     done
   fi
+  link_bundled_rex_cli
   log ""
 
   # Write manifest and prune

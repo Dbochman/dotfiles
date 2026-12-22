@@ -1,3 +1,6 @@
+# Let Rex fall back to xterm-256color on SSH hosts without xterm-rex.
+Include "~/.config/rex/ssh_config"
+
 # Machine-local overrides (not tracked in dotfiles). First-match-wins,
 # so anything in config.local takes precedence over blocks below.
 Include ~/.ssh/config.local
