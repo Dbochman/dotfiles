@@ -19,6 +19,9 @@
 # Plans directory (temporary planning files)
 .claude/plans/
 
+# Claude manages these as separate Git checkouts with their own branches.
+.claude/worktrees/
+
 # Claude session data (not config)
 .claude/projects/-Users-dbochman/*.jsonl
 .claude/projects/-Users-dbochman/*/
