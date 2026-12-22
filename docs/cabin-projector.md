@@ -7,8 +7,8 @@ projector model has not been confirmed.
 ## Play YouTube on the Epson and AMBEO
 
 Use the logged-in cabin Mac mini. If the Epson is already on, go straight to
-playback. If the state is unknown, use the [live check](#live-projector-check)
-when authorized. If it is confirmed off and the viewer wants it on, send
+playback. If the state is unknown, use [startup](#start-the-epson) once.
+If it is confirmed off and the viewer wants it on, send
 `cabin-projector --desktop power` once. The command discovers and authenticates
 the bridge, so a separate status check is optional. Begin setup during warm-up.
 Set `video_url` to the viewer's HTTPS YouTube link and run the playback command.
@@ -30,6 +30,64 @@ pane, which may be hidden. A successful check describes the Mini's software
 state. If the video is still playing when the projector turns back on, use
 this check to avoid resetting the volume. The viewer confirmed that one Power
 press brought the picture back after shutdown on December 21, 2026.
+
+## Start the Epson
+
+For a request to turn on or play on the Epson with unknown power state,
+the [agent](../openclaw/skills/cabin-projector/SKILL.md#start-the-epson)
+uses a single startup command. It checks Wi-Fi first. If the
+[camera rules](#live-projector-check) permit one fallback, use the following
+command on the Mini. It can send a real Power press.
+
+```bash
+cabin-projector --desktop startup --allow-camera
+```
+
+If camera access is declined or the request is ineligible, use
+`cabin-projector startup` instead. Without the flag, startup only scans
+Wi-Fi. Use the viewer's current confirmation in preference to either check.
+Avoid startup during a known transition or after uncertain delivery.
+
+| Fresh Wi-Fi | Kitchen lens | `outcome` and action |
+| --- | --- | --- |
+| `present` | Skipped | `skip_power`. Proceed with playback. |
+| `absent` or `unavailable` | `projecting` | `skip_power`. Proceed with playback. |
+| `absent` | `standby` | `power_sent` after one acknowledged press. Proceed during warm-up. |
+| `unavailable` | `standby` | `confirm`. Ask the viewer before sending IR. |
+| No positive evidence | Skipped, failed or inconclusive | `confirm`. Ask if power matters. |
+
+Honor the returned outcome. A guard can return `confirm` even when both
+signals suggest standby. Never assemble a power decision from separate
+commands. The bridge lock covers the scan, capture, discovery and send.
+For a Terminal start, the worker also checks that the calling process still
+holds its request lock before capture and again before sending.
+Both elapsed and wall time must remain within 30 seconds before sending.
+An empty private marker in `~/.openclaw/state/cabin-projector-start` records
+the attempt time before transmission. Another guarded start within 60 seconds
+cannot send, even if the first acknowledgement was lost. These are local
+precautions for stale readings and lamp warm-up. A failed or interrupted
+command requires a viewer check. Never repeat it or switch command paths.
+
+### Wi-Fi evidence
+
+Use `cabin-projector wifi-status` for a single read-only scan. It neither
+joins the projector network nor changes the Mini's connection. The
+[CoreWLAN reader](../openclaw/skills/cabin-projector/wifi.swift) compares
+the exact SSID bytes against a private local fingerprint. One match yields
+`present`. Multiple matches, missing configuration, errors, redacted or
+empty results and misses under two seconds yield `unavailable`. A valid
+miss with other readable networks yields `absent`. Only the guarded
+startup command may combine an absence with an authorized standby match.
+
+During one attended cycle on December 21, 2026, a scan using the viewer's
+prefix found one broadcast on both initial scans, none on three standby
+scans and one on all three scans after startup. The first observation
+included HDMI playback with the menu overlaid. The cache was stale after
+both changes. Most scans took 6.2–6.9 seconds. A close repeat took 0.65
+seconds, motivating the conservative cutoff for misses. This cycle and
+the earlier camera measurements were separate. A visible radio cannot
+prove the image is on the wall. Recheck enrollment if wireless settings
+change, and suspend camera-based decisions if the framing changes.
 
 ## How the power command travels
 
@@ -80,31 +138,34 @@ Ask the viewer what is visible before taking further action.
 
 On success, `acknowledged_presses` is 2 and `interval_ms` reports the measured
 spacing. `projector_power` stays `unknown` because the RM4 cannot observe
-the lamp. Confirm the outcome with the viewer. The Kitchen lens check
-cannot establish that a shutdown prompt is visible.
+the lamp. If the viewer hasn't confirmed shutdown, check `wifi-status`
+once after the pair. A disappearing broadcast supports shutdown. If it
+persists or the result is unclear, use an authorized visual check or ask
+the viewer. Neither signal identifies a shutdown prompt. Never use
+`startup` for verification or automatically repeat Power.
 
 ## Live projector check
 
-On the cabin Mini, run the following command for a single authorized check.
+For a requested visual lamp check on the cabin Mini, run the following
+read-only command once when authorized.
 
 ```bash
 cabin-projector camera-status
 ```
 
 The [projector skill](../openclaw/skills/cabin-projector/SKILL.md#live-projector-check)
-uses this once for an explicit Epson lamp check or an Epson startup with
-unknown power state. Skip it when the viewer already confirmed the state or
-declined camera access. For chat, the agent checks trusted one-to-one sender
+uses the same protected lens reader for a requested startup with unknown
+state, only if the Wi-Fi check failed to find a unique match and camera
+access is authorized. Do not add a separate capture to that flow. Honor
+camera opt-outs. For chat, the agent checks trusted one-to-one sender
 metadata against the [Nest camera rules](../openclaw/skills/nest-camera/SKILL.md)
 before invoking the command. The local CLI cannot verify chat identity.
 An attended local test requires an explicit request. Never run on a timer,
 in a group, for an unverified sender or for a general home status query.
 
-| Result | Startup behavior |
-| --- | --- |
-| `projecting` | Skip Power and continue playback setup. |
-| `standby` | Ask the viewer to confirm before toggling. An obscured lens can also look dark. |
-| `inconclusive`, skipped or failed | Ask if the answer affects power control. Do not automatically retry. |
+Standalone `camera-status` reports `projecting`, `standby` or
+`inconclusive`. An obscured lens can also look dark. Never use a standalone
+reading to authorize IR or automatically retry a capture.
 
 The command uses the [Nest helper](../openclaw/bin/nest-camera-image)
 in process. It requires the protected [agent route](../openclaw/NEST-OAUTH.md)
@@ -141,8 +202,9 @@ cabin-projector inspect-frame --samples
 ```
 
 This replay reads no images and sends no IR. Each `sample_match` describes
-a past frame. The `youtube`, `status`, `power`, `shutdown` and `inspect-frame` commands
-never open a camera. Only the separate `camera-status` command captures.
+a past frame. Only `camera-status` and the explicitly authorized
+`startup --allow-camera` fallback can open a camera. Playback, bridge
+commands, Wi-Fi checks and offline replay never do.
 
 Without `--samples`, the [Swift reader](../openclaw/skills/cabin-projector/inspect-frame.swift)
 accepts one existing image on standard input. It measures the lens, its
@@ -180,7 +242,7 @@ smaller of a quarter of the gap between the two samples and half the reference
 contrast, rounded down. This gives **141–223** for projecting and **8–24**
 for standby. Other contrasts or conflicting cues return `inconclusive`.
 Replaying the calibration pair tests the implementation. Accuracy under
-other lighting is unknown. The result never authorizes a power press.
+other lighting is unknown. A lens reading alone never authorizes a power press.
 
 The [capture helper](../openclaw/bin/nest-camera-snap.py) uses the first
 decoded WebRTC frame for a still. During a separate 15-second test on
@@ -260,6 +322,42 @@ guess which way is plus.
 3. When someone is watching the projected image, test a single step and
    ask whether sharpness changed before sending another.
 
+## Private Wi-Fi enrollment
+
+The enrolled fingerprint lives outside the checkout at
+`~/.openclaw/cabin-projector-wifi.sha256`. Store only the lowercase SHA-256
+hex digest of the exact full SSID in UTF-8, with an optional trailing newline.
+The file must be a regular, single-link file owned by the Mini user with
+mode `0600`. Never put the SSID or fingerprint into Git, command arguments,
+chat or logs. The fingerprint verifies an exact name match. Another radio
+could advertise the same name.
+
+On a replacement Mini, confirm the projector's full broadcast name locally
+while it is projecting. Use this interactive command from a private terminal.
+It creates a new binding and refuses to overwrite an existing one.
+
+```bash
+python3 -I -B - <<'PY'
+import getpass, hashlib, os
+from pathlib import Path
+
+root = Path.home() / ".openclaw"
+(root / "state").mkdir(exist_ok=True, mode=0o700)
+ssid = getpass.getpass("Exact Epson SSID (hidden) > ").encode("utf-8")
+if not 1 <= len(ssid) <= 32:
+    raise SystemExit("Invalid SSID length")
+fd = os.open(root / "cabin-projector-wifi.sha256", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+with os.fdopen(fd, "w") as output:
+    output.write(hashlib.sha256(ssid).hexdigest() + "\n")
+PY
+cabin-projector wifi-status
+```
+
+Verify `present` while projecting before enabling the camera fallback.
+For an attended validation, repeat the read-only Wi-Fi check after a normal
+shutdown and startup. Expect `absent` and then `present`. To disable guarded
+power while troubleshooting, omit `--allow-camera`.
+
 ## Rebuild the Mini environment
 
 The wrapper runs Python from a dedicated environment. On a fresh cabin Mini
@@ -272,10 +370,12 @@ uv venv --python 3.12 "$envdir"
 uv pip install --python "$envdir/bin/python" -r openclaw/skills/cabin-projector/requirements.txt
 python3 -B -m unittest openclaw/tests/test_{cabin_projector,cabin_lens,cabin_youtube,nest_camera_image,nest_camera_capture_safety,nest_oauth}.py
 cabin-projector inspect-frame --samples
+cabin-projector wifi-status
 cabin-projector status
 ```
 
-The tests and replay are offline. The last command checks only the bridge.
+The tests and replay are offline. The Wi-Fi check uses the private enrollment
+above. The last command checks only the bridge.
 Deploy the matching `nest-camera-image`, `cabin-projector` wrapper and
 projector skill together. To check the installed interface without capture,
 run `cabin-projector camera-status --help`. A live test requires the separate

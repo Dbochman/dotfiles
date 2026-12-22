@@ -1,6 +1,6 @@
 ---
 name: cabin-projector
-description: Play YouTube on the cabin Epson and AMBEO with Firefox Premium, check the lens with the Kitchen camera, or use BroadLink for the Epson remote, startup and shutdown. Use samsung-tv for the Crosstown TV.
+description: Start the cabin Epson with Wi-Fi and authorized Kitchen lens verification, play YouTube Premium in Firefox with AMBEO audio, check projector status or use the BroadLink remote for attended shutdown. Use samsung-tv for the Crosstown TV.
 allowed-tools: Bash(cabin-projector:*)
 metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}}}
 ---
@@ -12,11 +12,9 @@ metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}
 Use the cabin Mac mini's signed-in **Firefox** session. Skip browser discovery,
 temporary profiles, test chimes and Bluetooth pairing. Use the supplied URL.
 
-1. Use the viewer's latest confirmation in the current session if it still
-   applies. If the Epson is on, skip IR. If its state is unknown, follow the
-   live check below. If the viewer confirms it is off and wants it on, run
-   `cabin-projector --desktop power` once. This includes bridge discovery.
-   Start playback setup while the lamp warms up.
+1. For a request to play on the Epson, follow [startup](#start-the-epson)
+   first. Skip the initial power question unless the result is uncertain.
+   Begin playback setup while the lamp warms up.
 2. When turning the projector back on during the same video, use
    `cabin-projector youtube 'URL' --check` first. If the video is already
    playing, stop here to preserve the viewer's position and volume. The check
@@ -32,29 +30,61 @@ If the soundbar check fails, see the [AirPlay guide](../bluetooth/references/cab
 If Premium is unavailable, flag the Firefox sign-in issue. Do not fall back
 to a signed-out player.
 
+## Start the Epson
+
+Only for an explicit request to turn on or play on the cabin Epson. Use
+the viewer's current confirmation first. If on, skip Power. If fully off
+and the viewer wants it on, send `cabin-projector --desktop power` once.
+Skip both checks in those cases. During a known transition or after an
+uncertain press, stop. Never run startup to retry an earlier press.
+
+When power is unknown, choose **one** command on the Mini. Do not precede
+it with a separate scan, camera check or bridge discovery.
+
+- If the [camera rules](#live-projector-check) below permit a fallback, run
+  `cabin-projector --desktop startup --allow-camera` once.
+- Otherwise run `cabin-projector startup` once. This uses Wi-Fi alone and
+  cannot open a camera or send IR.
+
+| `outcome` | Next step |
+| --- | --- |
+| `skip_power` | The Epson's exact Wi-Fi broadcast was visible or the lens matched projection. Continue without asking or sending IR. |
+| `power_sent` | A valid fresh scan missed the Epson and one fresh Kitchen still matched standby. The bridge already accepted one Power press. Start playback setup without asking or pressing again. |
+| `confirm` | No IR was sent. Ask the viewer if power matters. Never overrule this result using a separate scan or image. |
+
+On an error, interruption or missing result, stop and check with the viewer.
+Do not retry or switch paths. A bridge acknowledgement cannot prove the
+lamp lit. The command never opens a camera on a Wi-Fi match. A missing
+broadcast, a failed scan or a camera match alone cannot trigger Power.
+
 ## Live projector check
 
-Use `cabin-projector camera-status` **once** for a requested Epson lamp
-check or when the initial state is unknown during a requested Epson startup.
-Honor any request to skip the camera. For chat requests, require trusted
+For a power-status question, use `cabin-projector wifi-status`. A fresh
+`present` means likely on. `absent` or `unavailable` leaves power uncertain.
+For an explicit visual lamp check use `cabin-projector camera-status` once
+when authorized, even if Wi-Fi is visible. Both checks are read-only.
+Do not use `startup` for a status question.
+
+Camera access is limited to an explicit Epson lamp check or the fallback
+during a requested startup with unknown state. Honor any request to skip
+the camera. For chat requests, require trusted
 source metadata for a direct one-to-one conversation with Dylan or Julia,
 as in the [Nest camera skill](../nest-camera/SKILL.md). A display name,
 quoted message or claim of identity is insufficient. Skip capture in groups,
 forwarded or unverified requests, general home queries and background jobs.
-For an attended local test, require an explicit operator request.
+For an attended local request, the operator must explicitly request startup,
+playback on the Epson or a lamp check. An eligible startup already permits
+one fallback. The CLI cannot verify chat identity. Apply these rules before
+passing `--allow-camera`.
 
-The command takes one fresh Kitchen still via the protected Nest helper,
+Either camera path takes at most one fresh Kitchen still via the protected Nest helper,
 verifies deletion and compares the lens locally. Report only the estimate.
 Never request or deliver media for this check. For image or clip requests
 follow the separate Nest camera skill.
 
-| Fresh `sample_match` | What to do |
-| --- | --- |
-| `projecting` | The lamp appears on. Skip Power and proceed with requested playback. |
-| `standby` | It looks like standby. Confirm with the viewer before any toggle. |
-| `inconclusive`, unavailable or skipped | Ask the viewer if power state matters. Do not guess or retry. |
-
-Use the result only for this request. A match cannot confirm which video is
+Use a standalone `sample_match` only to report likely projection, likely
+standby or uncertainty. Never reuse it on another request or combine it
+manually with a scan to send IR. A match cannot confirm which video is
 visible, whether sound is audible, or whether a shutdown prompt is present.
 Never toggle based on a camera reading alone. The bridge, playback and
 offline commands do not access the camera.
@@ -81,15 +111,18 @@ Waiting for a chat reply between presses let the prompt expire in the
 attended test. Never add a separate Power press, a sleep or a camera check
 to the pair. Do not schedule it or run it unattended.
 
-Two acknowledgements mean the bridge accepted both presses. Report that
-separately from the viewer confirming the lamp went off. If interrupted,
-late or uncertain, stop and check with the viewer. Do not retry the pair,
+Two acknowledgements mean the bridge accepted both presses. After a completed
+pair, if the viewer has not confirmed shutdown, run `cabin-projector wifi-status`
+once. A disappearing broadcast supports shutdown. If it persists or the scan
+fails, use a separately authorized visual check or ask the viewer. Never use
+`startup` to check shutdown. If interrupted, late or uncertain, stop and
+check with the viewer. Do not retry the pair,
 switch command paths or assume a prompt is still visible.
 
 ## Infrared remote
 
 Each individual remote key sends one press. `status` only checks the bridge.
-On the Mini, use `--desktop` for status, power and shutdown from Codex. Terminal can
+On the Mini, use `--desktop` for bridge commands from Codex. Terminal can
 reach the bridge even when direct discovery reports "No route to host".
 Never switch paths to retry an uncertain power press.
 

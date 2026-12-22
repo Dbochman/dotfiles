@@ -2,6 +2,11 @@
 
 ## YouTube playback — December 21, 2026
 
+If the viewer wants playback on the Epson and its state is unknown, follow
+[Epson startup](../docs/cabin-projector.md#start-the-epson) first. A fresh
+Wi-Fi match skips the camera and Power. Only the authorized startup flow can
+combine a valid Wi-Fi miss and one Kitchen standby match to send a single press.
+
 Use [the projector playback command](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
 on the cabin Mini. `cabin-projector youtube 'URL'` uses the signed-in Firefox
 YouTube Premium session and starts the AMBEO at **50%** over AirPlay. Pass
