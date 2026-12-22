@@ -442,8 +442,12 @@ fails closed to the existing unknown/manual-review path.
 
 The schema-v3 protected policy binds Cabin Ring `driveway` and `front_door`
 plus Nest `Kitchen`, and Crosstown Ring `front_door` plus Nest
-`Living Room Wired`. While camera evidence is enabled, a fresh person, unlock,
-or door-open event at a confidently vacant site may schedule +30/+60 evidence.
+`Living Room Wired`. With camera evidence enabled, a fresh front doorbell
+press, person detection, unlock or door opening at a confirmed vacant home
+can schedule checks 30 and 60 seconds after the event. Nearby triggers
+at that home share a pending evaluation. A press alone can start these
+checks but cannot qualify for the delayed person or access alert, even
+if a camera sees someone. See [Ring](#ring) for the immediate alert.
 An attached Ring trigger selects its exact safe alias; an access- or Nest-only
 trigger uses that site's Ring front door. The Nest interior camera is always
 the secondary view. Old/backfilled events, generic motion, occupied or
@@ -667,10 +671,21 @@ presence mutation, or lock mutation path.
 
 ### Ring
 
-The dog-walk listener keeps the existing FCM session and all legacy behavior.
-The tee defaults off; `HOME_EVENTS_RING_ENABLED=1` enables bus publication
-without changing legacy Ring handling. Its callback then performs only a
-nonblocking enqueue to a 256-record memory queue.
+For each distinct live press the Ring listener makes one immediate send
+attempt through OpenClaw's supervised iMessage channel. An invalid protected
+chat target stops the send. The exact front-door binding supplies Crosstown
+or the Cabin. An unbound press uses a generic unknown location. The listener
+accepts a single valid JSON receipt even with a diagnostic on stderr.
+If the command times out after 45 seconds, exits unsuccessfully or returns
+an invalid receipt, the listener checks the protected destination chat
+for one exact outgoing message. A pending or missing record gets one more
+read five seconds later.
+Overlapping sends and ambiguous or unavailable evidence remain unconfirmed.
+The listener never resends. Its log records the site and outcome. The
+incident's `delivery` list covers only the separate delayed alert.
+
+`HOME_EVENTS_RING_ENABLED=1` enables independent bus publication through
+a nonblocking 256-record memory queue. Publication defaults off.
 A daemon worker maps each exact known device to a safe site and alias, then
 calls `home-eventctl enqueue --source ring`, retrying one failed idempotent
 spool commit before recording terminal publication failure. Exact bindings
@@ -699,12 +714,6 @@ keeps the upstream cryptographic path intact while preventing parameter tails
 or missing padding from killing live ingress.
 The callback still performs no disk I/O; the dedicated worker owns the bounded
 atomic status write.
-
-The unchanged direct Ring message path uses one bounded request through
-OpenClaw's already-supervised native iMessage channel and requires a strict
-matching receipt. An invalid protected chat target, timeout, or ambiguous
-receipt fails without a retry and cannot block or change Ring publication to
-the bus.
 
 Durability begins at the worker's spool commit, so there is an accepted small
 callback-to-worker crash window. Provider IDs exist only in memory and are

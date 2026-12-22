@@ -85,6 +85,7 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         attributes: dict | None = None,
         sequence: str = "1",
         precision: str | None = None,
+        ring_alias: str = "front_door",
     ) -> None:
         entity_kind = {
             "ring": "doorbell",
@@ -119,7 +120,9 @@ class HomeEventCorrelatorTests(unittest.TestCase):
             "event_type": event_type,
             "site": site,
             "entity_kind": entity_kind,
-            "entity_alias": "kitchen"
+            "entity_alias": ring_alias
+            if source == "ring"
+            else "kitchen"
             if source == "nest"
             else f"{site}_litter_robot"
             if source == "whisker"
@@ -370,6 +373,47 @@ class HomeEventCorrelatorTests(unittest.TestCase):
         self.assertEqual(report["camera"][0]["checks"], [])
         self.assertNotIn("reservation_token", json.dumps(report))
         self.assertNotIn("recipient_route", json.dumps(report))
+
+    def test_vacant_doorbells_get_both_camera_slots_but_no_second_alert(self) -> None:
+        self.enable_limited_delivery(camera=True)
+        for site, modes in [("cabin", ("confirmed_vacant", "occupied")),
+                            ("crosstown", ("occupied", "confirmed_vacant"))]:
+            self.write_presence(*modes)
+            for number in ("1", "2"):
+                self.enqueue("ring", "entry.doorbell_rang", site=site, sequence=number,
+                             occurred_at="2026-07-12T14:59:58Z", observed_at=self.NOW)
+            self.ingest()
+            self.run_correlator()
+        evaluations = self.rows("SELECT * FROM camera_evaluations ORDER BY site")
+        self.assertEqual([(e["site"], e["camera_alias"]) for e in evaluations],
+                         [("cabin", "Kitchen"), ("crosstown", "Living Room Wired")])
+        for e in evaluations:
+            self.assertEqual(e["due_30_at"], "2026-07-12T15:00:28Z")
+            self.assertEqual(e["due_60_at"], "2026-07-12T15:00:58Z")
+        self.assertEqual(len(self.rows("SELECT * FROM camera_evaluation_events")), 4)
+        self.NOW = "2026-07-12T15:15:01Z"
+        self.write_presence("occupied", "confirmed_vacant")
+        self.run_correlator()
+        self.assertEqual(self.rows("SELECT * FROM notification_outbox"), [])
+        self.assertEqual(self.rows("SELECT summary_code FROM incidents WHERE site='crosstown'")[0][0],
+                         "delivery_class_ineligible")
+
+    def test_doorbell_camera_requires_live_front_door_and_fresh_vacancy(self) -> None:
+        self.enable_limited_delivery(camera=True)
+        self.enqueue("ring", "entry.doorbell_rang", site="crosstown", observed_at=self.NOW)
+        self.enqueue("ring", "entry.doorbell_rang", ring_alias="driveway", observed_at=self.NOW)
+        self.enqueue("ring", "entry.doorbell_rang", sequence="history", observed_at=self.NOW,
+                     precision="backfill", attributes={"backfill": True})
+        self.enqueue("ring", "entry.doorbell_rang", sequence="old")
+        self.ingest()
+        self.run_correlator()
+        self.assertEqual(self.rows("SELECT * FROM camera_evaluations"), [])
+        for site_state, fresh in [("possibly_vacant", True), ("confirmed_vacant", False)]:
+            self.write_presence(site_state, "occupied", fresh=fresh)
+            self.enqueue("ring", "entry.doorbell_rang", sequence=site_state, observed_at=self.NOW)
+            self.ingest()
+            self.run_correlator()
+            self.assertEqual(self.rows("SELECT * FROM camera_evaluations"), [])
 
     def test_camera_never_schedules_without_confirmed_vacancy(self) -> None:
         self.enable_limited_delivery(camera=True)

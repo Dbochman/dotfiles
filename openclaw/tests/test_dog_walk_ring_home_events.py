@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 import queue
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,7 @@ import threading
 import time
 import types
 import unittest
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
@@ -99,6 +101,7 @@ class RingHomeEventTests(unittest.TestCase):
         self.module.log = self.logs.append
         self.module._ring_home_event_publisher = self.publisher
         self.module._recent_events.clear()
+        self.module._last_ding_attempt.clear()
         self.module._ring_departure_motion.clear()
         self.module._return_monitor_active = False
         self.module._ring_motion_during_walk = False
@@ -436,10 +439,12 @@ class RingHomeEventTests(unittest.TestCase):
                 asyncio.run(scenario())
             self.assertFalse(endpoint.exists())
 
-    def test_ding_message_is_unchanged_while_logs_use_safe_aliases(self) -> None:
+    def test_ding_uses_exact_residence_once_and_never_guesses_from_device_name(self) -> None:
         sent: list[str] = []
+        cabin_id = next(key for key, site in self.module.DOORBELL_LOCATIONS.items() if site == "cabin")
 
-        async def fake_send(message: str) -> bool:
+        async def fake_send(message: str, *, timeout: int) -> bool:
+            self.assertEqual(timeout, self.module.DING_SEND_TIMEOUT_SECONDS)
             sent.append(message)
             return True
 
@@ -448,11 +453,19 @@ class RingHomeEventTests(unittest.TestCase):
                 self.module, "_send_imessage_async", side_effect=fake_send
             ):
                 self.process(kind="ding", state="ringing")
+                self.process(kind="ding", state="ringing")
+                self.process(kind="ding", doorbot_id=cabin_id, device="Crosstown")
+                self.process(kind="ding", doorbot_id=0, device="Cabin")
+                self.process(kind="ding", event_id=123457, force_backfill=True)
                 await asyncio.sleep(0)
 
         asyncio.run(scenario())
 
-        self.assertEqual(sent, ["\U0001f514 Provider Front Door Name: Doorbell rang!"])
+        self.assertEqual(sent, [
+            "\U0001f514 The front doorbell rang at Crosstown.",
+            "\U0001f514 The front doorbell rang at the Cabin.",
+            "\U0001f514 Doorbell rang at an unknown location.",
+        ])
         self.assertEqual(
             self.publisher.payloads[0]["event_type"], "entry.doorbell_rang"
         )
@@ -462,6 +475,81 @@ class RingHomeEventTests(unittest.TestCase):
         self.assertNotIn("Provider Front Door Name", combined_logs)
         self.assertNotIn("684794187", combined_logs)
         self.assertNotIn("123456", combined_logs)
+
+    def test_ding_reconciles_an_ambiguous_send_in_the_exact_chat_without_resending(self):
+        with tempfile.TemporaryDirectory() as root:
+            db = Path(root) / "Library/Messages/chat.db"
+            db.parent.mkdir(parents=True)
+            msg = "\U0001f514 The front doorbell rang at Crosstown."
+            with closing(sqlite3.connect(db)) as cx, cx:
+                cx.executescript("""
+                    CREATE TABLE message(text, service, error, date, is_delivered, is_finished,
+                                         is_from_me, is_empty, is_sent, item_type);
+                    CREATE TABLE chat_message_join(chat_id, message_id);
+                """)
+                for chat, text in [(171, msg), (171, "other"), (172, msg)]:
+                    row = cx.execute("INSERT INTO message VALUES (?, 'iMessage', 0, ?, 1, 1, 1, 0, 1, 0)",
+                                     (text, int(time.time()) - 978307200))
+                    cx.execute("INSERT INTO chat_message_join VALUES (?, ?)", (chat, row.lastrowid))
+            db.chmod(0o600)
+            with (mock.patch.object(self.module, "DYLAN_IMESSAGE_TARGET", "chat_id:171"),
+                  mock.patch.dict(os.environ, {"HOME": root, "OPENCLAW_GATEWAY_TOKEN": "test"}, clear=True),
+                  mock.patch.object(self.module.subprocess, "run",
+                                    return_value=subprocess.CompletedProcess([], 1, "", "private")) as send):
+                asyncio.run(self.module._handle_ding("crosstown"))
+            send.assert_called_once()
+            self.assertEqual(send.call_args.kwargs["timeout"], 45)
+            self.assertIn("delivered via local receipt site=crosstown", "\n".join(self.logs))
+            for private in (msg, "private", "171"):
+                self.assertNotIn(private, "\n".join(self.logs))
+
+    def test_ding_ambiguous_results_never_resend_or_report_false_failure(self):
+        for evidence, expected in [
+            (["pending", "delivered"], "delivered via local receipt"),
+            (["not_found", "not_found"], "delivery unconfirmed"),
+            (["ambiguous"], "delivery unconfirmed"),
+            (["unavailable"], "delivery unconfirmed"),
+            (["failed"], "failed per local receipt"),
+        ]:
+            self.module._last_ding_attempt.clear()
+            with (self.subTest(evidence=evidence),
+                  mock.patch.object(self.module, "_send_imessage_async", return_value=None) as send,
+                  mock.patch.object(self.module, "_ding_receipt", side_effect=evidence) as read,
+                  mock.patch.object(self.module.asyncio, "sleep", new_callable=mock.AsyncMock)):
+                asyncio.run(self.module._handle_ding("cabin"))
+                send.assert_awaited_once()
+                self.assertEqual(read.call_count, len(evidence))
+                self.assertIn(expected + " site=cabin", self.logs[-1])
+
+    def test_second_press_cannot_borrow_the_first_alerts_receipt(self):
+        with (mock.patch.object(self.module, "_send_imessage_async", side_effect=[True, None]) as send,
+              mock.patch.object(self.module, "_ding_receipt") as read):
+            asyncio.run(self.module._handle_ding("cabin"))
+            asyncio.run(self.module._handle_ding("cabin"))
+        self.assertEqual(send.await_count, 2)
+        read.assert_not_called()
+        self.assertIn("delivery unconfirmed site=cabin", self.logs[-1])
+
+    def test_receipt_still_requires_one_document_for_the_exact_target(self):
+        payload = {"channel": "imessage", "to": "chat_id:171", "via": "direct",
+                   "deliveryStatus": "sent", "result": {"messageId": "test"}}
+        receipt = {"action": "send", "channel": "imessage", "dryRun": False,
+                   "handledBy": "core", "payload": payload}
+        good = json.dumps(receipt)
+        for stdout, expected in [
+            (good, True), (good + good, None), ("warning\n" + good, None), ("", None),
+            (good + " " * 65536, None),
+            (json.dumps(dict(receipt, payload=dict(payload, to="chat_id:172"))), None),
+            (json.dumps(dict(receipt, payload=dict(payload, deliveryStatus="failed"))), None),
+            (json.dumps(dict(receipt, dryRun=True)), None),
+            (json.dumps(dict(receipt, messageId="mismatch")), None),
+        ]:
+            with (mock.patch.object(self.module, "DYLAN_IMESSAGE_TARGET", "chat_id:171"),
+                  mock.patch.dict(os.environ, {"OPENCLAW_GATEWAY_TOKEN": "test"}, clear=True),
+                  mock.patch.object(self.module.subprocess, "run",
+                                    return_value=subprocess.CompletedProcess([], 0, stdout, "warning")) as send):
+                self.assertIs(self.module.send_imessage("test"), expected)
+                send.assert_called_once()
 
     def test_imessage_delivery_uses_one_supervised_channel_request(self) -> None:
         receipt = {
@@ -482,8 +570,8 @@ class RingHomeEventTests(unittest.TestCase):
         completed = subprocess.CompletedProcess(
             [self.module.OPENCLAW_CLI, "message", "send"],
             0,
-            stdout=json.dumps(receipt) + "\n",
-            stderr="",
+            stdout=json.dumps(receipt, indent=2) + "\n",
+            stderr="private nonfatal diagnostic",
         )
 
         with (
@@ -513,6 +601,7 @@ class RingHomeEventTests(unittest.TestCase):
             )
 
         run.assert_called_once()
+        self.assertNotIn("private nonfatal diagnostic", "\n".join(self.logs))
         command = run.call_args.args[0]
         options = run.call_args.kwargs
         self.assertEqual(
@@ -568,7 +657,7 @@ class RingHomeEventTests(unittest.TestCase):
                 clear=True,
             ),
         ):
-            self.assertFalse(self.module.send_imessage(message))
+            self.assertIsNone(self.module.send_imessage(message))
 
         run.assert_called_once()
         combined_logs = "\n".join(self.logs)

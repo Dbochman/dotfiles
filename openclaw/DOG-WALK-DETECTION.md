@@ -51,6 +51,12 @@ event IDs never cross the automation boundary.
 - **Latency**: Near-instant (~1-3s from physical motion to callback)
 - **Coverage**: Front door only (no back door coverage at either location)
 
+Only person motion goes to dog-walk automation. A live bell press sends
+an immediate iMessage naming the residence. The [Ring listener](HOME-EVENTS.md#ring)
+checks ambiguous delivery without resending. At a confirmed vacant home
+the separate camera worker can check the front door and interior at 30
+and 60 seconds.
+
 ### WiFi Network Presence
 
 - **Crosstown**: read-only ARP observation via SSH to MacBook Pro (`presence-detect.sh observe crosstown`)

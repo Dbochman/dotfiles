@@ -12,6 +12,7 @@ points.
 
 import asyncio
 import faulthandler
+import importlib.util
 import json
 import os
 import queue
@@ -27,6 +28,7 @@ import urllib.request
 import urllib.error
 import uuid
 from datetime import datetime, timedelta, timezone
+from functools import cache
 from pathlib import Path
 
 # Enable faulthandler for SIGUSR1 — dumps all thread tracebacks to stderr
@@ -266,6 +268,8 @@ RING_HOME_EVENT_STATUS = Path(
 OPENCLAW_CLI = "/opt/homebrew/bin/openclaw"
 OPENCLAW_NODE_BIN = "/Users/dbochman/.local/share/openclaw/runtimes/node-v24.22.1-darwin-arm64/bin"
 IMESSAGE_SEND_TIMEOUT_SECONDS = 20
+DING_SEND_TIMEOUT_SECONDS = 45
+IMESSAGE_MAX_RECEIPT_BYTES = 64 * 1024
 IMSG_MAX_MESSAGE_BYTES = 4096
 _dylan_chat_id = os.environ.get("DYLAN_CHAT_ID", "").strip()
 DYLAN_IMESSAGE_TARGET = os.environ.get("OPENCLAW_DYLAN_IMESSAGE_TARGET", "").strip()
@@ -1673,7 +1677,8 @@ def save_fcm_credentials(creds: dict) -> None:
 # iMessage via imsg
 # ---------------------------------------------------------------------------
 
-def send_imessage(text: str) -> bool:
+def send_imessage(text: str, *, timeout: int = IMESSAGE_SEND_TIMEOUT_SECONDS) -> bool | None:
+    """Return True for a validated receipt, False before send, None if uncertain."""
     if not DYLAN_IMESSAGE_TARGET:
         log("ERROR sending iMessage: protected Dylan chat target is unavailable")
         return False
@@ -1726,27 +1731,31 @@ def send_imessage(text: str) -> bool:
             ],
             capture_output=True,
             text=True,
-            timeout=IMESSAGE_SEND_TIMEOUT_SECONDS,
+            timeout=timeout,
             env=child_env,
         )
     except subprocess.TimeoutExpired:
-        log("ERROR sending iMessage: channel request timed out")
-        return False
+        log("WARNING: iMessage channel request timed out")
+        return None
+    except UnicodeError:
+        log("WARNING: iMessage channel receipt is unreadable")
+        return None
     except OSError:
         log("ERROR sending iMessage: channel command unavailable")
         return False
 
-    if result.returncode != 0 or result.stderr or not result.stdout:
-        log("ERROR sending iMessage: channel request failed")
-        return False
+    if result.returncode != 0:
+        log("WARNING: iMessage channel exited without confirmed success")
+        return None
+    # The CLI may emit diagnostics on stderr alongside a valid receipt.
+    # Require exactly one JSON document on stdout, including pretty-printed JSON.
     try:
-        lines = result.stdout.splitlines()
-        if len(lines) != 1 or not lines[0]:
+        if not result.stdout or len(result.stdout.encode("utf-8")) > IMESSAGE_MAX_RECEIPT_BYTES:
             raise ValueError
-        payload = json.loads(lines[0])
-    except (json.JSONDecodeError, ValueError):
-        log("ERROR sending iMessage: channel receipt is invalid")
-        return False
+        payload = json.loads(result.stdout)
+    except (ValueError, RecursionError):
+        log("WARNING: iMessage channel receipt is invalid")
+        return None
     expected_keys = {"action", "channel", "dryRun", "handledBy", "payload"}
     channel_payload = payload.get("payload") if isinstance(payload, dict) else None
     channel_result = (
@@ -1789,8 +1798,8 @@ def send_imessage(text: str) -> bool:
             and top_message_id != nested_message_id
         )
     ):
-        log("ERROR sending iMessage: channel receipt is invalid")
-        return False
+        log("WARNING: iMessage channel receipt is invalid")
+        return None
     return True
 
 
@@ -2236,8 +2245,8 @@ def _set_fi_collar_mode(mode: str) -> bool:
 # Async wrappers for blocking helpers (used in async code paths)
 # ---------------------------------------------------------------------------
 
-async def _send_imessage_async(text: str) -> bool:
-    return await asyncio.to_thread(send_imessage, text)
+async def _send_imessage_async(text: str, *, timeout: int = IMESSAGE_SEND_TIMEOUT_SECONDS) -> bool | None:
+    return await asyncio.to_thread(send_imessage, text, timeout=timeout)
 
 
 async def _run_roomba_command_async(location: str, action: str) -> dict:
@@ -3288,19 +3297,66 @@ def _process_ring_event_on_loop(
         log("Event: source=ring result=legacy_only reason=unsupported_event")
 
     if kind == "ding" and not backfill:
-        asyncio.create_task(_handle_ding(device, doorbot_id, event_id))
+        asyncio.create_task(_handle_ding(DOORBELL_LOCATIONS.get(doorbot_id)))
     elif kind == "motion" and not backfill:
         _handle_motion(doorbot_id, state)
     return home_event is not None
 
 
-async def _handle_ding(device: str, doorbot_id: int, event_id: int) -> None:
-    msg = f"\U0001f514 {device}: Doorbell rang!"
-    log("NOTIFY: Ring doorbell message queued")
-    if await _send_imessage_async(msg):
-        log("NOTIFY: Ring doorbell message sent via supervised channel")
+@cache
+def _ding_receipt_reader():
+    # Only load the read-only reconciliation helper after an ambiguous send.
+    # Ring ingress and direct alerts remain independent of journal availability.
+    path = Path(__file__).resolve().parents[2] / "bin" / "home-event-delivery.py"
+    spec = importlib.util.spec_from_file_location("ring_imessage_transport", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.reconcile_local_imessage
+
+
+def _ding_receipt(message: str, attempted_at: datetime) -> str:
+    try:
+        return _ding_receipt_reader()(
+            Path.home() / "Library" / "Messages" / "chat.db",
+            DYLAN_IMESSAGE_TARGET, message, attempted_at,
+        )
+    except Exception:
+        return "unavailable"
+
+
+# Only safe site labels and attempt times, owned by the ingress event loop.
+_last_ding_attempt: dict[str, datetime] = {}
+
+
+async def _handle_ding(site: str | None) -> None:
+    location = {"crosstown": "Crosstown", "cabin": "the Cabin"}.get(site)
+    msg = (f"\U0001f514 The front doorbell rang at {location}." if location
+           else "\U0001f514 Doorbell rang at an unknown location.")
+    label = site if location else "unknown"
+    log(f"NOTIFY: Ring doorbell message queued site={label}")
+    attempted_at = datetime.now(timezone.utc)
+    previous = _last_ding_attempt.get(label)
+    _last_ding_attempt[label] = attempted_at
+    sent = await _send_imessage_async(msg, timeout=DING_SEND_TIMEOUT_SECONDS)
+    if sent is True:
+        outcome = "sent via supervised channel"
+    elif sent is False:
+        outcome = "failed before send"
     else:
-        log("NOTIFY: Ring doorbell message failed")
+        # A timeout or malformed receipt can follow a successful send. Never resend.
+        # Two presses can have identical text. Never attribute a nearby send's
+        # receipt to this attempt (the local reader allows five seconds of skew).
+        overlaps = previous is not None and attempted_at - previous <= timedelta(seconds=DING_SEND_TIMEOUT_SECONDS + 5)
+        evidence = "ambiguous" if overlaps else await asyncio.to_thread(_ding_receipt, msg, attempted_at)
+        if evidence in ("pending", "not_found"):
+            await asyncio.sleep(5)
+            evidence = await asyncio.to_thread(_ding_receipt, msg, attempted_at)
+        if _last_ding_attempt[label] is not attempted_at:
+            evidence = "ambiguous"
+        outcome = {"delivered": "delivered via local receipt", "failed": "failed per local receipt"}.get(
+            evidence, "delivery unconfirmed"
+        )
+    log(f"NOTIFY: Ring doorbell message {outcome} site={label}")
 
 
 def _utc_timestamp(epoch: float) -> str:

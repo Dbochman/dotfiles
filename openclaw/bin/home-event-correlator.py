@@ -42,9 +42,10 @@ RATE_LIMIT = timedelta(hours=1)
 CAMERA_TRIGGER_MAX_AGE = timedelta(seconds=90)
 CAMERA_TRIGGER_FUTURE_SKEW = timedelta(seconds=10)
 CAMERA_COALESCE = timedelta(seconds=120)
-CAMERA_TRIGGER_TYPES = frozenset(
-    {"entry.person_detected", "camera.person_detected", "lock.unlocked", "door.opened"}
-)
+CAMERA_TRIGGER_TYPES = frozenset({
+    "entry.doorbell_rang", "entry.person_detected", "camera.person_detected",
+    "lock.unlocked", "door.opened",
+})
 SAFE_CODE_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 LOCAL_PRESENCE_SHADOW_COUNTERS = {
     "presence.local_departure_inferred": "local_departure_inferred_shadowed",
@@ -267,6 +268,10 @@ class ShadowCorrelator:
     ) -> None:
         """Schedule bounded evidence only; camera results never affect eligibility."""
 
+        if delivery.get("event_type") == "entry.doorbell_rang" and (
+            delivery.get("source") != "ring" or delivery.get("entity_alias") != "front_door"
+        ):
+            return
         if (
             presence_mode != "vacant"
             or delivery.get("event_type") not in CAMERA_TRIGGER_TYPES
