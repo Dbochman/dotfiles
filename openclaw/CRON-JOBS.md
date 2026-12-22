@@ -27,6 +27,21 @@ unconfirmed; never replay a mutation to recover its response. This exception
 does not apply to reads or draft creation. October 12 repair does not replay
 that morning's skipped cleanup or replace its failed publication history.
 
+December 14 diagnostics repair: the classifier emits only fixed failure reasons
+and validated HTTP status codes. Both triage prompts retain those fields in
+handoff errors, distinguishing `insufficient_scopes` from expired authentication
+and unknown command failures without exposing API text. Dylan's December 10
+write returned HTTP 403 insufficient scopes; December 14's empty-target probe
+reproduced that result even with a fresh account token cache. Read access still
+worked. Restoring the missing `gmail.modify` grant requires attended, explicitly
+account-scoped Google consent; scheduled jobs must never change authentication.
+The old partial handoffs remain immutable and are not repaired retroactively.
+Attended reauthorization subsequently restored Dylan's `gmail.modify` grant.
+Consent ran in the browser on `dylans-mac` through a temporary SSH callback
+tunnel, with credentials retained on the Mini. A live batchModify reapplied an
+already-present label; the response was accepted and exact-message readback
+confirmed unchanged labels. The callback tunnel and login process were closed.
+
 ## Editing & reading jobs
 
 ### State lives in SQLite now

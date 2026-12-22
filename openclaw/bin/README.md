@@ -65,6 +65,12 @@ captured stdout plus the actual exit code of an already completed Gmail
 `batchModify` call; it never calls Gmail. Empty successful responses require
 exact-message label readback, not another mutation. It is not a general JSON
 parser for reads or draft creation.
+Unconfirmed results include a fixed `failureReason` and, for structured API
+errors, a validated `httpStatus`. `insufficient_scopes` distinguishes missing
+Gmail write authorization from a 401 `authentication_failed`; unknown command
+failures do not prove an authentication problem. The helper never echoes raw
+API messages or mailbox content. Both triage prompts preserve these safe
+diagnostics in the handoff rather than replacing them with a generic failure.
 
 Scripts in this directory are tracked in the dotfiles repo and deployed to Mini via `dotfiles-pull.command` (daily LaunchAgent) or manually via `scp`:
 
