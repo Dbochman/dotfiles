@@ -2,10 +2,15 @@
 
 ## YouTube playback — December 21, 2026
 
-If the viewer wants playback on the Epson and its state is unknown, follow
-[Epson startup](../docs/cabin-projector.md#start-the-epson) first. A fresh
-Wi-Fi match skips the camera and Power. Only the authorized startup flow can
-combine a valid Wi-Fi miss and one Kitchen standby match to send a single press.
+For playback on the Epson, skip Power if it is already on. Otherwise follow
+[Epson startup](../docs/cabin-projector.md#start-the-epson) using
+`cabin-projector --desktop power-on --allow-camera` for eligible requests.
+Omit the camera flag for an opt-out or an ineligible request. The Mini
+checks Wi-Fi first. If the Epson is unreachable in standby, matching
+router and lens evidence can trigger one automatic IR wake. No extra IR
+approval is required. For [shutdown](../docs/cabin-projector.md#turn-off-the-epson)
+use `cabin-projector --desktop power-off --verify`. Power requests leave
+HDMI, playback, mute and the soundbar alone.
 
 Use [the projector playback command](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
 on the cabin Mini. `cabin-projector youtube 'URL'` uses the signed-in Firefox

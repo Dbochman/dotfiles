@@ -1,16 +1,16 @@
 # Cabin Epson projector
 
-As of December 21, 2026, the BroadLink RM4 Pro is at the cabin. The Epson
-remote is marked **217700200**. That number identifies the remote. The
-projector model has not been confirmed.
+The cabin projector is an [Epson PowerLite 1795F](../openclaw/CABIN-AUDIO.md).
+The Mac mini checks and controls power over Wi-Fi in **Advanced** mode.
+Wi-Fi shutdown worked in the [attended test](#what-was-verified). The
+Epson stopped responding in standby. The Mini uses the BroadLink RM4 Pro
+and learned **217700200** remote commands for [automatic IR fallback](#automatic-ir-fallback).
 
 ## Play YouTube on the Epson and AMBEO
 
 Use the logged-in cabin Mac mini. If the Epson is already on, go straight to
-playback. If the state is unknown, use [startup](#start-the-epson) once.
-If it is confirmed off and the viewer wants it on, send
-`cabin-projector --desktop power` once. The command discovers and authenticates
-the bridge, so a separate status check is optional. Begin setup during warm-up.
+playback. Otherwise follow [startup](#start-the-epson) once. Begin playback
+setup during warm-up after an acknowledged network or IR wake.
 Set `video_url` to the viewer's HTTPS YouTube link and run the playback command.
 
 ```bash
@@ -31,47 +31,88 @@ state. If the video is still playing when the projector turns back on, use
 this check to avoid resetting the volume. The viewer confirmed that one Power
 press brought the picture back after shutdown on December 21, 2026.
 
-## Start the Epson
+## Check the Epson's power
 
-For a request to turn on or play on the Epson with unknown power state,
-the [agent](../openclaw/skills/cabin-projector/SKILL.md#start-the-epson)
-uses a single startup command. It checks Wi-Fi first. If the
-[camera rules](#live-projector-check) permit one fallback, use the following
-command on the Mini. It can send a real Power press.
+For a status request on the cabin Mini, use the logged-in Terminal path.
 
 ```bash
-cabin-projector --desktop startup --allow-camera
+cabin-projector --desktop power-status
 ```
 
-If camera access is declined or the request is ineligible, use
-`cabin-projector startup` instead. Without the flag, startup only scans
-Wi-Fi. Use the viewer's current confirmation in preference to either check.
-Avoid startup during a known transition or after uncertain delivery.
+The [LAN controller](../openclaw/skills/cabin-projector/lan.py) looks up
+the enrolled Epson on the main network and sends one [ESC/VP.net power
+query](https://www.epson.eu/en_EU/faq/KA-01646). It never sends IR,
+opens the camera, changes settings or tries a password. The result
+contains only `projector_power` and `sent: null`. The separate `status`
+command checks the BroadLink bridge.
+
+| `projector_power` | What to do |
+| --- | --- |
+| `on` | The Epson replied `PWR=01`. Skip Power and the camera. |
+| `standby` | Report standby from `00` or `04`. A status request never starts the projector. |
+| `warming` or `cooling` | Report the transition from `02` or `03`. Wait without sending IR. |
+| `unknown` | The lookup, connection or response was inconclusive. Never interpret silence as off. |
+
+Only `01` has been observed on this unit. The other readings follow
+[Epson's command table](https://files.support.epson.com/pdf/pl600p/pl600pcm.pdf#page=13).
+Power status cannot establish playback, sound or whether a prompt is open.
+
+## Start the Epson
+
+For an explicit request to turn on or play on the Epson, the
+[agent](../openclaw/skills/cabin-projector/SKILL.md#start-the-epson)
+uses a single command that includes the power check. Skip it if the viewer
+has just confirmed the Epson is on. Wait during a known transition. For
+an unknown state and an [eligible camera fallback](#live-projector-check),
+run the following on the Mini.
+
+```bash
+cabin-projector --desktop power-on --allow-camera
+```
+
+Omit `--allow-camera` if the request is ineligible or the viewer declines.
+Use `--verify` for a standalone wake. For playback, proceed immediately on
+`already_on`, `skip_power` or `acknowledged`. Only a live standby reply can permit one
+`PWR ON`. See [power results](#how-the-power-command-travels).
+
+The Mini can check the lens once if the network check fails before a write.
+A lit lens allows playback setup without Power. A standby match requires
+independent network evidence before an IR wake. The requested action
+already authorizes the fallback. Skip extra approval and separate checks.
+
+### Legacy Quick startup
+
+The following table applies only after [restoring Quick mode](#network-setup).
+In that mode `startup --allow-camera` can send a real Power press. With a
+LAN binding the legacy `startup` command only checks state and never sends
+Power. Do not run it to retry a network request.
 
 | Fresh Wi-Fi | Kitchen lens | `outcome` and action |
 | --- | --- | --- |
 | `present` | Skipped | `skip_power`. Proceed with playback. |
+| No match during the 90-second startup guard | Skipped | `start_pending`. Allow warm-up. Keep existing playback and leave Power alone. |
 | `absent` or `unavailable` | `projecting` | `skip_power`. Proceed with playback. |
 | `absent` | `standby` | `power_sent` after one acknowledged press. Proceed during warm-up. |
-| `unavailable` | `standby` | `confirm`. Ask the viewer before sending IR. |
-| No positive evidence | Skipped, failed or inconclusive | `confirm`. Ask if power matters. |
+| `unavailable` | `standby` | `confirm`. No reliable radio evidence. Leave Power alone. |
+| No positive evidence | Skipped, failed or inconclusive | `confirm`. Report uncertainty and stop. |
 
 Honor the returned outcome. A guard can return `confirm` even when both
-signals suggest standby. Never assemble a power decision from separate
-commands. The bridge lock covers the scan, capture, discovery and send.
+signals suggest standby. The bridge lock covers the scan, capture,
+discovery and send.
 For a Terminal start, the worker also checks that the calling process still
 holds its request lock before capture and again before sending.
 Both elapsed and wall time must remain within 30 seconds before sending.
 An empty private marker in `~/.openclaw/state/cabin-projector-start` records
-the attempt time before transmission. Another guarded start within 60 seconds
-cannot send, even if the first acknowledgement was lost. These are local
-precautions for stale readings and lamp warm-up. A failed or interrupted
-command requires a viewer check. Never repeat it or switch command paths.
+the attempt time before transmission. Another guarded start within **90
+seconds** skips the camera and cannot send, even if the first acknowledgement
+was lost. The guard checks the request time before scanning and checks again
+before transmission. It does not cover manual button presses. A failed or
+interrupted command leaves power uncertain. Never repeat it or switch paths.
 
 ### Wi-Fi evidence
 
-Use `cabin-projector wifi-status` for a single read-only scan. It neither
-joins the projector network nor changes the Mini's connection. The
+In **Quick** mode, `cabin-projector wifi-status` runs a single read-only
+scan. The Mini stays connected to the cabin network. The
 [CoreWLAN reader](../openclaw/skills/cabin-projector/wifi.swift) compares
 the exact SSID bytes against a private local fingerprint. One match yields
 `present`. Multiple matches, missing configuration, errors, redacted or
@@ -89,39 +130,174 @@ the earlier camera measurements were separate. A visible radio cannot
 prove the image is on the wall. Recheck enrollment if wireless settings
 change, and suspend camera-based decisions if the framing changes.
 
+### Network setup
+
+The Mini stays on the cabin LAN for AirPlay and bridge control. In
+[Quick mode](https://files.support.epson.com/docid/cpd5/cpd52793/source/network/reference/network_wirelesslan_settings_pl1780w_1795f.html)
+the Epson advertises its own network. In Advanced mode it joins an access
+point. Losing the old broadcast after changing modes says nothing about
+the lamp. Never enroll the cabin router's network name as the projector.
+
+1. With no command running, move the Mini's private binding from
+   `~/.openclaw/cabin-projector-wifi.sha256` to
+   `~/.openclaw/cabin-projector-wifi.quick.sha256` without overwriting an
+   existing backup. Verify `wifi-status` reports `unavailable` before saving
+   changes on the Epson.
+2. On the remote, open **Menu → Network → Network Configuration → Wireless
+   LAN**. Set **Connection Mode → Advanced**, use **Search Access Point**,
+   then select the **same main network as the Mini**. The Epson can use
+   2.4 GHz while the Mini uses 5 GHz. Use **WPA2-PSK** and enter the password
+   privately on the projector. Keep **DHCP** on. Save with **Complete**.
+   [Epson wireless security settings](https://files.support.epson.com/docid/cpd5/cpd52793/source/network/tasks/selecting_wireless_security_plhc2000_2030.html)
+3. Exit configuration. Check **Network → Net. Info – Wireless LAN** for
+   Advanced, antenna level and a cabin IP. Check the live status here
+   instead of using the manual address fields under **IP Settings**.
+   Verify the address against the router before testing
+   [Epson's read-only power query](https://www.epson.eu/en_EU/faq/KA-01646)
+   (`PWR?` over ESC/VP.net on TCP 3629). A DHCP lease, a timeout or a
+   missing network reply cannot establish the lamp state. Do not assume
+   the projector stays connected in standby.
+
+The first successful association was on a separate cabin subnet. Both router
+nodes saw the Epson and its DHCP lease, but the Mini timed out connecting
+to both the power service and Web Control. Check the network and subnet
+before debugging the protocol. [Starlink Guest mode](https://starlink.com/support/article/a76c4d68-2add-93dd-e5e1-6bb2d72623e6)
+isolates devices. A different subnet alone does not establish the router's
+isolation settings. Leave the router configuration alone.
+
+On December 21, 2026, both nodes identified the same projector after the
+viewer moved it to the Mini's main network. A direct Codex connection
+failed with “No route to host.” A single read from the Mini's logged-in
+Terminal completed the ESC/VP.net handshake and returned **`PWR=01`**
+while the viewer was using the projector. No power command or camera was
+needed. See the [attended power test](#what-was-verified) for standby
+behavior. Do not cache its current address or infer standby from silence.
+
+Before relying on LAN control, review the projector's separate
+[Remote and Web Control passwords](https://files.support.epson.com/docid/cpd5/cpd52793/source/network/tasks/selecting_wireless_network_settings_1775w.html)
+in **Network Configuration → Basic**. Set unique values privately if the
+factory defaults are still in use. Keep management on the trusted LAN.
+
+If the status screen shows zero bars and no IP, check **Info → Projector
+Info → Event ID**. During setup the Epson reported **089D**, a failed
+Wi-Fi key exchange. On a personal network, reselect the access point,
+verify WPA2-PSK, enter the passphrase privately and confirm both the
+keyboard and configuration screens. Leave DHCP enabled. **0898** indicates
+a separate address assignment problem. See [Epson's event codes, page
+134](https://files.support.epson.com/docid/cpd5/cpd52793.pdf#page=134)
+and [wireless troubleshooting](https://files.support.epson.com/docid/cpd5/cpd52793/source/troubleshooting/reference/problem_network_authentication.html).
+
+To roll back, restore **Quick** on the Epson and confirm the original
+broadcast while projecting. With commands idle, move the LAN binding
+aside privately and restore the saved Quick binding without overwriting
+any new one. Verify `present` while projecting before using guarded startup.
+Suspend the binding again if the check fails. Never reset the router or
+move the Mini to the projector's network for this procedure.
+
 ## How the power command travels
 
-The Mini sends a LAN command to the paired BroadLink RM4 Pro. The bridge
-emits the Epson remote's infrared frame. The acknowledgement ends at the
-bridge. HDMI reported the Epson online even while the projector was off.
-The Mini's Terminal reached the bridge when direct discovery from Codex
-reported “No route to host.” Use `cabin-projector --desktop status` to test
-that path without sending a key. Avoid retries after uncertain delivery.
+The Mini checks the [enrolled device](#private-lan-enrollment) on both
+router nodes, opens one ESC/VP.net connection and sends `PWR?`. It waits
+for the Epson's ready prompt before sending at most one
+[power command](https://www.epson.com.au/d/pub/epson/techtips/usersguide%20eb-17%20series.pdf#page=112)
+over that connection. A `standby` reply permits `PWR ON`. An `on` reply
+permits `PWR OFF`. The network commands leave input, mute and audio alone.
+
+The power and IR paths share a nonblocking lock. The Terminal worker
+checks that the caller is still waiting. A network write must begin within
+12 seconds. A wake attempt reserves the 90-second start guard before
+sending, even if its reply is lost. The Mini never switches to IR after
+attempting a network power command.
+
+| Power `outcome` | Meaning |
+| --- | --- |
+| `already_on` or `already_off` | The requested state was reported. No write. |
+| `transition` or `start_pending` | Allow warm-up or cooldown. Leave power alone. |
+| `skip_power` | An authorized lens check suggests projection. No write. |
+| `blocked` or `unavailable` | No Power was sent. Report the unresolved state and stop. |
+| `acknowledged` | The Epson accepted the network command or the bridge accepted the IR sequence. Check the separate verification result. |
+| `rejected` or `uncertain` | The Epson returned an error or delivery could not be confirmed. Never retry automatically. |
+
+`before` is the initial reading. `attempted` records whether the Mini
+attempted a write. Neither establishes the final state. Check `transport`
+for `lan` or `ir`. A missing result is uncertain. Never repeat the command.
+
+### Automatic IR fallback
+
+An explicit request for power or playback authorizes the appropriate IR
+fallback without a second question. The [controller](../openclaw/skills/cabin-projector/projector.py)
+makes this decision inside the same request. Status, verification and
+background activity never send IR.
+
+| `evidence` | Required observations | Automatic action |
+| --- | --- | --- |
+| `quiet` | Both nodes show the enrolled lease idle for at least 30 seconds, connection attempts fail before a handshake, and a fresh Kitchen frame matches standby. | One wake press. |
+| `absent` | Both healthy client lists omit the enrolled Epson and a fresh frame matches standby. | One wake press. |
+| `recent` | Both show activity within 5 seconds, connections fail before a handshake and an explicitly requested visual check matches projection. | Esc followed by one shutdown pair. |
+| `reply` | A complete power reading was received but the socket stopped responding before the ready prompt. A separate read confirms the same state. | Wake only from standby or shut down only from on. No camera needed. |
+
+For a camera decision the Mini rechecks both nodes after the still. The
+address and evidence must be unchanged. With a retained address, the
+second connection must also fail before connecting. A clean absence
+requires readable client IDs and a shared active main-network client on
+both nodes. A single miss, a stale lease alone, a refused connection,
+a bad handshake or contradictory readings cannot trigger a toggle.
+The 5- and 30-second idle thresholds are local safeguards. The camera
+comparison still has only two calibration samples.
+
+Automatic IR must fit within 30 seconds of the request, including capture,
+bridge discovery and confirmation. The Mini sends the learned Esc key
+before an automatic shutdown pair because [Epson's shutdown prompt](https://files.support.epson.com/docid/cpd5/cpd52793.pdf#page=65)
+accepts another key to cancel. It waits half a second before opening a new
+prompt. A missing Esc acknowledgement aborts the pair. The bridge cannot
+prove that the Epson saw the key. Never add a key or repeat a sequence.
 
 ## Turn off the Epson
 
-Use `cabin-projector shutdown` for an explicit, attended shutdown when the
-viewer confirms the Epson is fully on and no shutdown prompt is open. From
-Codex on the Mini, use the Terminal path instead.
+For a requested shutdown, run this **once**. The direct command needs
+no initial prompt question. If the viewer reports an open prompt or a
+transition, resolve that first. Leave a confirmed off projector alone.
 
 ```bash
-cabin-projector --desktop shutdown
+cabin-projector --desktop power-off --verify
 ```
 
-Run just one of these commands. Both use the same sequence. Power is a
-toggle, so an attempt to shut down a projector in standby can wake it.
+An acknowledged shutdown can take the radio offline before the
+[verification](#power-verification) checks. Report the acknowledgement
+and any uncertainty separately. Leave playback, HDMI and the AMBEO alone.
+
+### Direct IR controls
+
+Use these controls for a direct remote request or a viewer-supplied
+current state when the network is known to be unavailable. No extra
+permission is needed. Never append these commands to an automatic attempt.
+The Mini sends a LAN command to the paired BroadLink RM4 Pro. The bridge
+emits the Epson remote's infrared frame. Its acknowledgement ends at the
+bridge. HDMI reported the Epson online even while the projector was off.
+Use `cabin-projector --desktop status` to test the bridge without sending a key.
+
+For an attended IR shutdown, first confirm with the viewer that the Epson
+is fully on and no shutdown prompt is open. Run this command **once**.
+
+```bash
+cabin-projector --desktop shutdown --verify
+```
+
+Omit `--desktop` for direct bridge access. Bare `shutdown` sends the same
+pair without checking the result. Power is a toggle. A shutdown attempt
+in standby can wake the projector.
 
 | Current situation | Action |
 | --- | --- |
-| Viewer confirms the projector is off | Leave it off. |
-| State or prompt is uncertain | Ask before sending IR. |
+| Viewer requests shutdown and confirms the projector is off | Leave it off. |
+| State or prompt is uncertain | Leave the raw toggle alone. |
 | Viewer sees the shutdown prompt and wants to confirm | Send a single `power` press. Do not start a new pair. |
-| Viewer requests startup from standby | Send a single `power` press. |
+| Viewer requests wake from confirmed standby | Run `cabin-projector --desktop power` once. After warm-up, verify with `--desktop power-status`. |
 
 On December 21, waiting for a chat response let the shutdown prompt expire.
 The viewer explained that two presses in slow succession were needed.
-Two Power presses **2.7 seconds apart** worked with the viewer present, and
-the viewer confirmed the Epson was off. That was one observed success.
+Two Power presses **2.7 seconds apart** worked with the viewer present.
+The viewer confirmed the Epson was off.
 
 The [shutdown command](../openclaw/skills/cabin-projector/projector.py)
 discovers and authenticates the bridge once, then sends the same learned
@@ -131,18 +307,45 @@ acknowledgement stops the sequence. Interruption, a clock stall or a delay
 beyond 3 seconds skips the confirmation. The extra 300 ms is a local guard
 against late sends. The actual prompt timeout is unknown.
 
-Overlapping bridge commands are rejected. The command does not access the
-camera, control playback or change soundbar volume. Never add a third press,
-automatically repeat the command or try the other path after uncertainty.
-Ask the viewer what is visible before taking further action.
+Overlapping bridge commands are rejected. Shutdown leaves playback and
+soundbar volume alone. Never add a third press, automatically repeat the
+command or try the other path after uncertainty.
+Report any uncertainty and stop.
 
 On success, `acknowledged_presses` is 2 and `interval_ms` reports the measured
 spacing. `projector_power` stays `unknown` because the RM4 cannot observe
-the lamp. If the viewer hasn't confirmed shutdown, check `wifi-status`
-once after the pair. A disappearing broadcast supports shutdown. If it
-persists or the result is unclear, use an authorized visual check or ask
-the viewer. Neither signal identifies a shutdown prompt. Never use
-`startup` for verification or automatically repeat Power.
+the lamp.
+
+### Power verification
+
+Use `--verify` on the original request. After an acknowledged or uncertain
+network write, or both IR shutdown acknowledgements, the Mini checks
+power at 15 seconds and again at 30 seconds if needed. After an automatic
+IR wake the checks run at 30 and 65 seconds to allow Wi-Fi to rejoin.
+These read-only queries appear in `verification.power`. A reply matching the target ends
+the check early. With Quick restored, IR shutdown uses the enrolled
+broadcast and reports `verification.wifi`.
+
+For shutdown, append `--allow-camera` to the original command only if the
+viewer also requests visual confirmation and the
+[camera rules](#live-projector-check) permit it. This allows one check
+before IR on an unreachable active client or at about 40 seconds after
+an inconclusive shutdown. Wake verification only reads power. Observation
+expires after 90 seconds for IR wake and 60 seconds otherwise.
+
+| `verification.outcome` | Interpretation |
+| --- | --- |
+| `on` | The Epson reported on after wake. |
+| `still_off` | The Epson still reported standby after wake. Leave Power alone. |
+| `likely_off` | The Epson reports standby, the enrolled Quick broadcast is absent or the lens matches standby without conflicting evidence. |
+| `still_on` | The last power query returned on. Report this and stop. |
+| `transition` | The projector reports warm-up or cooldown. Leave Power alone. |
+| `still_visible` | The last scan still found the broadcast. Shutdown is unconfirmed. |
+| `still_projecting` | The lens appears lit. Shutdown likely failed. |
+| `inconclusive` or missing | Evidence is unclear, conflicting or interrupted. |
+
+None of these checks identifies an open prompt.
+Never repeat a power command or use `startup` for verification.
 
 ## Live projector check
 
@@ -155,9 +358,11 @@ cabin-projector camera-status
 
 The [projector skill](../openclaw/skills/cabin-projector/SKILL.md#live-projector-check)
 uses the same protected lens reader for a requested startup with unknown
-state, only if the Wi-Fi check failed to find a unique match and camera
-access is authorized. Do not add a separate capture to that flow. Honor
-camera opt-outs. For chat, the agent checks trusted one-to-one sender
+state, only if the power check was inconclusive and camera
+access is authorized. The shutdown fallback requires a **separate explicit
+request** for visual confirmation alongside the shutdown. Do not add a
+separate capture to either flow. Honor camera opt-outs. For chat, the
+agent checks trusted one-to-one sender
 metadata against the [Nest camera rules](../openclaw/skills/nest-camera/SKILL.md)
 before invoking the command. The local CLI cannot verify chat identity.
 An attended local test requires an explicit request. Never run on a timer,
@@ -202,9 +407,10 @@ cabin-projector inspect-frame --samples
 ```
 
 This replay reads no images and sends no IR. Each `sample_match` describes
-a past frame. Only `camera-status` and the explicitly authorized
-`startup --allow-camera` fallback can open a camera. Playback, bridge
-commands, Wi-Fi checks and offline replay never do.
+a past frame. Only `camera-status` and authorized fallbacks on `power-on`,
+`power-off`, `startup` or `shutdown --verify` with `--allow-camera`
+can open a camera. Playback, individual remote keys, Wi-Fi checks and
+offline replay never do.
 
 Without `--samples`, the [Swift reader](../openclaw/skills/cabin-projector/inspect-frame.swift)
 accepts one existing image on standard input. It measures the lens, its
@@ -231,7 +437,7 @@ for both samples. Only the measurements remain.
 Lens contrast separated this pair even though the ambient reading changed
 by only one level. A single bright pixel could still be a reflection.
 The wall varied with the scene. The [Epson light guide](https://files.support.epson.com/docid/cpd5/cpd52793/source/troubleshooting/reference/light_status/problem_light_status_pl1780w_1795f.html)
-for the possible 1795F family distinguishes the power and Status lights.
+for the 1795F distinguishes the power and Status lights.
 Power can stay blue in standby. A still cannot rule out flashing.
 
 The provisional comparison uses the two measurements above. It checks the
@@ -269,25 +475,45 @@ native 640 × 360 JPEGs before pursuing a separate mobile integration.
 - In Google Home, look under **Living Room** for the Epson added through
   BroadLink. The owner confirmed “Hey Google, turn the projector off” worked.
   Turning it on by voice still needs an attended test.
-- In OpenClaw, ask “Open the cabin projector menu” or “Press HDMI/Video on
-  the Epson.” The [cabin-projector skill](../openclaw/skills/cabin-projector/SKILL.md)
+- In OpenClaw, ask “Is the cabin Epson on?” or “Turn off the projector.”
+  The [cabin-projector skill](../openclaw/skills/cabin-projector/SKILL.md)
   runs locally on the cabin Mac mini. From a trusted machine, check the bridge
   with `ssh dylans-mac-mini /opt/homebrew/bin/cabin-projector status`.
 - The RM4 previously supplied [Crosstown Samsung IR wake](samsung-tv-developer-control.md).
   The Samsung network wake path remains available. Keep the two remotes separate.
 
-The Mini discovers the enrolled RM4 on the cabin LAN and authenticates before
-each request. An online bridge tells you nothing about projector power.
-For Power, follow the [attended shutdown procedure](#turn-off-the-epson).
-The command for a single button press remains `power`.
+The Mini discovers and authenticates the RM4 only for bridge requests.
+An online bridge tells you nothing about projector power.
 
 ## What was verified
 
+On December 21, 2026, in Advanced mode, the Epson reported on and
+acknowledged one `PWR OFF`. Both follow-up reads were inconclusive. The
+router still showed a lease. The wake check also got no reply, so the
+Mini sent **no** `PWR ON`. The viewer confirmed full shutdown and approved
+one IR Power press. After warm-up the Epson again returned **`PWR=01`**.
+This test used no camera, input, mute, volume or playback commands.
+
+The viewer found no **Standby Mode** under **ECO**. This agrees with
+[Epson's ECO menu guide](https://files.support.epson.com/docid/cpd5/cpd52793/source/menus/reference/pl1780w_1795f/menu_eco_settings_pl1780w_1795f.html).
+The [1795F support FAQ](https://epson.com/faq/SPT_V11H796020~faq-000089f-pl1785w_1795f?faq_cat=faq-8796127635532)
+mentions **Communication On** for browser access in standby. Wi-Fi wake
+remains unverified on this unit. The combined automatic IR decision and
+Esc before the shutdown pair have been checked offline. The live test
+used a separately requested wake.
+
 The owner saw Menu open after the Mini sent one IR command and confirmed
-the single-press startup and two-press shutdown. The new combined command
-was tested with a simulated bridge. To verify it on hardware, wait for a
-requested, attended shutdown, check both acknowledgements and the reported
-interval, then have the viewer confirm that projection ended.
+the single-press startup and two-press shutdown. In a subsequent attended
+Quick-mode test on December 21, 2026, the RM4 acknowledged a **2.708 s**
+pair. The broadcast remained visible at +11 s and the viewer still saw
+projection with no prompt. A separately authorized **2.707 s** pair was
+followed by an absent broadcast at +13 s. Timing alone did not separate
+the two outcomes.
+
+After five minutes, a fresh Wi-Fi miss and Kitchen standby match allowed
+one guarded Power press at +5 min 39 s from the second pair. Wi-Fi was
+still absent 21 seconds after startup and visible at 64 seconds. There
+was no observation in between. That delay motivated the 90-second guard.
 
 The following 13 buttons produced matching repeated frames from the handheld
 remote. The other local commands still need an on-screen check. Each frame
@@ -322,7 +548,36 @@ guess which way is plus.
 3. When someone is watching the projected image, test a single step and
    ask whether sharpness changed before sending another.
 
+## Private LAN enrollment
+
+The Mini stores one owner-only fingerprint outside Git in
+`~/.openclaw/cabin-projector-lan.sha256`. The archived Quick binding stays
+in place. Either file disables the old broadcast path even if a stale
+Quick binding remains. The LAN reader uses the existing
+[Starlink query helper](../openclaw/bin/presence-cabin-mesh-enroll) and
+`grpcurl`. It reads only the client lists, with no presence enrollment,
+presence state or router changes.
+
+For a replacement Mini, verify the address on the live **Net. Info**
+screen and check the same device on the primary and mesh nodes. Both
+must independently identify one main-network client at that address with
+the same 64-character lowercase hexadecimal `captiveClientId`. The MAC
+field is partially masked. Never identify the projector from the vendor,
+name or address alone. Store only the lowercase SHA-256 hex digest of the
+client ID's ASCII text with an optional trailing newline. Use an exclusively
+created, single-link regular file owned by the Mini user with mode `0600`.
+Keep identifiers, network names and fingerprints out of logs and Git.
+
+Every read repeats the lookup. The nodes must agree on one address on
+the Mini's directly attached subnet, with a DHCP lease and Wi-Fi metrics.
+Changes of identity, inconsistent reports, routing through a gateway,
+protocol errors, timeouts and unknown reply codes all leave power unknown.
+Recheck enrollment locally after a router change. Never fall back to a
+cached address. No periodic checks run.
+
 ## Private Wi-Fi enrollment
+
+This enrollment is for **Quick mode only**. Keep it suspended in Advanced.
 
 The enrolled fingerprint lives outside the checkout at
 `~/.openclaw/cabin-projector-wifi.sha256`. Store only the lowercase SHA-256
@@ -370,12 +625,12 @@ uv venv --python 3.12 "$envdir"
 uv pip install --python "$envdir/bin/python" -r openclaw/skills/cabin-projector/requirements.txt
 python3 -B -m unittest openclaw/tests/test_{cabin_projector,cabin_lens,cabin_youtube,nest_camera_image,nest_camera_capture_safety,nest_oauth}.py
 cabin-projector inspect-frame --samples
-cabin-projector wifi-status
+cabin-projector --desktop power-status --help
 cabin-projector status
 ```
 
-The tests and replay are offline. The Wi-Fi check uses the private enrollment
-above. The last command checks only the bridge.
+The tests, replay and help are offline. The last command checks only the
+bridge. Use a live power query only for a requested check.
 Deploy the matching `nest-camera-image`, `cabin-projector` wrapper and
 projector skill together. To check the installed interface without capture,
 run `cabin-projector camera-status --help`. A live test requires the separate

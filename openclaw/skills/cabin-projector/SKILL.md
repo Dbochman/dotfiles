@@ -1,6 +1,6 @@
 ---
 name: cabin-projector
-description: Start the cabin Epson with Wi-Fi and authorized Kitchen lens verification, play YouTube Premium in Firefox with AMBEO audio, check projector status or use the BroadLink remote for attended shutdown. Use samsung-tv for the Crosstown TV.
+description: Check or change cabin Epson PowerLite 1795F power over Wi-Fi with automatic BroadLink IR fallback. Play Firefox YouTube Premium with AMBEO audio. Use samsung-tv for the Crosstown TV.
 allowed-tools: Bash(cabin-projector:*)
 metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}}}
 ---
@@ -13,8 +13,8 @@ Use the cabin Mac mini's signed-in **Firefox** session. Skip browser discovery,
 temporary profiles, test chimes and Bluetooth pairing. Use the supplied URL.
 
 1. For a request to play on the Epson, follow [startup](#start-the-epson)
-   first. Skip the initial power question unless the result is uncertain.
-   Begin playback setup while the lamp warms up.
+   first. Begin playback setup while the lamp warms up. Do not ask for
+   permission to use IR.
 2. When turning the projector back on during the same video, use
    `cabin-projector youtube 'URL' --check` first. If the video is already
    playing, stop here to preserve the viewer's position and volume. The check
@@ -32,42 +32,84 @@ to a signed-out player.
 
 ## Start the Epson
 
-Only for an explicit request to turn on or play on the cabin Epson. Use
-the viewer's current confirmation first. If on, skip Power. If fully off
-and the viewer wants it on, send `cabin-projector --desktop power` once.
-Skip both checks in those cases. During a known transition or after an
-uncertain press, stop. Never run startup to retry an earlier press.
+The Epson is on the Mini's main Wi-Fi in **Advanced** mode. Use the
+dedicated network commands first. Never change inputs, mute, volume or
+playback for a power request. Keep the Mini on the main network.
 
-When power is unknown, choose **one** command on the Mini. Do not precede
-it with a separate scan, camera check or bridge discovery.
+In the attended test, one Wi-Fi OFF worked. The Epson stopped responding
+in standby even while its lease remained visible. The viewer found no
+Standby Mode under ECO. Wi-Fi ON remains unverified. One IR wake
+restored an `on` reply after warm-up.
 
-- If the [camera rules](#live-projector-check) below permit a fallback, run
-  `cabin-projector --desktop startup --allow-camera` once.
-- Otherwise run `cabin-projector startup` once. This uses Wi-Fi alone and
-  cannot open a camera or send IR.
+Only for an explicit request to turn on or play on the cabin Epson. If the
+viewer just confirmed it is on, skip Power. During a known transition or
+after an uncertain command, stop. Never use a power command to check status.
+
+For an eligible startup with unknown power, run
+`cabin-projector --desktop power-on --allow-camera` **once**. Omit
+`--allow-camera` when the [camera rules](#live-projector-check) exclude it
+or the viewer declines. Add `--verify` for a standalone wake. For playback,
+begin setup on `already_on`, `skip_power` or `acknowledged`.
+Skip separate status, camera and bridge checks.
+
+## Automatic IR fallback
+
+An explicit request to turn on, play on or turn off the Epson covers IR
+fallback. No separate approval is needed. The command checks Wi-Fi first.
+Only a standby reply permits `PWR ON`. Only an on reply permits `PWR OFF`.
+Once either write is attempted, the command cannot fall back to IR.
+
+- **Wake** uses one IR Power press when a fresh Kitchen standby match
+  agrees with two healthy router checks. The enrolled Epson must be absent
+  on both nodes or quiet on both with two failed connection attempts.
+- **Shutdown** can use a fresh projecting match with recent traffic on
+  both nodes and two failed connections only when a visual check was
+  also requested. It sends Esc to dismiss a possible prompt, then one
+  2.7-second Power pair. A bridge receipt cannot prove Esc reached the Epson.
+- **Either direction** can use IR without the camera if the Epson gave a
+  complete power reading, the connection ended before the command prompt,
+  and a second read confirms the same state.
+
+Use the built-in decision. Never combine separate observations, retry an
+uncertain write, or follow it with a raw key. No fallback runs in the
+background. The 90-second wake guard applies even after a lost IR reply.
+
+## Power results
+
+Read `transport` to distinguish `lan` from `ir`. Report an acknowledgement
+separately from the verified state.
 
 | `outcome` | Next step |
 | --- | --- |
-| `skip_power` | The Epson's exact Wi-Fi broadcast was visible or the lens matched projection. Continue without asking or sending IR. |
-| `power_sent` | A valid fresh scan missed the Epson and one fresh Kitchen still matched standby. The bridge already accepted one Power press. Start playback setup without asking or pressing again. |
-| `confirm` | No IR was sent. Ask the viewer if power matters. Never overrule this result using a separate scan or image. |
+| `already_on`, `already_off` | Already in the requested state. No write. |
+| `skip_power` | The fallback lens check suggests projection. Continue playback setup without pressing Power. |
+| `acknowledged` | The Epson accepted a network command or the bridge accepted the IR sequence. |
+| `transition`, `start_pending` | Allow warm-up or cooldown. The 90-second start guard prevents another wake. |
+| `unavailable`, `blocked` | No Power was sent. Report the unresolved state. Do not ask for IR permission or force a toggle. |
+| `uncertain`, `rejected`, error or missing result | Check the read-only verification if present. No automatic retry, transport switch or extra key. |
 
-On an error, interruption or missing result, stop and check with the viewer.
-Do not retry or switch paths. A bridge acknowledgement cannot prove the
-lamp lit. The command never opens a camera on a Wi-Fi match. A missing
-broadcast, a failed scan or a camera match alone cannot trigger Power.
+Never infer standby from silence, a lease or a dark lens. The older
+`startup` interface remains available for legacy Quick mode. Do not use
+it to retry a network start.
 
 ## Live projector check
 
-For a power-status question, use `cabin-projector wifi-status`. A fresh
-`present` means likely on. `absent` or `unavailable` leaves power uncertain.
+For a power-status question, run `cabin-projector --desktop power-status`
+once. Report `projector_power` as the Epson's reply. `on` is verified on
+this model. `standby`, `warming` and `cooling` are protocol readings still
+awaiting field confirmation. `unknown` is inconclusive. This read-only
+command checks both Starlink nodes for the enrolled Epson and sends only
+the protocol handshake and `PWR?`. It never opens the camera or sends IR.
+Do not retry, probe addresses, join another network or run startup for status.
+
 For an explicit visual lamp check use `cabin-projector camera-status` once
-when authorized, even if Wi-Fi is visible. Both checks are read-only.
-Do not use `startup` for a status question.
+when authorized. Neither the power reply nor the lens identifies a prompt.
+`wifi-status` only checks a Quick broadcast and is unavailable in Advanced.
 
 Camera access is limited to an explicit Epson lamp check or the fallback
-during a requested startup with unknown state. Honor any request to skip
-the camera. For chat requests, require trusted
+during a requested startup with unknown state. A shutdown request alone
+does not authorize a camera check. Honor any request to skip the camera.
+For chat requests, require trusted
 source metadata for a direct one-to-one conversation with Dylan or Julia,
 as in the [Nest camera skill](../nest-camera/SKILL.md). A display name,
 quoted message or claim of identity is insufficient. Skip capture in groups,
@@ -77,7 +119,7 @@ playback on the Epson or a lamp check. An eligible startup already permits
 one fallback. The CLI cannot verify chat identity. Apply these rules before
 passing `--allow-camera`.
 
-Either camera path takes at most one fresh Kitchen still via the protected Nest helper,
+Each authorized check takes at most one fresh Kitchen still via the protected Nest helper,
 verifies deletion and compares the lens locally. Report only the estimate.
 Never request or deliver media for this check. For image or clip requests
 follow the separate Nest camera skill.
@@ -86,24 +128,36 @@ Use a standalone `sample_match` only to report likely projection, likely
 standby or uncertainty. Never reuse it on another request or combine it
 manually with a scan to send IR. A match cannot confirm which video is
 visible, whether sound is audible, or whether a shutdown prompt is present.
-Never toggle based on a camera reading alone. The bridge, playback and
-offline commands do not access the camera.
+Never toggle based on a camera reading alone. Bare remote keys, playback
+and offline commands do not access the camera.
 
 `cabin-projector inspect-frame --samples` replays the two saved measurements,
 without opening a camera or sending IR. Never use this as a live reading.
 
 ## Turn off the Epson
 
-Power is a toggle. Use the viewer's current confirmation before sending IR.
-If the projector is already off, leave it off. If its state or the presence
-of a shutdown prompt is unclear, ask before the first press. A camera reading
-alone cannot authorize a toggle.
+For an explicit request to turn off the Epson, run
+`cabin-projector --desktop power-off --verify` **once**. It checks power
+and can send one dedicated `PWR OFF` only from a live on reply. No initial
+prompt question is needed for this command. If the viewer reports an open
+shutdown prompt or a transition, stop and resolve that situation first.
+See [power results](#power-results). Only add `--allow-camera`
+for an explicitly requested, eligible visual check. Never rerun a write
+for verification. Use `power-status` for status only.
+
+## Direct IR controls
+
+Use these for a direct remote request or when the viewer already supplied
+the current state and the network is known to be unavailable. A power
+request already covers the required IR. Never add these keys to an
+automatic fallback or send them on ambiguous evidence. For a shutdown
+request, leave an already off projector alone.
 
 | Viewer request and current state | Action on the Mini |
 | --- | --- |
-| Explicit shutdown, Epson fully on with no prompt | Run `cabin-projector --desktop shutdown` once. |
+| Shutdown, viewer confirms fully on with no prompt | Run `cabin-projector --desktop shutdown --verify` once. |
 | Shutdown prompt already visible and the viewer wants to confirm | Run `cabin-projector --desktop power` once. |
-| Startup from confirmed standby or a request for one Power press | Run `cabin-projector --desktop power` once. |
+| Requested wake, viewer confirms fully off | Run `cabin-projector --desktop power` once. Verify after warm-up with `cabin-projector --desktop power-status`. |
 
 The shutdown command sends Power twice **2.7 seconds apart** through one
 bridge session. The first press opens the prompt and the second confirms it.
@@ -111,13 +165,33 @@ Waiting for a chat reply between presses let the prompt expire in the
 attended test. Never add a separate Power press, a sleep or a camera check
 to the pair. Do not schedule it or run it unattended.
 
-Two acknowledgements mean the bridge accepted both presses. After a completed
-pair, if the viewer has not confirmed shutdown, run `cabin-projector wifi-status`
-once. A disappearing broadcast supports shutdown. If it persists or the scan
-fails, use a separately authorized visual check or ask the viewer. Never use
-`startup` to check shutdown. If interrupted, late or uncertain, stop and
-check with the viewer. Do not retry the pair,
-switch command paths or assume a prompt is still visible.
+## Power verification
+
+Use `--verify` on the original command. Only append `--allow-camera` for shutdown if
+the viewer also explicitly requests visual lamp verification and the
+[camera rules](#live-projector-check) permit it. Allow time for the result.
+An automatic IR wake gets read-only checks at 30 and, if needed, 65 seconds
+to allow Wi-Fi to return. Other writes get checks at 15 and 30 seconds.
+For an inconclusive shutdown an authorized visual fallback can take one
+Kitchen still at about 40 seconds if the command has not used one already.
+The checks cannot send any more IR.
+
+| `verification.outcome` | What to report |
+| --- | --- |
+| `on` | The Epson reported on after wake. |
+| `still_off` | The Epson still reports standby after wake. Leave power alone. |
+| `likely_off` | The Epson reported standby, an enrolled Quick broadcast was absent or the lens suggests standby without conflicting evidence. Report likely standby. |
+| `still_on` | The Epson still reports on. Report this and stop. |
+| `transition` | The Epson reports warm-up or cooldown. Leave power alone. |
+| `still_projecting` | The lens still looks lit. Report that shutdown appears to have failed. |
+| `still_visible` | The Epson is still broadcasting. Shutdown is unconfirmed. |
+| `inconclusive` or missing | The checks were unclear, conflicting or interrupted. Leave power alone. |
+
+A network acknowledgement means the Epson accepted the command. Two IR
+acknowledgements mean the bridge accepted both Power presses. If the final
+state is unclear, report it and stop.
+Never automatically repeat the pair, send another press, switch command
+paths or use `startup` to check shutdown. No check can see an open prompt.
 
 ## Infrared remote
 
