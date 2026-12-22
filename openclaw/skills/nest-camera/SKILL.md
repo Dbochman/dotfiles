@@ -11,6 +11,11 @@ Capture fresh, ephemeral stills or short live clips through the protected
 exact-resource camera configuration. Keep this request path separate from
 automatic Nest event monitoring and presence mode.
 
+For a cabin Epson lamp check, use the separate
+[projector procedure](../cabin-projector/SKILL.md#live-projector-check).
+It requires a verified direct sender for chat requests and returns only a
+lens estimate. A projector request never authorizes sending an image or clip.
+
 The production helper routes through `nest-agent` and the separate agent camera
 policy. Authentication or binding failure must stop capture; never retry using
 conventional `nest` credentials or the event listener’s resource identifiers.

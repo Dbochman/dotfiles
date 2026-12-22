@@ -82,6 +82,64 @@ class NestCameraImageTests(unittest.TestCase):
         fake.chmod(0o700)
         return fake
 
+    def test_projector_handoff_retires_one_protected_kitchen_still(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir, mock.patch.dict(os.environ, {"HOME": tempdir}):
+            root = Path(tempdir)
+            binary = root / ".openclaw/bin/nest-agent"
+            binary.parent.mkdir(parents=True, mode=0o700)
+            self.make_fake_nest(root).rename(binary)
+            with mock.patch.object(self.helper, "_routed_nest_binary", return_value=binary), \
+                    mock.patch.object(self.helper, "spawn_cleanup_reaper") as reaper, \
+                    mock.patch.object(self.helper, "cleanup_image", wraps=self.helper.cleanup_image) as cleanup:
+                self.assertEqual(self.helper.capture_projector_frame(), JPEG)
+            reaper.assert_called_once()
+            token, directory = reaper.call_args.args
+            cleanup.assert_called_once_with(token)
+            self.assertEqual(json.loads(binary.with_suffix(".log").read_text()),
+                             ["camera", "snap-config", "Kitchen", str(directory / (token + ".jpg"))])
+            self.assertEqual(list(directory.iterdir()), [])
+
+    def test_projector_rejects_conventional_routing_before_capture(self) -> None:
+        with mock.patch.object(self.helper, "_nest_binary", return_value=Path("/bin/nest")), \
+                mock.patch.object(self.helper, "_capture_still") as capture:
+            with self.assertRaises(self.helper.PublicError):
+                self.helper.capture_projector_frame()
+            capture.assert_not_called()
+
+    def test_interrupted_still_is_removed_before_reaper_is_armed(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            root = Path(tempdir)
+            media = root / "media"
+            reaper = mock.Mock(side_effect=KeyboardInterrupt)
+            with self.assertRaises(KeyboardInterrupt):
+                self.helper.capture_image("Kitchen", media_directory=media,
+                                          nest_binary=self.make_fake_nest(root), reaper=reaper)
+            reaper.assert_called_once()
+            self.assertEqual(list(media.iterdir()), [])
+
+    def test_projector_withholds_frame_when_cleanup_fails(self) -> None:
+        binary = Path.home() / ".openclaw/bin/nest-agent"
+        receipt = {"cleanupToken": "a" * 48}
+        with mock.patch.object(self.helper, "_nest_binary", return_value=binary), \
+                mock.patch.object(self.helper, "_capture_still", return_value=(receipt, JPEG)) as capture, \
+                mock.patch.object(self.helper, "cleanup_image", side_effect=self.helper.PublicError) as cleanup:
+            with self.assertRaises(self.helper.PublicError):
+                self.helper.capture_projector_frame()
+            capture.assert_called_once_with("Kitchen", None, binary, self.helper.spawn_cleanup_reaper)
+            cleanup.assert_called_once_with(receipt["cleanupToken"])
+
+    def test_projector_checks_that_cleanup_really_removed_the_file(self) -> None:
+        binary = Path.home() / ".openclaw/bin/nest-agent"
+        with tempfile.TemporaryDirectory() as tempdir:
+            image = Path(tempdir) / "test.jpg"
+            image.write_bytes(JPEG)
+            receipt = {"cleanupToken": "a" * 48, "mediaPath": str(image)}
+            with mock.patch.object(self.helper, "_nest_binary", return_value=binary), \
+                    mock.patch.object(self.helper, "_capture_still", return_value=(receipt, JPEG)), \
+                    mock.patch.object(self.helper, "cleanup_image"):
+                with self.assertRaises(self.helper.PublicError):
+                    self.helper.capture_projector_frame()
+
     def test_capture_uses_exact_alias_and_returns_only_safe_fields(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:
             root = Path(tempdir)

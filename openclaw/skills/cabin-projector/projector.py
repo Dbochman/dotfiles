@@ -118,7 +118,8 @@ def desktop(action: str) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog="See also: cabin-projector youtube --help",
+        epilog=("Other commands: youtube, inspect-frame (offline), camera-status "
+                "(one authorized Kitchen still). Append --help for details."),
     )
     parser.add_argument("action", choices=["status", *KEYS])
     parser.add_argument("--desktop", action="store_true", help="Run status or power via the Mini's Terminal")

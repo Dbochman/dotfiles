@@ -228,7 +228,7 @@ def _looks_like_jpeg(payload: bytes) -> bool:
 
 def _verify_image(
     descriptor: int, filename: str, capture_started_ns: int
-) -> None:
+) -> bytes:
     try:
         metadata = os.stat(filename, dir_fd=descriptor, follow_symlinks=False)
     except OSError as error:
@@ -280,6 +280,7 @@ def _verify_image(
         raise PublicError("Captured camera image is invalid") from error
     if len(payload) != metadata.st_size or not _looks_like_jpeg(payload):
         raise PublicError("Captured camera image is invalid")
+    return payload
 
 
 def _looks_like_mp4(payload: bytes) -> bool:
@@ -496,6 +497,31 @@ def capture_image(
     nest_binary: Path | None = None,
     reaper: Callable[[str, Path], None] = spawn_cleanup_reaper,
 ) -> dict[str, str]:
+    receipt, _ = _capture_still(alias, media_directory, nest_binary, reaper)
+    return receipt
+
+
+def capture_projector_frame() -> bytes:
+    """Private in-process handoff. Retire the one Kitchen JPEG before analysis."""
+    binary = _nest_binary()
+    if binary != Path.home() / ".openclaw" / "bin" / "nest-agent":
+        raise PublicError("Agent camera routing is unavailable")
+    receipt, payload = _capture_still("Kitchen", None, binary, spawn_cleanup_reaper)
+    # The crash reaper is already armed. Withhold the frame if cleanup fails.
+    cleanup_image(receipt["cleanupToken"])
+    try:
+        os.lstat(receipt["mediaPath"])
+    except FileNotFoundError:
+        return payload
+    raise PublicError("Projector frame cleanup could not be verified")
+
+
+def _capture_still(
+    alias: str,
+    media_directory: Path | None,
+    nest_binary: Path | None,
+    reaper: Callable[[str, Path], None],
+) -> tuple[dict[str, str], bytes]:
     if alias not in ALLOWED_ALIASES:
         raise PublicError("Unknown camera alias")
     directory = media_directory or _media_directory()
@@ -531,7 +557,7 @@ def capture_image(
             directory, descriptor
         ):
             raise PublicError("Camera image capture failed")
-        _verify_image(descriptor, filename, capture_started_ns)
+        payload = _verify_image(descriptor, filename, capture_started_ns)
         try:
             reaper(token, directory)
         except PublicError:
@@ -542,8 +568,9 @@ def capture_image(
             "alias": alias,
             "mediaPath": str(output_path),
             "cleanupToken": token,
-        }
-    except Exception:
+        }, payload
+    except (Exception, KeyboardInterrupt):
+        # An interrupt can arrive after publication but before the reaper starts.
         _safe_unlink(descriptor, filename)
         raise
     finally:

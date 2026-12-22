@@ -7,8 +7,8 @@ projector model has not been confirmed.
 ## Play YouTube on the Epson and AMBEO
 
 Use the logged-in cabin Mac mini. If the Epson is already on, go straight to
-playback. If the state is unknown, ask the viewer. If the viewer confirms
-it is off and wants it on, send
+playback. If the state is unknown, use the [live check](#live-projector-check)
+when authorized. If it is confirmed off and the viewer wants it on, send
 `cabin-projector --desktop power` once. The command discovers and authenticates
 the bridge, so a separate status check is optional. Begin setup during warm-up.
 Set `video_url` to the viewer's HTTPS YouTube link and run the playback command.
@@ -46,6 +46,125 @@ two presses in slow succession. With the viewer present, two acknowledged
 presses **2.7 seconds apart** worked. The viewer confirmed the Epson was off.
 This timing is a single observation. Use the prompt and viewer confirmation
 to guide shutdown. Never send a second press for startup.
+
+## Live projector check
+
+On the cabin Mini, run the following command for a single authorized check.
+
+```bash
+cabin-projector camera-status
+```
+
+The [projector skill](../openclaw/skills/cabin-projector/SKILL.md#live-projector-check)
+uses this once for an explicit Epson lamp check or an Epson startup with
+unknown power state. Skip it when the viewer already confirmed the state or
+declined camera access. For chat, the agent checks trusted one-to-one sender
+metadata against the [Nest camera rules](../openclaw/skills/nest-camera/SKILL.md)
+before invoking the command. The local CLI cannot verify chat identity.
+An attended local test requires an explicit request. Never run on a timer,
+in a group, for an unverified sender or for a general home status query.
+
+| Result | Startup behavior |
+| --- | --- |
+| `projecting` | Skip Power and continue playback setup. |
+| `standby` | Ask the viewer to confirm before toggling. An obscured lens can also look dark. |
+| `inconclusive`, skipped or failed | Ask if the answer affects power control. Do not automatically retry. |
+
+The command uses the [Nest helper](../openclaw/bin/nest-camera-image)
+in process. It requires the protected [agent route](../openclaw/NEST-OAUTH.md)
+and the exact **Kitchen** alias. Both Living Room cameras are at Crosstown.
+The helper validates one fresh owner-only JPEG, arms its normal crash cleanup,
+removes the file and verifies its absence before passing the bytes to the
+local Swift reader. The result excludes media, identifiers, paths and tokens.
+No media is sent or cached. The command never sends IR or changes playback.
+
+`frame_retired: true` means deletion was verified. A completed comparison
+returns exit code 0, including an inconclusive match. Capture, cleanup and
+reader failures return exit code 1 with a safe reason. Use only the current
+`sample_match` as visual evidence. The bridge has no lamp telemetry, so
+`projector_power` stays `unknown`. A lens match cannot establish which video
+is visible or whether a shutdown prompt is present.
+
+On December 21, 2026, after the viewer confirmed the picture had returned,
+one live check on the installed Mini took **10.5 seconds** and reported
+`projecting` with a contrast of **182**. Deletion was verified and no IR
+was sent. The standby test used the earlier confirmed measurement.
+
+## Kitchen camera calibration
+
+On December 21, 2026 the viewer confirmed projection and later shutdown. The
+Kitchen camera sees both the wall and projector. The viewer's 2056 × 1156
+PNG established the locations only. Use original helper JPEGs to compare
+operating states. A screenshot has different scaling and color processing.
+
+Run the [offline comparison](../openclaw/skills/cabin-projector/lens.py)
+on the two saved measurements with this command.
+
+```bash
+cabin-projector inspect-frame --samples
+```
+
+This replay reads no images and sends no IR. Each `sample_match` describes
+a past frame. The `youtube`, `status`, `power` and `inspect-frame` commands
+never open a camera. Only the separate `camera-status` command captures.
+
+Without `--samples`, the [Swift reader](../openclaw/skills/cabin-projector/inspect-frame.swift)
+accepts one existing image on standard input. It measures the lens, its
+surroundings, an indicator and two patches of wall in memory. The comparison
+assumes unchanged framing. Cropping or moving the camera invalidates the
+sample locations, even when dimensions stay the same.
+
+| Measurement | Projecting | Standby |
+| --- | ---: | ---: |
+| Native JPEG size | 640 × 360 | 640 × 360 |
+| Capture time | 9.5 seconds | 9.4 seconds |
+| Lens peak brightness (0–255) | 208 | 43 |
+| Mean brightness around the lens | 26 | 27 |
+| Lens peak minus nearby mean | **182** | **16** |
+| Bright neutral pixels in the lens area | 1 of 30 | 0 of 30 |
+| Bright neutral pixels around the lens | 0 | 0 |
+| Peak blue excess near the indicator | 0 | 0 |
+| Wall minus nearby wall, mean R/G/B | −36, −17, +3 | −27, −32, −33 |
+
+The Swift reader produced these measurements. An independent decode of the
+standby JPEG gave a lens peak of 44 and nearby mean of 26. Cleanup succeeded
+for both samples. Only the measurements remain.
+
+Lens contrast separated this pair even though the ambient reading changed
+by only one level. A single bright pixel could still be a reflection.
+The wall varied with the scene. The [Epson light guide](https://files.support.epson.com/docid/cpd5/cpd52793/source/troubleshooting/reference/light_status/problem_light_status_pl1780w_1795f.html)
+for the possible 1795F family distinguishes the power and Status lights.
+Power can stay blue in standby. A still cannot rule out flashing.
+
+The provisional comparison uses the two measurements above. It checks the
+640 × 360 JPEG geometry, the 30-pixel lens region and the bright pixel
+counts. It rejects saturated peaks, nearby highlights and backgrounds that
+differ by more than half the reference mean. The contrast tolerance is the
+smaller of a quarter of the gap between the two samples and half the reference
+contrast, rounded down. This gives **141–223** for projecting and **8–24**
+for standby. Other contrasts or conflicting cues return `inconclusive`.
+Replaying the calibration pair tests the implementation. Accuracy under
+other lighting is unknown. The result never authorizes a power press.
+
+The [capture helper](../openclaw/bin/nest-camera-snap.py) uses the first
+decoded WebRTC frame for a still. During a separate 15-second test on
+December 21, all 169 incoming frames measured **640 × 360** before encoding.
+The Mini measured dimensions only, saved no media and received the stream
+stop acknowledgement. Waiting for later frames did not improve resolution.
+
+The owner confirmed [Google Home bandwidth usage](https://support.google.com/googlehome/answer/9218596?hl=en)
+was already **Max**. The Mini offered no explicit 360p limit and its decoder
+preserved 1280 × 720 in an offline test. The observed 360p stream does not
+establish a hardware ceiling.
+
+Kitchen reported WebRTC only. [Google Device Access](https://developers.google.com/nest/device-access/traits/device/camera-live-stream)
+omits the maximum resolution for WebRTC and provides no explicit resolution
+selector for this command. The separate Google Home APIs for
+[iOS](https://developers.home.google.com/apis/ios/device/camera) and
+[Android](https://developers.home.google.com/apis/android/device/camera)
+can query supported stream qualities and request one per session. Kitchen's
+available options through those APIs are unverified. For now, compare the
+native 640 × 360 JPEGs before pursuing a separate mobile integration.
 
 ## How to use it
 
@@ -111,9 +230,17 @@ dotfiles root.
 envdir="$HOME/.openclaw/venvs/cabin-projector"
 uv venv --python 3.12 "$envdir"
 uv pip install --python "$envdir/bin/python" -r openclaw/skills/cabin-projector/requirements.txt
-python3 -B -m unittest openclaw/tests/test_cabin_{projector,youtube}.py
+python3 -B -m unittest openclaw/tests/test_{cabin_projector,cabin_lens,cabin_youtube,nest_camera_image,nest_camera_capture_safety,nest_oauth}.py
+cabin-projector inspect-frame --samples
 cabin-projector status
 ```
+
+The tests and replay are offline. The last command checks only the bridge.
+Deploy the matching `nest-camera-image`, `cabin-projector` wrapper and
+projector skill together. To check the installed interface without capture,
+run `cabin-projector camera-status --help`. A live test requires the separate
+authorization above. Check for `frame_retired: true` and `sent: null` and
+compare the estimate with the viewer's observation.
 
 If discovery fails, confirm the Mini and RM4 are on the same cabin LAN and
 local control is still available. Preserve the existing pairing and Google
