@@ -639,13 +639,23 @@ def desktop(action: str, *, allow_camera=False) -> dict:
     needs_caller = action == "startup" or action in LAN_ACTIONS
     with tempfile.TemporaryDirectory(prefix="epson-") as directory, ExitStack() as caller:
         root = Path(directory)
-        command = root / "epson.command"
+        # Terminal uses the .command basename as the tab's custom title.
+        # A TTY can be reused while an earlier finished window is still open.
+        command = root / f"{root.name}.command"
         environment = "export CABIN_PROJECTOR_DESKTOP_START=1\n" if needs_caller else ""
         # Consume the file before sending. Reopening the Terminal window
         # cannot replay a power toggle, even if the acknowledgement is lost.
         command.write_text(
-            '#!/bin/bash\ncd "$(dirname "$0")" || exit 1\n'
-            'mv epson.command started || exit 1\n'
+            '#!/bin/bash\n'
+            'close_projector_window() {\n'
+            '  cd / || return\n'
+            '  /usr/bin/nohup /usr/bin/osascript -l JavaScript '
+            '"$HOME/.openclaw/skills/cabin-projector/close-window.js" "${0##*/}" '
+            '</dev/null >/dev/null 2>&1 &\n'
+            '}\n'
+            'trap close_projector_window EXIT\n'
+            'cd "$(dirname "$0")" || exit 1\n'
+            'mv "${0##*/}" started || exit 1\n'
             f'{environment}'
             f'/opt/homebrew/bin/cabin-projector {action}{option} >result 2>&1\n'
             'mv result done\n'

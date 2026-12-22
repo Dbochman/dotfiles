@@ -1010,6 +1010,38 @@ class StartupTests(unittest.TestCase):
 
 
 class DesktopTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "darwin", "macOS JavaScript for Automation")
+    def test_window_cleanup_requires_one_exact_completed_tab(self):
+        source = Path(projector.__file__).with_name("close-window.js").read_text()
+        # Use the decision function without the real Terminal entry point.
+        script = source.split("function run(")[0] + """
+        function run() {
+            const title = "epson-1ab_2345.command";
+            function check(options) {
+                let closed = 0, waited = 0;
+                const tab = {
+                    customTitle: () => options.title || title,
+                    busy: () => waited < (options.busy || 0),
+                    processes: () => options.processes || []
+                };
+                const win = {id: () => 7, tabs: () => options.closed ? null : options.shared ? [tab, tab] : [tab],
+                             close: () => closed++};
+                const terminal = {running: () => true, windows: {
+                    whose: () => () => options.duplicate ? [win, win] : [win],
+                    byId: id => id === 7 ? win : null
+                }};
+                closeFinishedWindow(terminal, options.request || title, () => waited++);
+                return closed;
+            }
+            return JSON.stringify([{}, {busy: 2}, {busy: 100}, {processes: ["zsh"]},
+                {shared: true}, {closed: true}, {duplicate: true}, {title: "other"}, {request: "epson.command"}
+            ].map(check));
+        }
+        """
+        result = subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-"], input=script,
+                                capture_output=True, text=True, timeout=5, check=True)
+        self.assertEqual(json.loads(result.stdout), [1, 1, 0, 0, 0, 0, 0, 0, 0])
+
     def test_desktop_status_only_accepts_known_power_states_without_other_data(self):
         valid = dict(projector_power="on", sent=None)
         for response in (valid, dict(valid, sent="power"), dict(valid, extra="private"), {}):
@@ -1061,6 +1093,7 @@ class DesktopTests(unittest.TestCase):
             direct.assert_not_called()
 
     def test_desktop_dispatches_one_fixed_command_and_cleans_up(self):
+        titles = set()
         for action in ("status", "power", "shutdown"):
             result = dict(bridge="online", projector_power="unknown",
                           sent=None if action == "status" else action)
@@ -1071,10 +1104,15 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(argv[:-1], ["/usr/bin/open", "-gj", "-a", "Terminal"])
                 command = Path(argv[-1])
                 body = command.read_text()
+                self.assertRegex(command.name, r"^epson-[a-z0-9_]{8}\.command$")
+                self.assertNotIn(command.name, titles)
+                titles.add(command.name)
+                self.assertIn('close-window.js" "${0##*/}"', body)
+                self.assertIn('trap close_projector_window EXIT', body)
                 self.assertEqual(body.count("/opt/homebrew/bin/cabin-projector "), 1)
                 self.assertIn(f"/opt/homebrew/bin/cabin-projector {action} >", body)
                 self.assertNotIn("--desktop", body)
-                self.assertLess(body.index("mv epson.command started"), body.index("/opt/homebrew"))
+                self.assertLess(body.index('mv "${0##*/}" started'), body.index("/opt/homebrew"))
                 command.with_name("done").write_text(json.dumps(result))
 
             with patch.object(projector.subprocess, "run", side_effect=pretend_terminal) as launch:

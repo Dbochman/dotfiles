@@ -46,6 +46,11 @@ opens the camera, changes settings or tries a password. The result
 contains only `projector_power` and `sent: null`. The separate `status`
 command checks the BroadLink bridge.
 
+Each `--desktop` command uses a unique Terminal title. When the worker
+exits, the Mini closes only the matching single-tab window once it has
+no processes left. It leaves other shells, shared windows and Terminal
+preferences alone. Window cleanup never resends a projector command.
+
 | `projector_power` | What to do |
 | --- | --- |
 | `on` | The Epson replied `PWR=01`. Skip Power and the camera. |
