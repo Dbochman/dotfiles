@@ -458,7 +458,11 @@ worker claims both pending slots, captures the bound views before inference
 and rechecks vacancy between captures, before analysis and before recording.
 It skips missed windows. Only this invocation holds private frames. Each is
 deleted after its analysis, with cleanup on cancellation or error and orphan
-recovery on restart. The same model has 100 seconds per frame with a
+recovery on restart. The worker requests `codex/gpt-6-astra` and checks
+the provider and model on both the response and its image description.
+After changing the model, verify a synthetic test image through the installed
+CLI before relying on the next scheduled check. A synthetic result leaves
+production camera health unchanged. The model has 100 seconds per frame with a
 120-second process deadline. The worker skips new analyses from minute 13
 onward to stay inside the 15-minute grace period. No automatic capture or
 inference retry occurs.

@@ -36,9 +36,9 @@ from home_event_bus import (  # noqa: E402
 OPENCLAW_BIN = "/opt/homebrew/bin/openclaw"
 NEST_BIN = "/opt/homebrew/bin/nest"
 RING_BIN = "/opt/homebrew/bin/ring"
-MODEL = "codex/gpt-5.6-sol"
 MODEL_PROVIDER = "codex"
-MODEL_NAME = "gpt-5.6-sol"
+MODEL_NAME = "gpt-6-astra"
+MODEL = f"{MODEL_PROVIDER}/{MODEL_NAME}"
 SNAPSHOT_OFFSETS = (30, 60)
 CAPTURE_WINDOW = timedelta(seconds=30)
 ANALYSIS_TIMEOUT = 120

@@ -588,10 +588,30 @@ class HomeEventCameraTests(unittest.TestCase):
         self.assertEqual(status["health"], "degraded")
         self.assertEqual(status["last_30_days"]["outcomes"], {"person_visible": 1})
 
+    def test_analyzer_requires_the_requested_model_in_both_response_fields(self):
+        path = self.root / "fixture.jpg"
+        path.touch()
+        identity = {"provider": "codex", "model": "gpt-6-astra"}
+        output = dict(identity, kind="image.description", path=str(path),
+                      text='{"person_visible":false,"confidence":"high"}')
+        envelope = dict(identity, ok=True, capability="image.describe",
+                        transport="local", outputs=[output])
+        with mock.patch.object(camera.CameraCommands, "_run",
+                               return_value=json.dumps(envelope).encode()) as command:
+            self.assertEqual(camera.CameraCommands().analyze(path),
+                             camera.VisionDecision(False, "high"))
+        args = command.call_args.args[0]
+        self.assertEqual(args[args.index("--model") + 1], "codex/gpt-6-astra")
+        for item in (output, envelope):
+            with mock.patch.dict(item, {"model": "other-model"}):
+                with self.assertRaisesRegex(camera.CameraError, "analysis_envelope_invalid"):
+                    camera.parse_analysis(json.dumps(envelope).encode(), path)
+
     def test_analyzer_diagnostics_never_expose_command_output(self):
         for message, code in ((b"rate limit", "analysis_rate_limited"),
                               (b"Unauthorized", "analysis_auth_failed"),
                               (b"unknown model", "analysis_model_unavailable"),
+                              (b"model not found", "analysis_model_unavailable"),
                               (b"timed out", "analysis_command_failed_timeout"),
                               (b"other", "analysis_command_failed")):
             failure = mock.Mock(returncode=1, stderr=message + b" private", stdout=b"")
