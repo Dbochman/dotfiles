@@ -45,6 +45,8 @@ SITE_NAMES = {"cabin": "Cabin", "crosstown": "Crosstown"}
 
 STATUS_CACHE: dict[str, object] = {}
 STATUS_CACHE_LOCK = threading.Lock()
+COLLECTION_LOCK = threading.Lock()
+HISTORY_TTL_SECONDS = 300
 
 
 def _load_secrets() -> None:
@@ -113,14 +115,28 @@ def _run_json(args: list[str]) -> object:
     return payload
 
 
-def collect_whisker() -> dict[str, object]:
-    payload = _run_json([LITTER_ROBOT_CLI, "--json", "overview", "14"])
+def collect_whisker(previous=None) -> dict[str, object]:
+    if previous:
+        payload = _run_json([LITTER_ROBOT_CLI, "--json", "status"])
+        if isinstance(payload, dict):
+            for group, key, field in (("robots", "alias", "recent_activity"),
+                                      ("pets", "name", "recent_weights")):
+                rows = previous.get(group) or []
+                for item in payload.get(group) or []:
+                    if not isinstance(item, dict) or not item.get(key):
+                        continue
+                    matches = [row for row in rows if isinstance(row, dict)
+                               and row.get(key) == item[key] and row.get("site") == item.get("site")]
+                    if len(matches) == 1 and isinstance(matches[0].get(field), list):
+                        item[field] = matches[0][field]
+    else:
+        payload = _run_json([LITTER_ROBOT_CLI, "--json", "overview", "14"])
     if isinstance(payload, dict):
         return payload
     return {"ok": False, "error": "Whisker returned an unexpected response"}
 
 
-def collect_petlibro() -> dict[str, object]:
+def collect_petlibro(previous=None) -> dict[str, object]:
     payload = _run_json([PETLIBRO_CLI, "--json", "status"])
     if isinstance(payload, list):
         devices = payload
@@ -143,9 +159,15 @@ def collect_petlibro() -> dict[str, object]:
             verified_devices.append(device)
             continue
         schedule = _run_json([PETLIBRO_CLI, "--json", "schedule-state", selector])
-        feeding_history = _run_json(
-            [PETLIBRO_CLI, "--json", "feeding-history", selector, "14"]
-        )
+        cached = next((row for row in (previous or {}).get("devices", [])
+                       if isinstance(row, dict) and row.get("selector") == selector
+                       and row.get("feedingHistoryReadback") == "verified"), None)
+        if cached:
+            feeding_history = {"success": True, "selector": selector,
+                               "site": PETLIBRO_FEEDER_SELECTORS[selector],
+                               "feedings": cached.get("recentScheduledFeedings")}
+        else:
+            feeding_history = _run_json([PETLIBRO_CLI, "--json", "feeding-history", selector, "14"])
         valid_schedule = (
             isinstance(schedule, dict)
             and schedule.get("success") is True
@@ -806,22 +828,43 @@ def build_cat_activity(
 
 
 def collect_status(*, refresh: bool = False) -> dict[str, object]:
-    now = time.time()
-    with STATUS_CACHE_LOCK:
-        cached_at = float(STATUS_CACHE.get("cached_at", 0))
-        cached_bundle = STATUS_CACHE.get("bundle")
-        if not refresh and isinstance(cached_bundle, dict) and now - cached_at < CACHE_TTL_SECONDS:
-            return cached_bundle
+    # Serialize cache misses. A command can invalidate the cache while a read
+    # is pending, in which case the old result must never be published.
+    requested = time.monotonic()
+    with COLLECTION_LOCK:
+        with STATUS_CACHE_LOCK:
+            now = time.monotonic()
+            cached_at = STATUS_CACHE.get("cached_at", 0)
+            bundle = STATUS_CACHE.get("bundle")
+            if bundle and (STATUS_CACHE["published_at"] >= requested
+                           or (not refresh and now - cached_at < CACHE_TTL_SECONDS)):
+                return bundle
+            history_at = STATUS_CACHE.get("history_at", 0)
+            reuse = not refresh and bundle and now - history_at < HISTORY_TTL_SECONDS
+            marker = object()
+            STATUS_CACHE["reading"] = marker
+        result = _collect_bundle(bundle if reuse else {})
+        with STATUS_CACHE_LOCK:
+            if STATUS_CACHE.get("reading") is marker:
+                STATUS_CACHE.update(bundle=result, cached_at=now, published_at=time.monotonic(),
+                                    history_at=history_at if reuse else now)
+        return result
 
+
+def _collect_bundle(previous):
     with ThreadPoolExecutor(max_workers=4) as pool:
-        whisker_future = pool.submit(collect_whisker)
-        petlibro_future = pool.submit(collect_petlibro)
+        whisker = previous.get("whisker", {})
+        reuse = whisker.get("ok") and not any(
+            row.get("history_error") for row in whisker.get("robots", []) if isinstance(row, dict))
+        whisker_future = pool.submit(collect_whisker, whisker if reuse else None)
+        petlibro_future = pool.submit(collect_petlibro, previous.get("petlibro"))
         automation_future = pool.submit(collect_feeder_automation)
         transfer_future = pool.submit(collect_transfer_coverage)
         bundle: dict[str, object] = {
             "meta": {
                 "timestamp": _iso_timestamp(),
                 "cache_ttl_seconds": CACHE_TTL_SECONDS,
+                "history_since": previous.get("meta", {}).get("history_since") or _iso_timestamp(),
             },
             "whisker": whisker_future.result(),
             "petlibro": petlibro_future.result(),
@@ -835,10 +878,36 @@ def collect_status(*, refresh: bool = False) -> dict[str, object]:
             bundle["whisker"], bundle["petlibro"], bundle["automation"]
         )
 
-    with STATUS_CACHE_LOCK:
-        STATUS_CACHE["cached_at"] = now
-        STATUS_CACHE["bundle"] = bundle
     return bundle
+
+
+def cached_devices():
+    """The control panel can reuse current observations without starting history or automation reads."""
+    with STATUS_CACHE_LOCK:
+        bundle = STATUS_CACHE.get("bundle")
+        if not bundle or time.monotonic() - STATUS_CACHE["cached_at"] >= CACHE_TTL_SECONDS:
+            return {}
+        fetched = bundle["meta"]["timestamp"]
+        output = {}
+        whisker = bundle["whisker"]
+        if whisker.get("ok"):
+            output["litter_robot"] = {
+                "fetchedAt": fetched,
+                "robots": [{k: r.get(k) for k in ("site", "model", "status", "status_text",
+                            "is_online", "waste_level_pct", "waste_full", "litter_level_pct", "cycle_count")}
+                           for r in whisker.get("robots", []) if isinstance(r, dict)],
+                "pets": [{"name": p.get("name"), "weight_lbs": p.get("weight_lbs")}
+                         for p in whisker.get("pets", []) if isinstance(p, dict)],
+            }
+        if bundle["petlibro"].get("ok"):
+            output["petlibro"] = {
+                "fetchedAt": fetched,
+                "devices": [{k: d.get(k) for k in ("name", "type", "online", "foodLevel",
+                            "waterPercent", "battery", "todayDrinkMl", "filterDaysRemaining",
+                            "nextFeedTime", "scheduleEnabled")}
+                            for d in bundle["petlibro"].get("devices", []) if isinstance(d, dict)],
+            }
+        return output
 
 
 def build_command(payload: object) -> list[str]:
@@ -914,6 +983,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
         if path == "/":
             self._serve_html()
+            return
+        if path == "/api/device-status":
+            self._respond(200, cached_devices())
             return
         if path == "/api/status":
             query = parse_qs(parsed.query)
@@ -1111,7 +1183,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     <section><div class="section-head"><h2>Feeding between homes</h2><span class="muted" id="automation-summary"></span></div><div class="grid" id="automation"></div></section>
     <section><div class="section-head"><h2>The cats</h2><span class="muted" id="cat-summary"></span></div><div class="grid" id="cats"></div></section>
     <section><div class="section-head"><h2>Care stations</h2><span class="muted">Whisker · Petlibro</span></div><div class="grid" id="devices"></div></section>
-    <section><div class="section-head"><h2>Cat activity</h2><span class="muted">Litter visits · scheduled feedings · home moves</span></div><div class="grid" id="activity"></div></section>
+    <section><div class="section-head"><h2>Cat activity</h2><span class="muted">Litter visits · scheduled feedings · home moves · <span id="historyTime"></span></span></div><div class="grid" id="activity"></div></section>
     <div class="footer"><span>Local to the home network and tailnet</span><span id="updated">Loading…</span></div>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1274,14 +1346,16 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       const notice = document.getElementById('notice'); notice.textContent = messages.join(' '); notice.classList.toggle('show', Boolean(messages.length));
     }
 
-    function render() { renderNotice(); renderAutomation(); renderCats(); renderDevices(); renderActivity(); document.getElementById('updated').textContent = state?.meta?.timestamp ? `Updated ${new Date(state.meta.timestamp).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}` : 'Update unavailable'; }
+    function render() { document.getElementById('historyTime').textContent = 'History from ' + new Date(state.meta.history_since).toLocaleTimeString(); renderNotice(); renderAutomation(); renderCats(); renderDevices(); renderActivity(); document.getElementById('updated').textContent = state?.meta?.timestamp ? `Updated ${new Date(state.meta.timestamp).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}` : 'Update unavailable'; }
     function toast(message) { const node = document.getElementById('toast'); node.textContent = message; node.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => node.classList.remove('show'), 3500); }
 
+    let requestSequence = 0;
     async function load(refresh=false) {
+      const sequence = ++requestSequence;
       document.getElementById('refresh').disabled = true;
-      try { const response = await fetch(`/api/status${refresh ? '?refresh=true' : ''}`, {cache:'no-store'}); if (!response.ok) throw new Error(`HTTP ${response.status}`); state = await response.json(); render(); }
-      catch (error) { document.getElementById('notice').textContent = `Dashboard refresh failed: ${error.message}`; document.getElementById('notice').classList.add('show'); }
-      finally { document.getElementById('refresh').disabled = false; }
+      try { const response = await fetch(`/api/status${refresh ? '?refresh=true' : ''}`, {cache:'no-store'}); if (!response.ok) throw new Error(`HTTP ${response.status}`); const next = await response.json(); if (sequence !== requestSequence) return; state = next; render(); }
+      catch (error) { if (sequence !== requestSequence) return; document.getElementById('notice').textContent = `Dashboard refresh failed: ${error.message}`; document.getElementById('notice').classList.add('show'); }
+      finally { if (sequence === requestSequence) document.getElementById('refresh').disabled = false; }
     }
 
     async function mutate(payload, button) {
@@ -1297,7 +1371,9 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     document.querySelector('.segmented').addEventListener('click', event => { const button = event.target.closest('button[data-site]'); if (!button) return; selectedSite = button.dataset.site; document.querySelectorAll('.segmented button').forEach(x => x.classList.toggle('active', x === button)); renderDevices(); renderActivity(); });
     document.getElementById('refresh').addEventListener('click', () => load(true));
     document.getElementById('devices').addEventListener('click', event => { const button = event.target.closest('button[data-command]'); if (!button) return; const payload = {device: button.dataset.command === 'clean' ? 'whisker' : 'petlibro', action:button.dataset.command, selector:button.dataset.selector}; if (payload.action === 'feed') { const select = document.querySelector(`[data-portions-for="${CSS.escape(payload.selector)}"]`); payload.portions = Number(select.value); } if (payload.action === 'schedule') { payload.state = button.dataset.state; const location = siteName(String(payload.selector).split('-')[0]); const verb = payload.state === 'on' ? 'Resume' : 'Pause'; if (!window.confirm(`${verb} all scheduled meals at ${location}? Manual feeding remains available.`)) return; } mutate(payload, button); });
-    load(true); setInterval(() => load(), 60000);
+    load();
+    setInterval(() => { if (!document.hidden) load(); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   </script>
 </body>
 </html>"""

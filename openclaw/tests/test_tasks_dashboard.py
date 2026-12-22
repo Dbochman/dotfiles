@@ -80,6 +80,17 @@ class TasksTests(unittest.TestCase):
         self.store.mutate(payload, NOW)
         return payload
 
+    def test_unchanged_evaluations_do_not_write_sqlite(self):
+        with self.store.connection() as observer:
+            def version():
+                return observer.execute("PRAGMA data_version").fetchone()[0]
+            before = version()
+            for _ in range(8):
+                self.store.reconcile(presence())
+            self.assertEqual(before, version())
+            self.store.reconcile(presence(NOW + timedelta(minutes=1)))
+            self.assertNotEqual(before, version())
+
     def test_person_relocation_with_another_person_home_does_not_reset(self):
         self.action(self.task(), "complete")
         self.store.reconcile(presence(NOW + timedelta(minutes=5), julia="crosstown"))

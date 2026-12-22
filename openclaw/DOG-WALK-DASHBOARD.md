@@ -6,6 +6,15 @@ Single-file Python HTTP server with embedded Chart.js and Leaflet UI. Visualizes
 
 ---
 
+## Monitoring health
+
+The automation publishes only the last successful fresh Fi poll time to
+`~/.openclaw/dog-walk/fi-health.json`. The current state response includes
+`monitoring` even before a walk has been recorded. The dashboard warns after
+ten minutes without a successful check during 07:00–21:00 local time. A quiet
+event history and a failed monitor are displayed separately. The dashboard's
+own collar read has no effect on this timestamp.
+
 ## System Overview
 
 | Component | Source | Data |

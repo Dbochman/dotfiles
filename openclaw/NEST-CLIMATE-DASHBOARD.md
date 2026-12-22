@@ -79,6 +79,14 @@ the daily history file.
 
 ### Current-state projection
 
+If SDM devices or structures cannot be read, the CLI still collects the other
+providers and returns a nonzero exit. A usable row includes `missing_sources`
+for absent HVAC providers. Only the dashboard can fill a missing provider with
+dated, last-known cards from the preceding 24 hours. History stays sparse.
+`timestamp` retains the latest sample time for compatibility. The header uses
+`hvac_timestamp` and each room has its own observation time. HVAC goes stale
+after 45 minutes and sensor cards after 15 minutes.
+
 The dedicated five-minute Airthings sampler also evaluates the separate
 [Cabin ventilation policy](plans/cabin-air-quality-notifications.md) after a
 successful history append. That evaluator defaults to shadow and consumes the

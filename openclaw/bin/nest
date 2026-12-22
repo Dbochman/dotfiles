@@ -953,22 +953,23 @@ cmd_snapshot() {
   mkdir -p "$HISTORY_DIR"
   local data weather ts snapshot history_append_bin history_path
 
-  # Tolerate network failures — skip snapshot rather than crash
-  data=$(_api GET /devices) || { echo "Snapshot skipped: Nest API unreachable" >&2; return 0; }
-  if [[ -z "$data" ]] || ! echo "$data" | python3 -c "import sys,json; json.load(sys.stdin)" 2>/dev/null; then
-    echo "Snapshot skipped: invalid API response" >&2
-    return 0
+  # Independent providers still get a sample when SDM or its inventory fails.
+  local nest_failed=0
+  if ! data=$(_api GET /devices) || ! _build_structure_map; then
+    nest_failed=1
+    data='{"devices":[]}'
+    _structure_map=''
+    echo "Climate snapshot degraded: Nest unavailable" >&2
   fi
 
-  weather=$(_get_all_weather)
+  weather=$(_get_all_weather) || weather='{}'
   local cielo mysa midea airthings
-  cielo=$(_get_cielo_status)
-  mysa=$(_get_mysa_status)
-  midea=$(_get_midea_status)
-  airthings=$(_get_airthings_status)
+  cielo=$(_get_cielo_status) || cielo='[]'
+  mysa=$(_get_mysa_status) || mysa='{}'
+  midea=$(_get_midea_status) || midea='{}'
+  airthings=$(_get_airthings_status) || airthings='{}'
   ts=$(date -u +%FT%TZ)
 
-  _build_structure_map
   snapshot=$(WEATHER_JSON="$weather" SNAP_TS="$ts" STRUCT_MAP="$_structure_map" \
     CIELO_JSON="$cielo" MYSA_JSON="$mysa" MIDEA_JSON="$midea" \
     AIRTHINGS_JSON="$airthings" python3 -c "
@@ -976,7 +977,10 @@ import json, math, sys, os
 data = json.load(sys.stdin)
 ts = os.environ['SNAP_TS']
 weather_raw = os.environ.get('WEATHER_JSON', '{}')
-weather = json.loads(weather_raw) if weather_raw and weather_raw != '{}' else None
+try:
+    weather = json.loads(weather_raw)
+except ValueError:
+    weather = None
 struct_map = {}
 for line in os.environ.get('STRUCT_MAP', '').strip().split('\n'):
     if '\t' in line:
@@ -986,9 +990,13 @@ multi = len(struct_map) > 1
 snapshot = {'timestamp': ts, 'rooms': []}
 if weather:
     snapshot['weather'] = weather
-for d in data.get('devices', []):
-    t = d['traits']
-    if 'sdm.devices.traits.ThermostatMode' not in t:
+def devices(payload):
+    rows = payload.get('devices') if isinstance(payload, dict) else None
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+
+for d in devices(data):
+    t = d.get('traits')
+    if not isinstance(t, dict) or 'sdm.devices.traits.ThermostatMode' not in t:
         continue
     room = d.get('parentRelations', [{}])[0].get('displayName', 'Unknown')
     if multi:
@@ -1053,7 +1061,7 @@ except (TypeError, ValueError, json.JSONDecodeError):
     mysa_data = {}
 if not isinstance(mysa_data, dict):
     mysa_data = {}
-for md in mysa_data.get('devices', []):
+for md in devices(mysa_data):
     m_temp_f = float(md.get('temp_f') or md.get('sensor_temp_f') or 0)
     m_set_f = float(md.get('setpoint_f', 0))
     m_duty = float(md.get('duty_pct', 0))
@@ -1086,7 +1094,7 @@ def finite_number(value, digits=1):
         return None
     return round(number, digits) if math.isfinite(number) else None
 
-for md in midea_data.get('devices', []):
+for md in devices(midea_data):
     if not isinstance(md, dict):
         continue
     alias = str(md.get('alias') or 'air-conditioner')
@@ -1144,7 +1152,7 @@ except (TypeError, ValueError, json.JSONDecodeError):
     airthings_data = {'devices': []}
 if not isinstance(airthings_data, dict):
     airthings_data = {'devices': []}
-for ad in airthings_data.get('devices', []):
+for ad in devices(airthings_data):
     if not isinstance(ad, dict):
         continue
     site = str(ad.get('site') or 'cabin').lower()
@@ -1175,6 +1183,8 @@ for ad in airthings_data.get('devices', []):
         'error': ad.get('error') if not online else None,
         'source': 'airthings',
     })
+observed = {room['source'] for room in snapshot['rooms']}
+snapshot['missing_sources'] = sorted({'nest', 'mysa', 'cielo', 'midea'} - observed)
 print(json.dumps(snapshot))
 " <<< "$data") || {
     echo "Snapshot skipped: could not build history record" >&2
@@ -1202,6 +1212,7 @@ print(json.dumps(snapshot))
   find "$HISTORY_DIR" -name '*.jsonl' -mtime +1000 -delete 2>/dev/null || true
 
   echo "Snapshot recorded at $ts → $history_path"
+  return "$nest_failed"
 }
 
 cmd_history() {

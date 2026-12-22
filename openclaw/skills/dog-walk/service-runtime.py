@@ -2341,6 +2341,14 @@ def _check_fi_gps(location: str | None = None) -> dict | None:
         battery = result.get("battery")
         if battery is not None and battery < 10:
             log(f"FI GPS: low battery warning ({battery}%)")
+        # A quiet day has no walk events. Record successful checks separately
+        # without persisting locations or changing departure/return decisions.
+        if r.returncode == 0 and 0 <= result.get("age_s", -1) <= 600:
+            try:
+                _write_json_file(STATE_FILE.with_name("fi-health.json"),
+                                 {"last_success": _utc_timestamp(time.time())})
+            except OSError:
+                log("FI GPS: unable to publish monitoring status")
         return result
     except Exception as e:
         log(f"FI GPS: error: {e}")

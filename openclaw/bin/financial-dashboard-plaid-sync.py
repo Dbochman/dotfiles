@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +61,15 @@ def write_status(status: str, started_at: str, exit_code: int | None, reason: st
         raise
 
 
+def failure_reason(output: bytes) -> str:
+    """Only return known operational categories, never provider or account text."""
+    for code in (b"NO_ACCOUNTS", b"ITEM_LOGIN_REQUIRED", b"USER_PERMISSION_REVOKED",
+                 b"INSTITUTION_DOWN", b"PRODUCT_NOT_READY", b"INVALID_ACCESS_TOKEN"):
+        if re.search(rb"\b" + code + rb"\b", output):
+            return code.decode("ascii")
+    return "sync_command_failed"
+
+
 def main() -> int:
     started_at = now_iso()
     STATE_DIR.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -89,6 +99,8 @@ def main() -> int:
                 [str(PYTHON), str(REPO_DIR / "update_data.py"), "sync"],
                 cwd=REPO_DIR,
                 env=environment,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
                 check=False,
             )
         except OSError:
@@ -100,8 +112,9 @@ def main() -> int:
             print("Plaid sync completed.", flush=True)
             return 0
 
-        write_status("error", started_at, result.returncode, "sync_command_failed")
-        print("Plaid sync failed; inspect the protected LaunchAgent logs and dashboard source status.", flush=True)
+        reason = failure_reason(result.stdout)
+        write_status("error", started_at, result.returncode, reason)
+        print(f"Plaid sync failed ({reason}).", flush=True)
         return result.returncode or 1
 
 

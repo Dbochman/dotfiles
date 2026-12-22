@@ -11,7 +11,7 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
@@ -432,92 +432,142 @@ COLLECTORS = {
     "dog_walk": collect_dog_walk,
 }
 
-# Collectors excluded from background refresh — polled only on page load or
-# explicit request. Speakers use Cast protocol connections that cause chimes
-# on Google Home devices when the device is idle.
-_NO_BG_REFRESH = {"speakers", "cabin_speakers"}
+# Cast queries can chime. They require an explicit check on the speaker card.
+MANUAL_ONLY = {"speakers", "cabin_speakers"}
+COLLECT_LOCKS = {key: threading.Lock() for key in COLLECTORS}
+CACHE_VERSIONS = {key: 0 for key in COLLECTORS}
+LAST_SUCCESS = {}
+COMMAND_SOURCES = {
+    "august": "lock", "crosstown_roomba": "roombas_crosstown", "cabin_roomba": "roombas_cabin",
+    "speaker": "speakers", "cabin_speaker": "cabin_speakers", "eightsleep": "8sleep",
+}
+STALE_SECONDS = {"nest": 2700, "roombas_cabin": 1200, "presence": 600}
+
+
+def _dashboard_observation(name):
+    """Read existing dashboard observations only for automatic display requests."""
+    if name == "mysa":
+        latest = _latest_nest_snapshot()
+        if latest and 0 <= time.time() - latest[0].timestamp() < 300:
+            readings = [dict(room, name=room["room"].removeprefix("19Crosstown "))
+                        for room in latest[1]["rooms"] if isinstance(room, dict)
+                        and room.get("source") == "mysa" and isinstance(room.get("room"), str)]
+            if readings:
+                return {"devices": readings, "fetchedAt": latest[0].isoformat()}
+        return None
+    if name in ("petlibro", "litter_robot"):
+        url = "http://127.0.0.1:8554/api/device-status"
+    elif name == "roombas_crosstown":
+        url = "http://127.0.0.1:8553/api/roombas"
+    else:
+        return None
+    try:
+        with urlopen(url, timeout=LOCAL_DASHBOARD_TIMEOUT_SECONDS) as response:
+            body = response.read(MAX_LOCAL_STATUS_BYTES + 1)
+        payload = json.loads(body) if len(body) <= MAX_LOCAL_STATUS_BYTES else None
+        if not isinstance(payload, dict):
+            return None
+        if name == "roombas_crosstown":
+            robots = payload.get("robots")
+            if not isinstance(robots, dict) or payload.get("location") != "crosstown":
+                return None
+            items = []
+            for key, label in (("10max", "Roomba Combo 10 Max"), ("j5", "Roomba J5 (Scoomba)")):
+                row = robots.get(key)
+                if not isinstance(row, dict):
+                    return None
+                items.append({"name": label, "status": row.get("status") or "Unavailable",
+                              "battery": row.get("battery"), "binFull": row.get("binFull")})
+            return {"devices": items, "fetchedAt": payload.get("fetchedAt"),
+                    "degraded": any(row.get("error") for row in (robots["10max"], robots["j5"]))}
+        result = payload.get(name)
+        if isinstance(result, dict) and isinstance(result.get("fetchedAt"), str):
+            return result
+    except (OSError, URLError, ValueError):
+        pass
+    return None
+
+
+def _cache_info(name, data, checked, cached):
+    failed = bool(data.get("error") or data.get("degraded") or data.get("returncode")
+                  or data.get("ok") is False
+                  or (isinstance(data.get("integration"), dict) and data["integration"].get("ok") is False))
+    stamp = data.get("fetchedAt", _iso_timestamp(checked))
+    if name in ("nest", "presence", "dog_walk"):
+        stamp = data.get("timestamp") or data.get("last_updated")
+    try:
+        parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            raise ValueError
+        age = time.time() - parsed.timestamp()
+        observed = parsed.isoformat()
+    except (ValueError, AttributeError, TypeError, OSError, OverflowError):
+        observed, age = None, None
+    limit = STALE_SECONDS.get(name, 360)
+    state = "error" if failed else "unknown" if age is None or age < -60 else (
+        "event" if name == "dog_walk" else "stale" if age > limit else "current")
+    return {"cached": cached, "timestamp": _iso_timestamp(checked),
+            "observed_at": None if failed else observed, "status": state, "stale_after": limit,
+            "last_success": LAST_SUCCESS.get(name) if failed else observed}
 
 
 def _collect_with_cache(name, collector, refresh=False):
-    now = time.time()
-    if not refresh:
+    requested = time.time()
+    with COLLECT_LOCKS[name]:
         with STATUS_CACHE_LOCK:
+            version = CACHE_VERSIONS[name]
             cached = STATUS_CACHE.get(name)
-        if cached and (now - cached["timestamp"]) < CACHE_TTL_SECONDS:
+        if cached and (requested <= cached["timestamp"] <= time.time() or (
+                not refresh and 0 <= requested - cached["timestamp"] < CACHE_TTL_SECONDS)):
             return cached["data"], True, cached["timestamp"]
-
-    data = collector()
-    timestamp = time.time()
-    with STATUS_CACHE_LOCK:
-        STATUS_CACHE[name] = {"data": data, "timestamp": timestamp}
-    return data, False, timestamp
+        try:
+            data = (None if refresh else _dashboard_observation(name)) or collector()
+            if not isinstance(data, dict):
+                raise ValueError
+        except Exception:
+            data = {"error": "Status unavailable"}
+        checked = time.time()
+        observed = _cache_info(name, data, checked, False)["observed_at"]
+        with STATUS_CACHE_LOCK:
+            if version == CACHE_VERSIONS[name]:
+                STATUS_CACHE[name] = {"data": data, "timestamp": checked}
+                if observed:
+                    LAST_SUCCESS[name] = observed
+            else:
+                data = {"error": "Device changed during status check"}
+        return data, False, checked
 
 
 def collect_status_bundle(refresh=False):
-    results = {}
-    cache = {}
-
-    with ThreadPoolExecutor(max_workers=len(COLLECTORS)) as executor:
-        futures = {
-            executor.submit(_collect_with_cache, name, collector, refresh): name
-            for name, collector in COLLECTORS.items()
-        }
-        for future in as_completed(futures):
-            name = futures[future]
-            try:
-                data, cached, timestamp = future.result()
-            except Exception as exc:
-                data = {"error": str(exc)}
-                cached = False
-                timestamp = time.time()
-            results[name] = data
-            cache[name] = {"cached": cached, "timestamp": _iso_timestamp(timestamp)}
-
-    payload = {
-        "meta": {
-            "timestamp": _iso_timestamp(),
-            "ttl_seconds": CACHE_TTL_SECONDS,
-            "refresh": refresh,
-        }
-    }
-    for name in COLLECTORS:
-        payload[name] = results.get(name, {"error": "collector missing"})
-    payload["cache"] = cache
+    names = [name for name in COLLECTORS if name not in MANUAL_ONLY]
+    with ThreadPoolExecutor(max_workers=len(names)) as executor:
+        results = list(executor.map(lambda key: _collect_with_cache(key, COLLECTORS[key], refresh), names))
+    payload = collect_status_cached_fast()
+    payload["meta"]["refresh"] = refresh
+    for name, (_, cached, _) in zip(names, results):
+        if name in payload["cache"]:
+            payload["cache"][name]["cached"] = cached
     return payload
 
 
 def collect_status_cached_fast():
-    """Return whatever is in cache immediately — no blocking on collectors.
-
-    Returns partial data if some collectors haven't finished yet.
-    The 'pending' list tells the frontend which devices to poll individually.
-    """
+    """Return immediately. A visible client requests only missing or expired entries."""
     now = time.time()
-    results = {}
-    cache_info = {}
-    pending = []
-
     with STATUS_CACHE_LOCK:
-        for name in COLLECTORS:
-            cached = STATUS_CACHE.get(name)
-            if cached:
-                results[name] = cached["data"]
-                cache_info[name] = {"cached": True, "timestamp": _iso_timestamp(cached["timestamp"])}
-            else:
-                results[name] = {"_pending": True}
-                pending.append(name)
-
-    payload = {
-        "meta": {
-            "timestamp": _iso_timestamp(),
-            "ttl_seconds": CACHE_TTL_SECONDS,
-            "refresh": False,
-            "pending": pending,
-        }
-    }
+        entries = STATUS_CACHE.copy()
+    pending, cache, payload = [], {}, {}
     for name in COLLECTORS:
-        payload[name] = results.get(name, {"error": "collector missing"})
-    payload["cache"] = cache_info
+        entry = entries.get(name)
+        if entry:
+            payload[name] = entry["data"]
+            cache[name] = _cache_info(name, entry["data"], entry["timestamp"], True)
+        else:
+            payload[name] = None if name in MANUAL_ONLY else {"_pending": True}
+        if name not in MANUAL_ONLY and (not entry or not 0 <= now - entry["timestamp"] < CACHE_TTL_SECONDS):
+            pending.append(name)
+    payload["meta"] = {"timestamp": _iso_timestamp(now), "ttl_seconds": CACHE_TTL_SECONDS,
+                       "refresh": False, "pending": pending}
+    payload["cache"] = cache
     return payload
 
 
@@ -885,8 +935,12 @@ def execute_command(payload):
 
     if result.returncode == 0:
         with STATUS_CACHE_LOCK:
-            previous_midea = STATUS_CACHE.get("midea", {}).get("data", {})
-            STATUS_CACHE.clear()
+            previous_entry = STATUS_CACHE.get("midea", {})
+            previous_midea = previous_entry.get("data", {})
+            source = COMMAND_SOURCES.get(device, device)
+            if source in CACHE_VERSIONS:
+                CACHE_VERSIONS[source] += 1
+                STATUS_CACHE.pop(source, None)
             if device == "nest":
                 room, value = command[2:]
                 field = {"eco": "eco", "mode": "mode", "set": "setpoint_f"}[action]
@@ -905,11 +959,16 @@ def execute_command(payload):
                         if isinstance(item, dict)
                         and item.get("alias") != verified_status.get("alias")
                     ]
+                    # Only the commanded unit has a new verified observation.
+                    checked = time.time()
+                    oldest = previous_entry.get("timestamp", checked) if devices else checked
                     devices.append(verified_status)
                     STATUS_CACHE["midea"] = {
                         "data": {"ok": True, "devices": devices},
-                        "timestamp": time.time(),
+                        "timestamp": oldest,
                     }
+                    response["cache"] = _cache_info("midea", STATUS_CACHE["midea"]["data"],
+                                                    STATUS_CACHE["midea"]["timestamp"], False)
         return 200, response
 
     return 502, response
@@ -941,9 +1000,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif path.startswith("/api/status/"):
             device_name = path.split("/api/status/", 1)[1]
             if device_name in COLLECTORS:
-                data = COLLECTORS[device_name]()
-                with STATUS_CACHE_LOCK:
-                    STATUS_CACHE[device_name] = {"data": data, "timestamp": time.time()}
+                auto = qs.get("auto") == ["1"]
+                if auto and device_name in MANUAL_ONLY:
+                    self._respond(400, {"error": "An explicit check is required"})
+                    return
+                data, cached, stamp = _collect_with_cache(device_name, COLLECTORS[device_name], not auto)
+                if qs.get("meta") == ["1"]:
+                    data = {"data": data, "cache": _cache_info(device_name, data, stamp, cached)}
                 self._respond(200, data)
             else:
                 self._respond(404, {"error": f"unknown device: {device_name}"})
@@ -1196,7 +1259,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
   <header class="header">
     <div>
       <h1 class="title">Home Control Plane</h1>
-      <div class="updated">Last updated: <span id="lastUpdated">—</span></div>
+      <div class="updated">Page loaded <span id="lastUpdated">—</span></div>
     </div>
     <div class="toolbar">
       <div class="segmented" id="locationSelector">
@@ -1706,6 +1769,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
           <span class="location-pill">Crosstown</span>
         </div>
         <div id="speakersContent" class="content"></div>
+        <button type="button" data-check="speakers">Check speakers · may chime</button>
         <div class="controls">
           <form id="speaker-form" class="controls-grid">
             <select name="name">
@@ -1732,6 +1796,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
           <span class="location-pill">Cabin</span>
         </div>
         <div id="cabinSpeakersContent" class="content"></div>
+        <button type="button" data-check="cabin_speakers">Check speakers · may chime</button>
         <div class="controls">
           <form id="cabin-speaker-form" class="controls-grid">
             <select name="name">
@@ -2131,7 +2196,27 @@ function renderCabinSpeakers(result) {
   return `<div class="room-grid">${cards}</div>`;
 }
 
+function renderSharedDevices(devices) {
+  if (!devices.length) return '<div class="muted">No devices reporting</div>';
+  return '<div class="room-grid">' + devices.map(d => {
+    const details = [];
+    if (d.battery != null) details.push('Battery ' + d.battery + '%');
+    if (typeof d.binFull === 'boolean') details.push(d.binFull ? 'Bin full' : 'Bin OK');
+    if (d.foodLevel != null) details.push('Food ' + d.foodLevel);
+    if (d.waterPercent != null) details.push('Water ' + d.waterPercent + '%');
+    if (d.todayDrinkMl != null) details.push(d.todayDrinkMl + ' ml today');
+    if (d.filterDaysRemaining != null) details.push('Filter ' + d.filterDaysRemaining + ' days');
+    if (d.scheduleEnabled === false) details.push('Schedule paused');
+    else if (d.scheduleEnabled === true && d.nextFeedTime) details.push('Next ' + d.nextFeedTime);
+    const status = d.status || (d.online === true ? 'Online' : 'Offline');
+    return '<div class="room-chip"><div class="room-name">' + escapeHtml(d.name || d.type) +
+      '</div><div class="room-temp">' + escapeHtml(status) + '</div><div class="room-meta">' +
+      escapeHtml(details.join(' · ')) + '</div></div>';
+  }).join('') + '</div>';
+}
+
 function renderPetlibro(result) {
+  if (Array.isArray(result?.devices)) return renderSharedDevices(result.devices);
   if (!result) return '<div class="muted">No Petlibro data</div>';
   if (isPending(result)) return renderPending();
   if (result.error) return renderError(result);
@@ -2400,6 +2485,7 @@ function syncAutomationDisclosures() {
 }
 
 function renderRoombas(result) {
+  if (Array.isArray(result?.devices)) return renderSharedDevices(result.devices);
   if (!result) return '<div class="muted">No Roomba data</div>';
   if (isPending(result)) return renderPending();
   if (result.error) return renderError(result);
@@ -2482,9 +2568,20 @@ function renderNest(result) {
   return `${timestamp}<div class="room-grid">${rooms}</div>${hint}`;
 }
 
-function setContent(id, html) {
+function setContent(id, html, key) {
   const el = document.getElementById(id);
-  if (el) el.innerHTML = html;
+  if (!el) return;
+  el.innerHTML = html;
+  const meta = state.data?.cache?.[key];
+  if (!meta) return;
+  const note = document.createElement('div');
+  const expired = meta.status === 'current' && Date.now() - Date.parse(meta.observed_at) > 1000 * meta.stale_after;
+  const status = expired ? 'stale' : meta.status;
+  note.className = ['current','event'].includes(status) ? 'muted' : 'error-text';
+  const labels = {event: 'Last event', current: 'Observed', stale: 'Stale', error: 'Check failed', unknown: 'Observation time unknown'};
+  note.textContent = (labels[status] || 'Unknown') + ' · ' + formatTimestamp(meta.observed_at || meta.timestamp);
+  if (status === 'error' && meta.last_success) note.textContent += ' · Last success ' + formatTimestamp(meta.last_success);
+  el.prepend(note);
 }
 
 function applyLocationFilter() {
@@ -2501,28 +2598,28 @@ function applyLocationFilter() {
 
 function renderDashboard() {
   const data = state.data || {};
-  setContent('hueCrosstownContent', renderHue(data.hue_crosstown, 'hue_crosstown'));
-  setContent('hueCabinContent', renderHue(data.hue_cabin, 'hue_cabin'));
+  setContent('hueCrosstownContent', renderHue(data.hue_crosstown, 'hue_crosstown'), 'hue_crosstown');
+  setContent('hueCabinContent', renderHue(data.hue_cabin, 'hue_cabin'), 'hue_cabin');
   syncAutomationDisclosures();
-  setContent('nestContent', renderNest(data.nest));
-  setContent('mideaContent', renderMidea(data.midea));
-  setContent('cieloContent', renderCielo(data.cielo));
-  setContent('mysaContent', renderMysa(data.mysa));
-  setContent('lockContent', renderLock(data.lock));
-  setContent('roombasCrosstownContent', renderRoombas(data.roombas_crosstown));
-  setContent('roombasCabinContent', renderRoombasCabin(data.roombas_cabin));
-  setContent('tvContent', renderTV(data.tv));
-  setContent('speakersContent', renderSpeakers(data.speakers));
-  setContent('cabinSpeakersContent', renderCabinSpeakers(data.cabin_speakers));
-  setContent('litterRobotCrosstownContent', renderLitterRobot(data.litter_robot, 'crosstown'));
-  setContent('litterRobotCabinContent', renderLitterRobot(data.litter_robot, 'cabin'));
-  setContent('petlibroContent', renderPetlibro(data.petlibro));
-  setContent('eightSleepCrosstownContent', renderEightSleep(data['8sleep'], 'crosstown'));
-  setContent('eightSleepCabinContent', renderEightSleep(data['8sleep'], 'cabin'));
+  setContent('nestContent', renderNest(data.nest), 'nest');
+  setContent('mideaContent', renderMidea(data.midea), 'midea');
+  setContent('cieloContent', renderCielo(data.cielo), 'cielo');
+  setContent('mysaContent', renderMysa(data.mysa), 'mysa');
+  setContent('lockContent', renderLock(data.lock), 'lock');
+  setContent('roombasCrosstownContent', renderRoombas(data.roombas_crosstown), 'roombas_crosstown');
+  setContent('roombasCabinContent', renderRoombasCabin(data.roombas_cabin), 'roombas_cabin');
+  setContent('tvContent', renderTV(data.tv), 'tv');
+  setContent('speakersContent', renderSpeakers(data.speakers), 'speakers');
+  setContent('cabinSpeakersContent', renderCabinSpeakers(data.cabin_speakers), 'cabin_speakers');
+  setContent('litterRobotCrosstownContent', renderLitterRobot(data.litter_robot, 'crosstown'), 'litter_robot');
+  setContent('litterRobotCabinContent', renderLitterRobot(data.litter_robot, 'cabin'), 'litter_robot');
+  setContent('petlibroContent', renderPetlibro(data.petlibro), 'petlibro');
+  setContent('eightSleepCrosstownContent', renderEightSleep(data['8sleep'], 'crosstown'), '8sleep');
+  setContent('eightSleepCabinContent', renderEightSleep(data['8sleep'], 'cabin'), '8sleep');
   syncEightSleepControls(data['8sleep'], 'crosstown');
   syncEightSleepControls(data['8sleep'], 'cabin');
-  setContent('ringContent', renderRing(data.ring));
-  setContent('dogWalkContent', renderDogWalk(data.dog_walk));
+  setContent('ringContent', renderRing(data.ring), 'ring');
+  setContent('dogWalkContent', renderDogWalk(data.dog_walk), 'dog_walk');
   document.getElementById('lastUpdated').textContent = formatTimestamp(data.meta && data.meta.timestamp);
   applyLocationFilter();
 }
@@ -2545,7 +2642,7 @@ async function fetchStatus(refresh=false) {
     const pending = (data.meta && data.meta.pending) || [];
     if (pending.length > 0) {
       pending.forEach(deviceKey => {
-        refreshDevice(deviceKey);
+        refreshDevice(deviceKey, true);
       });
     }
   } catch (error) {
@@ -2573,20 +2670,30 @@ const DEVICE_TO_COLLECTOR = {
   eightsleep: '8sleep',
 };
 
-async function refreshDevice(deviceKey) {
+const checks = new Map();
+async function refreshDevice(deviceKey, auto=false) {
   if (!deviceKey) return;
+  const current = state.data;
+  const check = Symbol();
+  checks.set(deviceKey, check);
   try {
-    const response = await fetch(`/api/status/${encodeURIComponent(deviceKey)}`);
+    const response = await fetch(`/api/status/${encodeURIComponent(deviceKey)}?meta=1${auto ? '&auto=1' : ''}`);
     const data = await response.json();
     if (!response.ok) {
       throw new Error(data.error || 'Failed to refresh device');
     }
-    if (state.data) {
-      state.data[deviceKey] = data;
+    if (state.data && state.data === current && check === checks.get(deviceKey)) {
+      state.data[deviceKey] = data.data;
+      state.data.cache[deviceKey] = data.cache;
       renderDashboard();
     }
   } catch (error) {
-    console.error('refresh failed', error);
+    if (current && current === state.data && checks.get(deviceKey) === check) {
+      current[deviceKey] = {error: 'Device status check failed'};
+      current.cache[deviceKey] = {status: 'error', timestamp: new Date().toISOString(),
+                                  last_success: current.cache[deviceKey]?.last_success};
+      renderDashboard();
+    }
   }
 }
 
@@ -2651,7 +2758,9 @@ async function postCommand(button) {
           ? previous.devices.filter((item) => item && item.alias !== verifiedStatus.alias)
           : [];
         devices.push(verifiedStatus);
+        checks.delete('midea');
         state.data.midea = { ok: true, devices };
+        state.data.cache.midea = data.cache;
         renderDashboard();
       }
     } else {
@@ -2699,6 +2808,8 @@ document.getElementById('locationSelector').addEventListener('click', (event) =>
   applyLocationFilter();
 });
 
+document.querySelectorAll('[data-check]').forEach(button =>
+  button.addEventListener('click', () => refreshDevice(button.dataset.check)));
 document.getElementById('refreshButton').addEventListener('click', () => fetchStatus(true));
 document.getElementById('nest-form').addEventListener('input', () => {
   document.getElementById('nestFeedback').className = 'feedback hidden';
@@ -2743,8 +2854,10 @@ loadCameraSnap('livingroom', 'nestLivingroomContent');
 loadCameraSnap('ring-crosstown', 'ringSnapContent');
 initHueFormState();
 
+function refreshVisible() { if (!document.hidden) fetchStatus(); }
 fetchStatus();
-setInterval(() => fetchStatus(), 5 * 60 * 1000);
+setInterval(refreshVisible, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', refreshVisible);
 </script>
 </body>
 </html>
@@ -2754,33 +2867,7 @@ setInterval(() => fetchStatus(), 5 * 60 * 1000);
 def run():
     server = ThreadedHTTPServer((BIND_HOST, PORT), DashboardHandler)
 
-    # Precache all collectors on startup
-    threading.Thread(target=collect_status_bundle, daemon=True).start()
-
-    # Periodic background refresh every 5 minutes
-    # Collectors in _NO_BG_REFRESH are skipped — they are polled only on page
-    # load or explicit request to avoid unwanted side effects (e.g. Cast
-    # connections cause chimes on idle Google Home devices).
-    def _periodic_refresh():
-        bg_collectors = {k: v for k, v in COLLECTORS.items() if k not in _NO_BG_REFRESH}
-        while True:
-            time.sleep(300)
-            try:
-                with ThreadPoolExecutor(max_workers=len(bg_collectors)) as executor:
-                    futures = {
-                        executor.submit(_collect_with_cache, name, collector, True): name
-                        for name, collector in bg_collectors.items()
-                    }
-                    for future in as_completed(futures):
-                        try:
-                            future.result()
-                        except Exception:
-                            pass
-            except Exception:
-                pass
-
-    threading.Thread(target=_periodic_refresh, daemon=True).start()
-
+    # All display reads are driven by visible clients. Automations run independently.
     print(f"Home Control Plane running on http://{BIND_HOST}:{PORT}", flush=True)
     print("  Access via Tailscale IP or localhost", flush=True)
 

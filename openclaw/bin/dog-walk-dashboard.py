@@ -77,7 +77,7 @@ def fetch_fi_status():
             capture_output=True, text=True, timeout=15,
         )
         if result.returncode != 0:
-            return {"error": "fi-collar failed", "stderr": result.stderr[:200]}
+            return {"error": "fi-collar unavailable"}
 
         # Parse multi-line JSON output (pet + base station)
         lines = [l.strip() for l in result.stdout.strip().split("\n") if l.strip()]
@@ -236,6 +236,22 @@ def load_current_state():
         return None
 
 
+def monitoring_status(now=None):
+    now = now or datetime.now(timezone.utc)
+    expected = 7 <= now.astimezone().hour < 21
+    stamp = None
+    try:
+        with open(os.path.join(os.path.dirname(STATE_FILE), "fi-health.json")) as handle:
+            value = json.load(handle)["last_success"]
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo and parsed <= now:
+            stamp = parsed.isoformat()
+    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        pass
+    return {"last_success": stamp, "scheduled": expected,
+            "recent": bool(stamp and now - parsed <= timedelta(minutes=10))}
+
+
 def load_route_summaries(days, location="all"):
     """Load per-walk route summaries from route files."""
     days = min(max(1, days), MAX_DAYS)
@@ -365,11 +381,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         })
 
     def _serve_current(self):
-        state = load_current_state()
-        if state:
-            self._respond(200, state)
-        else:
-            self._respond(200, {"error": "no state data"})
+        state = load_current_state() or {"error": "no state data"}
+        self._respond(200, {**state, "monitoring": monitoring_status()})
 
     def _serve_homes(self):
         homes = _load_home_config()
@@ -688,11 +701,14 @@ function isManualDeparture(event) {
 function renderStaleness(state) {
   const el = document.getElementById('lastUpdate');
   const warn = document.getElementById('staleWarn');
-  el.textContent = 'Updated ' + new Date().toLocaleTimeString();
-  // Check if state data is stale
-  if (state && state.last_updated) {
-    const ago = (Date.now() - new Date(state.last_updated).getTime()) / 60000;
-    if (ago > 30) { warn.textContent = Math.round(ago) + 'm stale'; warn.style.display = 'inline'; return; }
+  const monitor = state?.monitoring || {};
+  const stamp = state?.timestamp || state?.last_updated;
+  const last = value => value ? new Date(value).toLocaleString() : 'unknown';
+  el.textContent = 'Fi check ' + last(monitor.last_success) + ' · Walk state ' + last(stamp);
+  if (monitor.scheduled && !monitor.recent) {
+    warn.textContent = 'No verified Fi poll in 10 min';
+    warn.style.display = 'inline';
+    return;
   }
   warn.style.display = 'none';
 }
@@ -1475,7 +1491,8 @@ async function initLocation() {
 }
 
 initLocation().then(refresh);
-setInterval(refresh, 5 * 60 * 1000);
+setInterval(() => { if (!document.hidden) refresh(); }, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 </script>
 </body>
 </html>

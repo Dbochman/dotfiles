@@ -38,7 +38,7 @@ Routes:
 
 - `GET /` — embedded HTML dashboard
 - `GET /api/status` — non-blocking cached status
-- `GET /api/status?refresh=true` — force refresh all collectors
+- `GET /api/status?refresh=true` — force refresh except speaker checks
 - `GET /api/status/<device>` — refresh one collector
 - `POST /api/command` — execute a bearer-protected control action
 - `GET /api/camera-snap/<name>` — serve JPEG snapshot
@@ -46,10 +46,11 @@ Routes:
 
 Runtime behavior:
 
-- 60s status cache TTL
-- startup precache of all collectors in parallel
-- 5-minute background refresh for most collectors
-- `speakers` and `cabin_speakers` are excluded from background refresh to avoid Cast chimes on idle devices
+- Visible pages check every five minutes and on return. Startup and idle periods make no device requests.
+- A plain status read returns cached entries synchronously. The page requests missing and expired entries (60 s) individually with `?auto=1&meta=1`. Simultaneous checks of the same device share a read.
+- The default single-device endpoint still returns a direct result. Adding `meta=1` wraps it in `data` and `cache` with separate observation and check times, status and last successful observation. A failed read never counts as a current device state.
+- Both speaker groups need a deliberate check. A general refresh leaves them alone.
+- Ordinary display reads reuse recent Mysa samples (5 min), Crosstown robot telemetry from 8553, and already available device status from Cat Care. Fallbacks use the guarded CLIs. Commands invalidate only their own observations and late reads cannot repopulate that cache.
 - Cabin Roomba status is projected from the dedicated Roomba dashboard's
   bounded local API. That service caches Assistant checks for 15 minutes so
   this dashboard does not duplicate calls or exhaust the daily request quota.

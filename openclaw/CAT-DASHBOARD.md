@@ -127,15 +127,15 @@ intended for public-internet exposure or router port forwarding.
 
 ## Runtime
 
-The dashboard caches a combined Whisker/Petlibro/event-bus snapshot for 60
-seconds. A
-new page load and the Refresh button bypass that cache so feeder schedule cards
-start from a fresh provider readback. One
-Whisker account session supplies both robot state and recent cat weights and
-activity, avoiding separate cloud logins for every card. Petlibro supplies a
-sanitized 30-day window of successful scheduled dispenses, and the action
-worker status supplies at most eight confirmed recent cat transfers. Confirmed
-actions invalidate the snapshot immediately.
+Visible tabs share a 60-second status snapshot including feeder readback and
+event-bus ownership. Concurrent requests share one collection. Whisker activity,
+weight history and verified scheduled feedings can be reused for five minutes.
+The history time is shown separately. Refresh and successful actions request
+fresh provider reads. An older request cannot repopulate an invalidated cache.
+`GET /api/device-status` returns only the current device and weight fields
+used by Home Control. A missing or expired cache returns an empty object
+without starting a collection. The command and transfer safety gates still
+check current state independently.
 
 | Component | Tracked source | Runtime path |
 |-----------|----------------|--------------|

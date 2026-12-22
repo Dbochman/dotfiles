@@ -267,9 +267,11 @@ class TaskStore:
                                "WHERE site=? AND kind='closeout' AND archived=0", (event["site"],))
                     db.execute("UPDATE sites SET cycle=cycle+1,reset_at=?,vacancy_at=? WHERE site=?",
                                (event["at"], event["at"], event["site"]))
-            db.execute("INSERT OR REPLACE INTO meta VALUES ('last_evaluated',?)",
-                       (evaluated.isoformat(),))
-            if presence["location"]:
+            # Late vacancy history can arrive even when the evaluation is unchanged.
+            if last != evaluated.isoformat():
+                db.execute("INSERT OR REPLACE INTO meta VALUES ('last_evaluated',?)",
+                           (evaluated.isoformat(),))
+            if presence["location"] and self.meta(db, "last_location") != presence["location"]:
                 db.execute("INSERT OR REPLACE INTO meta VALUES ('last_location',?)",
                            (presence["location"],))
 
@@ -617,7 +619,7 @@ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.datase
 $('addTask').onclick=()=>{if(state)openForm();};$('taskKind').onchange=kindChanged;$('cancelTask').onclick=()=>$('taskDialog').close();
 $('taskForm').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('saveTask').disabled=true;const months=$('taskKind').value==='recurring'?Number($('taskMonths').value):0;const payload={action:editing?'edit':'add',site:formSite,cycle:formCycle,title:$('taskTitle').value.trim(),kind:$('taskKind').value,months,notes:$('taskNotes').value,room:canonicalRoom($('taskRoom').value),target_site:$('taskSite').value,target_cycle:formCycles[$('taskSite').value],due_date:$('taskKind').value==='recurring'?$('taskDue').value:null};if(editing)Object.assign(payload,{id:editing.id,revision:editing.revision});try{await send(payload);$('taskDialog').close();toast('Task saved.');}catch(e){$('formError').textContent=e.message;}finally{busy=false;$('saveTask').disabled=false;render();}};
 $('archiveTask').onclick=async()=>{if(!editing||busy)return;if(!confirm('Remove this task from the shared list?'))return;busy=true;try{await send({action:'archive',site:formSite,cycle:formCycle,id:editing.id,revision:editing.revision});$('taskDialog').close();toast('Task removed.');}catch(e){$('formError').textContent=e.message;}finally{busy=false;render();}};
-refresh();setInterval(()=>{if(!busy)refresh();},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh();});
+refresh();setInterval(()=>{if(!document.hidden&&!busy)refresh();},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)refresh();});
 </script></body></html>'''
 
 

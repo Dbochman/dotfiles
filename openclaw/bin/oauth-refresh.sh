@@ -23,7 +23,7 @@ def private_directory(path):
         raise ValueError("unsafe automation directory")
 
 
-def validate_credentials(data, fresh=False):
+def validate_credentials(data, fresh=False, *, allow_incomplete=False):
     if not isinstance(data, dict) or not isinstance(data.get("claudeAiOauth"), dict):
         raise ValueError("invalid credential structure")
     oauth = data["claudeAiOauth"]
@@ -31,6 +31,13 @@ def validate_credentials(data, fresh=False):
         raise ValueError("enterprise login required")
     for field in ("accessToken", "refreshToken"):
         if not isinstance(oauth.get(field), str) or not oauth[field]:
+            # Only an attended login may replace an incomplete enterprise entry.
+            # Never export its fields or publish it as a usable credential.
+            if allow_incomplete and not fresh and all(
+                oauth.get(key) is None or isinstance(oauth[key], str)
+                for key in ("accessToken", "refreshToken")
+            ):
+                return data
             raise ValueError("incomplete credentials")
     scopes = oauth.get("scopes")
     if not isinstance(scopes, list) or not scopes or not all(isinstance(scope, str) and scope and not any(character.isspace() for character in scope) for scope in scopes):
@@ -41,13 +48,13 @@ def validate_credentials(data, fresh=False):
     return data
 
 
-def read_credentials(path, fresh=False):
+def read_credentials(path, fresh=False, *, allow_incomplete=False):
     if not path.exists() and not path.is_symlink():
         raise ValueError("isolated credentials missing; run oauth-refresh.sh --login")
     metadata = path.lstat()
     if not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != os.getuid() or stat.S_IMODE(metadata.st_mode) != 0o600 or metadata.st_size > 65536:
         raise ValueError("unsafe credential file")
-    return validate_credentials(json.loads(path.read_text()), fresh=fresh)
+    return validate_credentials(json.loads(path.read_text()), fresh=fresh, allow_incomplete=allow_incomplete)
 
 
 def read_isolated_credentials(directory, account, fresh=False, missing_ok=False):
@@ -62,13 +69,13 @@ def read_isolated_credentials(directory, account, fresh=False, missing_ok=False)
     if result.returncode == 0:
         if len(result.stdout) > 65536:
             raise ValueError("oversized isolated credentials")
-        return validate_credentials(json.loads(result.stdout), fresh=fresh)
+        return validate_credentials(json.loads(result.stdout), fresh=fresh, allow_incomplete=missing_ok)
     if result.returncode != 44:  # errSecItemNotFound; every other failure is closed.
         raise ValueError("isolated Keychain unavailable; no credential fallback attempted")
     path = directory / ".credentials.json"
     if missing_ok and not path.exists() and not path.is_symlink():
         return None
-    return read_credentials(path, fresh=fresh)
+    return read_credentials(path, fresh=fresh, allow_incomplete=missing_ok)
 
 
 def main():
@@ -91,7 +98,7 @@ def main():
         if not account or any(not (character.isascii() and (character.isalnum() or character in "._-")) for character in account):
             raise ValueError("unsupported Keychain account name")
         if credentials.exists() or credentials.is_symlink():
-            read_credentials(credentials)
+            read_credentials(credentials, allow_incomplete=attended)
         before = read_isolated_credentials(directory, account, missing_ok=attended)
         environment = os.environ.copy()
         for key in ("CLAUDE_CODE_OAUTH_REFRESH_TOKEN", "CLAUDE_CODE_OAUTH_SCOPES", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_OAUTH_CLIENT_ID", "CLAUDE_CODE_API_BASE_URL", "ANTHROPIC_BASE_URL", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"):

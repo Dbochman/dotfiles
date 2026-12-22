@@ -104,7 +104,7 @@ refreshed, deferred-active, preserved-unloaded and failed/rolled-back jobs.
 | `usage-snapshot.log` / `.err.log` | `ai.openclaw.usage-snapshot` | Usage metrics snapshot |
 | `cabin-magazine.log` / `.err.log` | `ai.openclaw.cabin-magazine` | Cabin Magazine HTTP server and state API |
 | `financial-dashboard.log` / `.err.log` | `ai.openclaw.financial-dashboard` | Financial dashboard HTTP server |
-| `finance-refresh.log` / `.err.log` | `ai.openclaw.finance-refresh` | Daily cache-only Plaid → crypto source refresh; combined and component status metadata is stored outside the log directory |
+| `finance-refresh.log` / `.err.log` | `ai.openclaw.finance-refresh` | Daily cache-only Plaid → crypto source refresh; combined and component status metadata is stored outside the log directory. Plaid child output is suppressed and only bounded operational reasons are logged |
 | `forecast-dashboard.log` / `.err.log` | `ai.openclaw.forecast-dashboard` | Forecast dashboard HTTP server and current-snapshot source integration |
 | `forecast-ledger-capture.log` / `.err.log` | `ai.openclaw.forecast-ledger-capture` | Daily aggregate Forecast observation capture; status metadata is stored beside the local ledger |
 | `dotfiles-pull.log` | `ai.openclaw.dotfiles-pull` | Daily dotfiles sync |

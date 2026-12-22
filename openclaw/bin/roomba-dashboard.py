@@ -136,7 +136,12 @@ def fetch_roomba_status():
     with _roomba_cache["lock"]:
         if time.time() - _roomba_cache["ts"] < ROOMBA_CACHE_TTL and _roomba_cache["data"] is not None:
             return _roomba_cache["data"]
+        data = _read_roombas()
+        _roomba_cache.update(data=data, ts=time.time())
+        return data
 
+
+def _read_roombas():
     robots = {}
     for name, cfg in CROSSTOWN_ROBOTS.items():
         try:
@@ -193,9 +198,6 @@ def fetch_roomba_status():
         },
         "robots": robots,
     }
-    with _roomba_cache["lock"]:
-        _roomba_cache["data"] = data
-        _roomba_cache["ts"] = time.time()
     return data
 
 
@@ -270,7 +272,12 @@ def fetch_cabin_roomba_status():
         if (time.time() - _cabin_roomba_cache["ts"] < CABIN_ROOMBA_CACHE_TTL
                 and _cabin_roomba_cache["data"] is not None):
             return _cabin_roomba_cache["data"]
+        data = _read_cabin_roombas()
+        _cabin_roomba_cache.update(data=data, ts=time.time())
+        return data
 
+
+def _read_cabin_roombas():
     robots = {}
     for selector, label in CABIN_ROBOTS.items():
         try:
@@ -313,9 +320,6 @@ def fetch_cabin_roomba_status():
         "robots": robots,
     }
 
-    with _cabin_roomba_cache["lock"]:
-        _cabin_roomba_cache["data"] = data
-        _cabin_roomba_cache["ts"] = time.time()
     return data
 
 
@@ -1487,8 +1491,13 @@ async function refresh() {
 refresh();
 loadCalendar();
 applyView();
-setInterval(refresh, 5 * 60 * 1000);
-setInterval(loadCalendar, 5 * 60 * 1000);
+function refreshVisible() {
+  if (document.hidden) return;
+  refresh();
+  loadCalendar();
+}
+setInterval(refreshVisible, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', refreshVisible);
 </script>
 </body>
 </html>

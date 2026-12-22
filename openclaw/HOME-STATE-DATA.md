@@ -2,18 +2,29 @@
 
 ## Overview
 
-Centralized state tracking across Crosstown and Cabin locations. Data is collected from multiple IoT devices and services, stored as daily JSONL history files for trend analysis, and exposed via `current.json` for real-time queries.
+Centralized state tracking across Crosstown and Cabin locations. Data is collected from multiple IoT devices and services, stored as daily JSONL history files for trend analysis, and exposed via `current.json` as the last complete daily snapshot.
 
 ## Data Sources
 
 ### Daily Snapshot (once per day, 9 AM ET)
 
 Collected by `home-state-snapshot.py` via LaunchAgent `ai.openclaw.home-state-snapshot`.
+The job reads private same-day numeric summaries from the validated morning
+producer. Dates are wake dates in America/New_York. An explicit `no_data`
+result is valid. Missing, stale or incorrect-owner input degrades the run.
+Deploy the morning producer first so it publishes `metrics`. Historical files
+from before this change may use the preceding day for sleep.
+
+The job serializes runs, writes new records and status files with mode 0600,
+and logs only operational results. A partial run appends usable sections to
+history, exits nonzero and preserves the last complete snapshot. Total failure
+writes only status and exits nonzero. No tracked dashboard depends on this
+archive, but it still owns daily weights and battery history.
 
 | Source | Data | CLI | Update Frequency |
 |--------|------|-----|-----------------|
-| Litter-Robot 4 (Crosstown + Cabin) | Cat weights and per-device activity | `litter-robot pets`, `litter-robot history <alias>` | Each litter box visit |
-| Eight Sleep Pods | Sleep scores, duration, stages, HRV, HR, RR, snoring for each user | `8sleep sleep <side>` | Previous night |
+| Litter-Robot 4 (Crosstown + Cabin) | Cat weights and last measurement time | `litter-robot --json pets` | Daily |
+| Eight Sleep | Verified duration and optional numeric metrics by owner | `~/.openclaw/8sleep-snapshots/<owner>.json` | 06:50 ET |
 | Ring Doorbell | Battery level per doorbell | `ring status` | On-demand |
 
 ### Event-Driven (Dog Walk Automation)
@@ -41,11 +52,13 @@ fresh safe-site person-motion hint over a protected local socket.
 ```
 ~/.openclaw/
 ├── home-state/                          # Daily snapshot data
-│   ├── current.json                     # Latest snapshot (overwritten)
+│   ├── current.json                     # Last complete snapshot
+│   ├── status.json                      # Latest attempt and source outcomes
 │   └── YYYY-MM-DD.jsonl                 # Daily history (appended)
 │
 ├── dog-walk/                            # Event-driven data
 │   ├── state.json                       # Current dog walk + Roomba state
+│   ├── fi-health.json                   # Latest successful monitoring poll
 │   └── history/
 │       └── YYYY-MM-DD.jsonl             # Dog walk event history
 │
@@ -69,6 +82,8 @@ fresh safe-site person-motion hint over a protected local socket.
 {
   "timestamp": "2026-03-25T13:00:00Z",
   "type": "daily_snapshot",
+  "status": "ok",
+  "sources": {"cats": "ok", "sleep": "ok", "doorbell_battery": "ok"},
   "cats": [
     {
       "name": "Sopaipilla",
@@ -85,7 +100,8 @@ fresh safe-site person-motion hint over a protected local socket.
   ],
   "sleep": {
     "dylan": {
-      "date": "2026-03-24",
+      "date": "2026-03-25",
+      "observed_at": "2026-03-25T06:50:00-04:00",
       "score": 77,
       "duration_min": 416,
       "rem_pct": 21,
@@ -95,13 +111,14 @@ fresh safe-site person-motion hint over a protected local socket.
       "snoring_min": 2,
       "tosses_turns": null,
       "time_in_bed": null,
-      "bed_temp_avg": null,
+      "room_temp_c": null,
       "hrv_avg": null,
       "hr_avg": null,
       "rr_avg": null
     },
     "julia": {
-      "date": "2026-03-24",
+      "date": "2026-03-25",
+      "observed_at": "2026-03-25T06:50:00-04:00",
       "score": 60,
       "duration_min": 284,
       "rem_pct": 17,
@@ -214,7 +231,7 @@ The wrapper script sources `~/.openclaw/.secrets-cache` for API credentials befo
 ## Data Retention
 
 - **Daily JSONL files**: kept indefinitely (small, ~1-5 KB per day)
-- **current.json**: overwritten on each snapshot
+- **current.json** is replaced atomically after complete collection.
 - **Dog walk state.json**: overwritten on each event (history in JSONL)
 - **Dog walk route files**: one JSON file per walk under `dog-walk/routes/`
 

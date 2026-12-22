@@ -244,7 +244,24 @@ class CurrentSnapshotMergeTests(unittest.TestCase):
         current = nest_dashboard.merge_current_snapshot([sampler])
 
         self.assertEqual(current["timestamp"], sampler["timestamp"])
-        self.assertEqual(current["rooms"], sampler["rooms"])
+        self.assertIsNone(current["hvac_timestamp"])
+        self.assertEqual(current["rooms"], [dict(sampler["rooms"][0], observed_at=sampler["timestamp"])])
+
+    def test_missing_provider_keeps_own_time_without_filling_history(self):
+        full = {"timestamp": "2026-08-10T12:00:00Z",
+                "rooms": [{"room": "Office", "source": "nest", "temp_f": 70}]}
+        partial = {"timestamp": "2026-08-10T12:30:00Z", "missing_sources": ["nest"],
+                   "rooms": [{"room": "Room", "source": "mysa", "temp_f": 72}]}
+        sensor = {"timestamp": "2026-08-10T13:45:00Z", "history_origin": "airthings_ble_sampler_v1",
+                  "rooms": [{"room": "Living Room", "source": "airthings", "co2_ppm": 750}]}
+        current = nest_dashboard.merge_current_snapshot([full, partial, sensor])
+        self.assertEqual(current["hvac_timestamp"], partial["timestamp"])
+        rooms = {room["source"]: room for room in current["rooms"]}
+        self.assertTrue(rooms["nest"]["last_known"])
+        self.assertEqual(rooms["nest"]["observed_at"], full["timestamp"])
+        self.assertEqual(rooms["airthings"]["observed_at"], sensor["timestamp"])
+        self.assertEqual(len(partial["rooms"]), 1)
+        self.assertNotIn("last_known", full["rooms"][0])
 
 
 class MultiSensorMergeTests(unittest.TestCase):

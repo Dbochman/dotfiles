@@ -157,6 +157,32 @@ def merge_current_snapshot(records):
         ]
         overlay_records = usable
 
+    # Keep the latest sample timestamp for compatibility, independently of HVAC.
+    current["hvac_timestamp"] = current.get("timestamp")
+    current["weather_timestamp"] = current.get("timestamp") if current.get("weather") else None
+    missing = current.get("missing_sources")
+    missing = [source for source in ("nest", "cielo", "mysa", "midea")
+               if isinstance(missing, list) and source in missing]
+    current["missing_sources"] = missing
+    for room in current["rooms"]:
+        room["observed_at"] = room.get("read_at") or current.get("timestamp")
+    if base_index is not None and missing:
+        # Carry over missing providers only in the display projection. History
+        # remains sparse so charts never count a previous observation twice.
+        wanted = set(missing)
+        for previous in reversed(usable[:base_index]):
+            if previous.get("history_origin") in SAMPLER_ORIGINS:
+                continue
+            found = set()
+            for room in previous["rooms"]:
+                key = _current_room_key(room) if isinstance(room, dict) else None
+                if key and key[2] in wanted:
+                    current["rooms"].append(dict(room, observed_at=previous.get("timestamp"), last_known=True))
+                    found.add(key[2])
+            wanted -= found
+            if not wanted:
+                break
+
     room_indexes = {
         _current_room_key(room): index for index, room in enumerate(current["rooms"])
     }
@@ -174,6 +200,7 @@ def merge_current_snapshot(records):
             if key in room_times and timestamp <= room_times[key]:
                 continue
             replacement = copy.deepcopy(room)
+            replacement["observed_at"] = room.get("read_at") or timestamp
             room_times[key] = timestamp
             if key in room_indexes:
                 current["rooms"][room_indexes[key]] = replacement
@@ -930,6 +957,12 @@ function renderLocationGroups(snapshot, presenceState) {
         if (!isOffline && r.source === 'midea' && Number.isFinite(r.power_w)) statusBits.push(`${r.power_w.toFixed(0)} W`);
         if (hasHumidity) statusBits.push(`${r.humidity.toFixed(0)}% RH`);
       }
+      if (!isAirvalent && r.observed_at) {
+        const age = (Date.now() - Date.parse(r.observed_at)) / 60000;
+        const stale = !Number.isFinite(age) || age < -1 || age > (r.source === 'airthings' ? 15 : 45);
+        const label = r.last_known ? 'Last known' : stale ? 'Stale' : 'Read';
+        statusBits.push(label + (Number.isFinite(age) && age >= -1 ? ' ' + Math.max(0, Math.floor(age)) + ' min ago' : ' · age unknown'));
+      }
       if (r.source && r.source !== 'nest') statusBits.push(`<span class="card-tag">${r.source}</span>`);
       html += `<div class="card">
         <div class="card-label">${label}</div>
@@ -952,12 +985,12 @@ function renderLocationGroups(snapshot, presenceState) {
   html += '</div>';
   el.innerHTML = html;
 
-  // Update timestamp
-  const ts = snapshot.timestamp;
-  if (ts) {
-    const d = new Date(ts);
-    document.getElementById('lastUpdate').textContent = 'Updated ' + d.toLocaleTimeString();
-  }
+  const ts = snapshot.hvac_timestamp;
+  const missing = (snapshot.missing_sources || []).join(', ');
+  const age = (Date.now() - Date.parse(ts)) / 60000;
+  const label = !ts || !Number.isFinite(age) ? 'HVAC unavailable'
+    : (age > 45 || age < -1 ? 'HVAC stale · ' : 'HVAC ') + new Date(ts).toLocaleString();
+  document.getElementById('lastUpdate').textContent = label + (missing ? ' · Missing ' + missing : '');
 }
 
 // Maps display name → structure key for unambiguous rooms (used by seriesGroup)
@@ -1249,6 +1282,7 @@ function createBarChart(ctx, datasets) {
 }
 
 async function refreshPresence() {
+  if (document.hidden) return;
   const request = ++presenceRequest;
   try {
     const response = await fetch('/api/presence', {cache: 'no-store'});
@@ -1261,6 +1295,7 @@ async function refreshPresence() {
 }
 
 async function refresh() {
+  if (document.hidden) return;
   const data = await fetchData(currentHours);
   const snaps = data.snapshots || [];
   const current = data.current || (snaps.length > 0 ? snaps[snaps.length - 1] : null);
@@ -1456,6 +1491,7 @@ storedAcToggle.addEventListener('click', () => {
 updateStoredAcToggle();
 
 // Initial load + auto-refresh every 5 minutes
+document.addEventListener('visibilitychange', refresh);
 refresh();
 setInterval(refresh, 5 * 60 * 1000);
 // Presence cards are cheap to refresh; do not rebuild climate charts each minute.

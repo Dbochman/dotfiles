@@ -47,7 +47,7 @@ def valid_number(value, maximum):
     return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= maximum
 
 
-def summarize(payload, owner, date):
+def summarize(payload, owner, date, metrics=None):
     if not isinstance(payload, dict) or "error" in payload or payload.get("side") != owner:
         return "unavailable", "invalid_response", None
     days = payload.get("days")
@@ -69,10 +69,26 @@ def summarize(payload, owner, date):
     for key, label in (("remPercent", "REM"), ("deepPercent", "Deep")):
         if valid_number(day.get(key), 1):
             lines.append(f"{label}: {round(day[key] * 100)}%")
+    if metrics is not None:
+        # Numeric allowlist for the daily archive. Never persist the provider response.
+        metrics.update(duration_sec=duration, duration_min=minutes)
+        if valid_number(score, 100):
+            metrics["score"] = score
+        for stage in ("rem", "deep", "light", "awake"):
+            fraction = day.get(stage + "Percent")
+            if valid_number(fraction, 1):
+                metrics[stage + "_pct"] = round(100 * fraction)
+        for key, field in (("tnt", "tosses_turns"), ("presenceDuration", "time_in_bed"),
+                           ("hrv", "hrv_avg"), ("heartRate", "hr_avg"),
+                           ("respiratoryRate", "rr_avg"), ("tempRoomC", "room_temp_c")):
+            if valid_number(day.get(key), 86400):
+                metrics[field] = day[key]
+        if valid_number(day.get("snoringDuration"), 86400):
+            metrics["snoring_min"] = round(day["snoringDuration"] / 60)
     return "ok", "verified", "\n".join(lines)
 
 
-def collect(owner, date, environment, api_script, runner=subprocess.run):
+def collect(owner, date, environment, api_script, runner=subprocess.run, metrics=None):
     with tempfile.TemporaryFile() as output:
         try:
             result = runner(
@@ -91,7 +107,7 @@ def collect(owner, date, environment, api_script, runner=subprocess.run):
     if len(raw) > LIMIT:
         return "unavailable", "oversized_response", None
     try:
-        return summarize(json.loads(raw), owner, date)
+        return summarize(json.loads(raw), owner, date, metrics)
     except (ValueError, UnicodeError):
         return "unavailable", "invalid_response", None
 
@@ -103,11 +119,13 @@ def prepare_root(root):
         raise ValueError("unsafe_snapshot_directory")
 
 
-def write_snapshot(root, owner, result, now):
+def write_snapshot(root, owner, result, now, metrics=None):
     status, reason, text = result
     payload = {"schemaVersion": 1, "owner": owner, "date": now.date().isoformat(), "capturedAt": now.isoformat(), "status": status, "reason": reason}
     if text is not None:
         payload["text"] = text
+    if status == "ok" and metrics:
+        payload["metrics"] = metrics
     descriptor, name = tempfile.mkstemp(prefix=".snapshot-", dir=root)
     try:
         with os.fdopen(descriptor, "w") as handle:
@@ -139,8 +157,9 @@ def main():
             failed = False
             for owner in OWNERS:
                 now = datetime.now(TIME_ZONE)
-                result = collect(owner, now.date().isoformat(), environment, Path.home() / ".openclaw/skills/8sleep/8sleep-api.py") if environment else ("unavailable", "credentials_unavailable", None)
-                write_snapshot(root, owner, result, now)
+                metrics = {}
+                result = collect(owner, now.date().isoformat(), environment, Path.home() / ".openclaw/skills/8sleep/8sleep-api.py", metrics=metrics) if environment else ("unavailable", "credentials_unavailable", None)
+                write_snapshot(root, owner, result, now, metrics)
                 print(f"sleep_snapshot: {owner} {result[0]} {result[1]}")
                 failed = failed or result[0] == "unavailable"
             return int(failed)

@@ -31,9 +31,37 @@ adapter; restart only the usage dashboard for this reporting change.
 | 8554 | [Cat Care](#cat-care-dashboard) | http://dylans-mac-mini:8554 | 60s cache · Whisker/Petlibro/event bus on demand |
 | 8555 | [Cabin Magazine](#cabin-magazine) | http://dylans-mac-mini:8555 | Immediate SQLite reads · writes 500 ms after control changes |
 | 8556 | [Household Tasks](#household-tasks-dashboard) | http://dylans-mac-mini:8556 | 10s presence and shared-task refresh |
-| 8558 | [Home Control Plane](#home-control-plane-dashboard) | http://dylans-mac-mini:8558 | 60s cache · 5 min background refresh |
+| 8558 | [Home Control Plane](#home-control-plane-dashboard) | http://dylans-mac-mini:8558 | 60s cache · 5 min visible page refresh |
 | 8585 | [Financial](#financial-dashboard) | http://dylans-mac-mini:8585 | Daily unified finance refresh at 06:15 + weekly scrapes · API on demand |
 | 8586 | [Forecast](#forecast-dashboard) | http://dylans-mac-mini:8586 | 5 min snapshot and market prices · crypto in 06:15 finance refresh · aggregate ledger capture at 07:35 |
+
+---
+
+## Collection ownership and freshness
+
+A page refresh can read a cache, a file or a device. Use the observation time
+to judge freshness. The event bus owns transitions and eligible actions. It
+does not need a copy of every historical sample. Display caches never authorize
+commands, feeder handoffs, task resets, or camera capture.
+
+| Surface | Source owner and collection cadence | Read path and age or failure signal |
+|---|---|---|
+| Climate | `nest snapshot` every 30 min, separate Airthings and Airvalent samplers every 5 min | HVAC cards flag 45 min, sensors 15 min. Missing providers retain dated last-known cards within the 24-hour view. |
+| Usage | `usage-snapshot.sh` every 15 min, isolated OAuth helper every 6 h | Snapshot warning after 30 min. Quota status and last successful request are independent of token totals. Service list shared for 20 s. |
+| Dog Walk | Dog Walk automation checks Fi every 3 min during walk hours and more often during active monitoring | Warn after 10 min without a verified poll during scheduled hours. Walk state advances on events. A direct collar query cannot clear the warning. |
+| Roomba | 8553 owns display telemetry on demand | Shared per-site reads, Crosstown 5 min and Cabin 15 min. Integration errors and unknown phases stay visible. |
+| Cat Care | 8554 reads devices, meal schedules and automation state on demand | 60 s status, 5 min activity history. Failed schedule verification remains unavailable. |
+| Cabin Magazine | Separate Node service owns SQLite observations | Immediate reads and debounced writes. No periodic provider poll. |
+| Household Tasks | 8556 reconciles evaluator state every 10 s | Checks digest, scan validity and evaluation age (30 min maximum). Only changed state is written. |
+| Home Control | 8558 requests display data while visible, with explicit speaker checks | 60 s cache. Checks older than 6 min are stale by default, with 45 min for Nest, 20 min for Cabin Roomba and 10 min for presence. Walk time is event time. |
+| Financial | 06:15 ET finance refresh, Plaid first, plus weekly scrapes | Usage shows the Plaid outcome independently. Inspect the weekly scrape receipt separately. |
+| Forecast | Same job runs crypto after Plaid. Separate ledger capture at 07:35 ET | Usage shows crypto and ledger separately. A receipt over 15 min past its expected run without a new result is overdue. A capture can succeed with degraded inputs. |
+| [Daily archive](HOME-STATE-DATA.md) | 09:00 ET home-state job reuses 06:50 owner-verified sleep summaries and reads cat weights and doorbell batteries | `status.json` records each attempt. Only complete results replace `current.json`. Retain unique history until its consumers and replacement are known. |
+
+For deployment, update the two sleep scripts together, and install the Dog Walk
+runtime with its dashboard. Update Cat Care before Home Control to enable
+shared reads. The two Nest CLI copies must match. Keep the existing finance
+schedule and camera services in place.
 
 ---
 
@@ -119,7 +147,8 @@ Tracks OpenClaw session activity, token consumption and costs alongside Anthropi
 
 Anthropic utilization uses the protected consumer cache written by the isolated
 enterprise `oauth-refresh.sh` helper. A healthy interactive Claude CLI login is
-not proof this separate chain works. After its attended `--login` bootstrap,
+not proof this separate chain works. Attended `--login` can repair a missing token in the isolated enterprise entry.
+After a bootstrap or repair,
 verify an unattended refresh and non-null utilization from a subsequent normal
 snapshot; do not synthesize healthy utilization from successful login alone.
 An authenticated enterprise response may still have null 5-hour/7-day quota
@@ -628,16 +657,16 @@ Command feedback (Running/Success/Error) appears inline below the section header
 Browser → home-dashboard.py (port 8558)
             ├── GET /                        → embedded HTML dashboard
             ├── GET /api/status              → cached results (instant, non-blocking)
-            ├── GET /api/status?refresh=true → force re-poll all collectors
+            ├── GET /api/status?refresh=true → refresh non-speaker collectors
             ├── GET /api/status/<device>     → refresh single device
             ├── POST /api/command            → execute device command
             ├── GET /api/camera-snap/<name>  → serve JPEG snapshot (nest/ring)
             └── GET /api/presence            → presence state
 ```
 
-- **Progressive loading** — `GET /api/status` returns cached data instantly (no blocking). Uncached devices listed in `meta.pending`; frontend polls them individually in background. Cards render as data arrives.
-- **Precache on startup** — all 18 collectors run in parallel via `ThreadPoolExecutor` at boot
-- **Background refresh** — every 5 minutes, most collectors re-run in background; speakers/cabin_speakers are excluded to avoid Cast connections that cause chimes on idle Google Home devices (polled on page load only)
+- **Progressive loading** — the page requests missing or expired entries from `meta.pending` with `?auto=1&meta=1`. Each card shows the observation time, a separate check failure, or an unknown state. The header records when the page fetched the bundle.
+- **Idle behavior** — no provider calls on startup and no unattended refresh loop. Visible tabs refresh every five minutes and when reopened. Both speaker cards require explicit checks to avoid Cast chimes.
+- **Shared reads** — ordinary requests can reuse recent Mysa climate readings, Roomba status on 8553, and a warm, history-free Cat Care projection on 8554. Explicit single-device refreshes and command readbacks bypass the display cache. Cabin Assistant queries keep their quota protection.
 - **Per-device refresh** — `GET /api/status/<device_name>` refreshes one collector and updates cache
 - **60s cache TTL** — CLI results cached to avoid hammering APIs
 - **30s command timeout** — accommodates slower SSH-based collectors (crosstown roombas, speakers)
@@ -683,7 +712,7 @@ All controls use dropdown selectors (not text inputs) with pre-populated room/de
 | `crosstown-roomba status` | CLI | Roomba status via SSH to the MBP's authenticated rest980 services |
 | `http://127.0.0.1:8553/api/cabin-roombas` | Local API | Bounded, 15-minute-cached Cabin Roomba Assistant status; Home Control Plane controls still use the guarded `roomba` CLI |
 | `samsung-tv status` | CLI | TV power state |
-| `speaker status` | CLI | Speaker volume/reachability (page load only; excluded from bg refresh to prevent Cast chimes) |
+| `speaker status` | CLI | Speaker volume/reachability on explicit speaker checks |
 | `litter-robot --json status` | CLI | Both enrolled LR4 units through protected site bindings |
 | `petlibro status` | CLI | Feeder + fountain |
 | `8sleep overview` | CLI | Bounded status for both Pods plus exact per-person Home/Away routing |
@@ -740,15 +769,15 @@ All controls use dropdown selectors (not text inputs) with pre-populated room/de
 
 ## Common Architecture
 
-All seven dashboards share a small operational baseline:
+The ten services have independent owners and a common operating environment.
 
-- **Server:** threaded Python HTTP service on the Mac Mini
+- Nine services use Python on the Mac Mini. Cabin Magazine runs on Node.
 - **Binding:** `0.0.0.0:<port>`, reachable on the home LAN and through Tailscale MagicDNS
 - **Remote access:** Tailscale is the supported away-from-home path; these ports are not intentionally published to the public internet
 - **Process:** KeepAlive LaunchAgent that restarts after a crash
 - **Theme:** dark-first browser UI with system fonts and responsive layouts
 
-The implementations intentionally differ by workload. Nest, Usage, Dog Walk, Roomba, and Home Control Plane are dotfiles-owned single-file servers. Financial serves six repo-owned HTML pages backed by SQLite and a Homebrew-Python virtual environment. Forecast is also repo-owned and combines static assets, JSON caches, and a local SQLite forecast ledger. Chart libraries, storage formats, cache TTLs, and browser refresh intervals are documented per dashboard rather than assumed to be universal.
+The implementations intentionally differ by workload. Nest, Usage, Dog Walk, Roomba, Cat Care, Household Tasks and Home Control Plane are dotfiles-owned single-file servers. Financial serves six repo-owned HTML pages backed by SQLite and a Homebrew-Python virtual environment. Forecast is also repo-owned and combines static assets, JSON caches, and a local SQLite forecast ledger. Chart libraries, storage formats, cache TTLs, and browser refresh intervals are documented per dashboard rather than assumed to be universal.
 
 Operational changes to dashboard LaunchAgents should be made on the Mac Mini, not on Dylan's laptop:
 

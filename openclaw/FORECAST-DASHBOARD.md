@@ -248,6 +248,9 @@ copy Plaid account IDs, raw transactions, source documents, or secrets from the
 financial-dashboard source system.
 
 The scheduled capture runs at 07:35 after the unified 06:15 finance refresh has run Plaid and then crypto.
+Usage on 8551 reads both existing receipts, lists each component independently
+and flags a capture with the wrong observation date. The ledger remains an
+immutable record of the capture. Check source outcomes before interpreting freshness.
 It POSTs to the loopback `8586` endpoint, retains no response body beyond
 status metadata, retries short local-service failures, and never invokes
 `op`. Its observation date follows the household's `America/New_York` calendar

@@ -123,6 +123,32 @@ class OAuthRefreshTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.directory / "browser-bin").exists())
 
+    def test_incomplete_enterprise_entry_can_only_be_repaired_by_attended_login(self):
+        path = self.seed()
+        data = json.loads(path.read_text())
+        data["claudeAiOauth"]["refreshToken"] = None
+        keychain = self.directory / "fake-keychain.json"
+        keychain.write_text(json.dumps(data))
+        self.assertNotEqual(self.run_script().returncode, 0)
+        self.assertFalse((self.directory / "invoked").exists())
+        self.assertEqual(self.cache.read_text(), "previous-good-cache")
+        self.assertNotEqual(self.run_script(mode="unchanged", login=True).returncode, 0)
+        self.assertEqual(self.cache.read_text(), "previous-good-cache")
+        result = self.run_script(mode="keychain", login=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(self.cache.read_text())["claudeAiOauth"]["refreshToken"], "new-refresh")
+
+    def test_attended_repair_still_rejects_wrong_account_malformed_or_locked_storage(self):
+        path = self.seed()
+        data = json.loads(path.read_text())
+        data["claudeAiOauth"]["subscriptionType"] = "pro"
+        data["claudeAiOauth"]["refreshToken"] = None
+        (self.directory / "fake-keychain.json").write_text(json.dumps(data))
+        for mode in ("normal", "locked", "malformed", "oversized"):
+            self.assertNotEqual(self.run_script(login=True, security_mode=mode).returncode, 0)
+            self.assertFalse((self.directory / "invoked").exists())
+            self.assertEqual(self.cache.read_text(), "previous-good-cache")
+
     def test_keychain_login_then_unattended_refresh_without_file_credentials(self):
         self.assertEqual(self.run_script(mode="keychain", login=True).returncode, 0)
         self.assertFalse((self.directory / ".credentials.json").exists())

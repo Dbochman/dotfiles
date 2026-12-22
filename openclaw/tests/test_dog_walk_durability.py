@@ -104,6 +104,24 @@ class DogWalkDurabilityTests(unittest.TestCase):
         self.module._write_json_file(self.path, route)
         return route
 
+    def test_valid_fi_poll_records_only_success_time_even_without_a_walk(self):
+        state = self.root / "state.json"
+        response = mock.Mock(returncode=0)
+        data = {"latitude": 0, "longitude": 0, "connection": "Base",
+                "lastReport": datetime.now(timezone.utc).isoformat()}
+        response.stdout = json.dumps(data)
+        with mock.patch.object(self.module, "STATE_FILE", state), mock.patch.object(
+            self.module.subprocess, "run", return_value=response
+        ):
+            self.assertIsNotNone(self.module._check_fi_gps())
+            health = self.root / "fi-health.json"
+            self.assertEqual(set(json.loads(health.read_text())), {"last_success"})
+            previous = health.read_text()
+            response.stdout = json.dumps(dict(data, lastReport="2000-01-01T00:00:00Z"))
+            self.assertIsNone(self.module._check_fi_gps())
+            self.assertEqual(health.read_text(), previous)
+            self.assertFalse(state.exists())
+
     def test_atomic_replace_fault_preserves_previous_route(self) -> None:
         original = self.write_route()
         replacement = {**original, "is_car_trip": True}

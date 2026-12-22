@@ -26,6 +26,18 @@ and preserves the actionable classification. Existing data and safety checks
 remain intact; an authentication or consent failure still requires targeted
 recovery, not a broad refresh or automatic relinking.
 
+The dotfiles sync wrapper suppresses raw child output and retains only a known
+operational category, falling back to `sync_command_failed`. Usage on 8551
+shows the dated Plaid result separately from crypto and the ledger capture.
+For recurring `NO_ACCOUNTS`, verify the Item status and confirm intended sharing
+with the owner first. In the Financial Dashboard repository, run
+`PLAID_ENV=production ./venv/bin/python3 update_data.py repair-link --no-browser`
+when exactly one existing Item needs repair. Use a loopback SSH forward to
+port 8484 and select only the previous accounts. The CLI verifies continuity
+without a new token exchange. Stop on a mismatch. After verification, run the
+normal finance refresh and check each component separately. Leave the
+scheduled ledger observation unchanged.
+
 ## Forecast Baseline Contract
 
 `/api/forecast-baseline` is the source contract consumed by the Forecast Dashboard. It returns safe aggregates only, never account names, identifiers, or Plaid tokens.

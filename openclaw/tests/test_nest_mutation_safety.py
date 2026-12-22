@@ -576,6 +576,24 @@ class NestMutationSafetyTests(unittest.TestCase):
         self.assertIn("latitude=40.1234", request["url"])
         self.assertIn("longitude=-70.5678", request["url"])
 
+    def test_failed_nest_still_appends_independent_climate_observations(self):
+        for command in ("cielo", "midea-ac", "airthings"):
+            self._write_executable(self.fake_bin / command, "#!/bin/sh\nexit 1\n")
+        self._write_executable(self.fake_bin / "mysa",
+            """#!/bin/sh
+echo '{"devices":[{"name":"Office","temp_f":69,"setpoint_f":67,"duty_pct":5}]}'
+""")
+        invalid = self.root / "devices.json"
+        invalid.write_text('{"error":"unavailable"}')
+        result = self.run_nest("snapshot", FAKE_DEVICES_FILE=str(invalid))
+        self.assertNotEqual(result.returncode, 0)
+        files = list((self.home / ".openclaw/nest-history").glob("*.jsonl"))
+        self.assertEqual(len(files), 1, result.stderr)
+        record = json.loads(files[0].read_text())
+        self.assertIn("nest", record["missing_sources"])
+        self.assertEqual(record["rooms"][0]["source"], "mysa")
+        self.assertTrue(record["weather"])
+
     def test_snapshot_keeps_cielo_mysa_midea_and_airthings_sources(self) -> None:
         self._write_executable(
             self.fake_bin / "cielo",

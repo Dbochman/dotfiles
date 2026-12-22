@@ -31,7 +31,7 @@ Single-file Python HTTP server + embedded Chart.js UI. Serves at port 8551 on th
 
 ### Dashboard Features
 
-**Utilization gauges** — SVG ring gauges for 5-Hour, 7-Day. Sonnet 7d gauge only appears when there's active Sonnet usage. Color-coded green/amber/red with pacing labels (chill/on-track/hot) and reset countdowns. Two additional gauges show OpenClaw (orange) and Codex CLI (blue) token share of combined usage. Entire section auto-hides when utilization data is unavailable (e.g., stale OAuth token).
+**Utilization gauges** — SVG ring gauges for 5-Hour, 7-Day. Sonnet 7d gauge only appears when there's active Sonnet usage. Color-coded green/amber/red with pacing labels (chill/on-track/hot) and reset countdowns. Two additional gauges show OpenClaw (orange) and Codex CLI (blue) token share of combined usage. A missing provider result shows the collection category and last successful request when known. Valid empty enterprise windows stay unavailable. Token-share gauges are independent of Anthropic. `utilization_status` and `utilization_last_success` travel with each new snapshot. Day changes reset the log cursor before reading the new file.
 
 **Stat cards** — All cards auto-hide when their value is zero for the selected time range. Available: Total Cost ($), Total Tokens across all OpenClaw sessions (with input/output/cache detail when supplied), Cron Runs (with failure count), Messages (sent/recv), Sessions (with tool calls), Errors, Gateway Restarts. Cost/sessions require gateway RPC data; falls back to "No Activity" when nothing to show.
 
@@ -48,8 +48,11 @@ Single-file Python HTTP server + embedded Chart.js UI. Serves at port 8551 on th
 
 **Cron table** — Recent runs with job ID, status badge, delivered column (✓/✗), model, duration, tokens, time.
 
-**LaunchAgent Services panel** — One row per `*openclaw*` service registered with `launchctl`. Columns: Service, Status (running/idle), Last Run (mtime of `StandardOutPath`), Next Run, Exit. The Next Run column reads each plist via `plutil` and computes the next firing time:
-- `StartInterval` → last_run + interval (catches up if overdue)
+**Daily finance health** on `/api/services` shows only the dated Plaid, crypto and ledger outcomes. The ledger observation date must match the scheduled day. A successful capture alone cannot establish input freshness. Previous-day status is labeled until the next scheduled run plus 15 minutes, then marked overdue. Invalid or missing receipts show unavailable.
+
+**LaunchAgent Services panel** reads launchd once per shared 20-second window. Python's `plistlib` caches only scheduling and log-path fields until the file changes. Displayed log activity uses the latest regular-file write, which cannot prove successful execution.
+
+- `StartInterval` shows cadence with unknown next run.
 - `StartCalendarInterval` → minute-by-minute search forward (handles single dict or list of dicts)
 - `KeepAlive: true` → "always-on"
 - `WatchPaths` → "on event"
@@ -295,5 +298,5 @@ tokens and cost.
 ## Known Issues / Future Work
 
 - **Midnight log gap** — Log entries between last snapshot of day and midnight are lost
-- **OAuth refresh dependency** — Gauges auto-hide if the local refresh chain fails. `ai.openclaw.oauth-refresh` normally renews `~/.openclaw/.anthropic-oauth-cache` every 6 hours; `usage-token-push` is retired.
+- **OAuth refresh dependency** — A failed collection displays an operational category and last successful request when known. An attended `oauth-refresh.sh --login` can replace an incomplete enterprise entry. Unattended refresh requires a complete credential. `ai.openclaw.oauth-refresh` normally renews `~/.openclaw/.anthropic-oauth-cache` every 6 hours; `usage-token-push` is retired.
 - **Cron dedup** — If state file is reset, historical records are re-counted

@@ -12,7 +12,9 @@ import importlib.util
 import json
 import math
 import os
+import plistlib
 import re
+from functools import lru_cache
 import signal
 import sqlite3
 import stat
@@ -20,6 +22,7 @@ import subprocess
 import sys
 import threading
 import time
+from xml.parsers.expat import ExpatError
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -188,19 +191,23 @@ def _ccusage_number(day, field):
 LAUNCHAGENT_DIR = os.path.expanduser("~/Library/LaunchAgents")
 
 
+@lru_cache(maxsize=128)
+def _read_plist(path, mtime_ns, size):
+    # Only retain scheduling and diagnostic paths, never launchd environments.
+    with open(path, "rb") as handle:
+        data = plistlib.load(handle)
+    keys = ("StandardOutPath", "StandardErrorPath", "StartInterval", "StartCalendarInterval",
+            "KeepAlive", "RunAtLoad", "WatchPaths", "QueueDirectories")
+    return {key: data[key] for key in keys if key in data} if isinstance(data, dict) else {}
+
+
 def _plist_info(label):
-    """Read full plist as dict via plutil."""
-    plist_path = os.path.join(LAUNCHAGENT_DIR, label + ".plist")
+    path = os.path.join(LAUNCHAGENT_DIR, label + ".plist")
     try:
-        result = subprocess.run(
-            ["plutil", "-convert", "json", "-o", "-", plist_path],
-            capture_output=True, text=True, timeout=3
-        )
-        if result.returncode == 0:
-            return json.loads(result.stdout)
-    except (subprocess.TimeoutExpired, OSError, json.JSONDecodeError):
-        pass
-    return {}
+        metadata = os.stat(path)
+        return _read_plist(path, metadata.st_mtime_ns, metadata.st_size)
+    except (OSError, ValueError, ExpatError, plistlib.InvalidFileException):
+        return {}
 
 
 def _next_calendar_match(spec, now):
@@ -247,7 +254,7 @@ def _compute_next_run(plist, last_run_ts):
         return None, "interval"
     cal = plist.get("StartCalendarInterval")
     if cal:
-        # plutil emits a single dict or a list of dicts
+        # launchd accepts a single dict or a list of dicts.
         specs = cal if isinstance(cal, list) else [cal]
         now_local = datetime.now()
         candidates = [m for m in (_next_calendar_match(s, now_local) for s in specs) if m]
@@ -320,6 +327,60 @@ def get_launchagent_status():
         pass
     services.sort(key=lambda s: s["label"])
     return services
+
+
+_services_lock = threading.Lock()
+_services_cache = {}
+
+
+def cached_services():
+    with _services_lock:
+        if time.monotonic() >= _services_cache.get("expires", 0):
+            _services_cache.update(services=get_launchagent_status(), expires=time.monotonic() + 20)
+        return _services_cache["services"]
+
+
+def finance_health(root=None, now=None):
+    """Project only dated operational results, independently of the ledger contents."""
+    root = root or Path.home() / ".openclaw"
+    now = (now or datetime.now(triage.TIME_ZONE)).astimezone(triage.TIME_ZONE)
+    result = {}
+    for relative, hour, minute, sources in (
+        ("finance-refresh/status.json", 6, 15, ("plaid", "crypto")),
+        ("forecast-dashboard/forecast-ledger-capture-status.json", 7, 35, ("ledger",)),
+    ):
+        due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        try:
+            with (root / relative).open("rb") as handle:
+                receipt = json.loads(handle.read(16385))
+            finished = datetime.fromisoformat(receipt["finished_at"].replace("Z", "+00:00"))
+            if finished.tzinfo is None or finished > now + timedelta(minutes=1):
+                raise ValueError
+            finished = finished.astimezone(triage.TIME_ZONE)
+        except (OSError, TypeError, AttributeError, KeyError, ValueError):
+            result.update(dict.fromkeys(sources, "unavailable"))
+            continue
+        for source in sources:
+            component = receipt if source == "ledger" else receipt.get("components", {})
+            if source != "ledger" and isinstance(component, dict):
+                component = component.get(source)
+            status = component.get("status") if isinstance(component, dict) else None
+            if status not in ("ok", "error", "skipped"):
+                status = "unavailable"
+            if source == "plaid" and status == "error" and component.get("reason") in (
+                "NO_ACCOUNTS", "ITEM_LOGIN_REQUIRED", "USER_PERMISSION_REVOKED",
+                "INSTITUTION_DOWN", "PRODUCT_NOT_READY", "INVALID_ACCESS_TOKEN",
+            ):
+                status += " (" + component["reason"] + ")"
+            if finished < due:
+                if now < due + timedelta(minutes=15) and finished >= due - timedelta(days=1):
+                    status = "previous day " + status if finished.date() < now.date() else "pending"
+                else:
+                    status = "overdue"
+            elif source == "ledger" and status == "ok" and receipt.get("observation_date") != now.date().isoformat():
+                status = "date mismatch"
+            result[source] = status
+    return result
 
 
 SECRETS_CACHE = os.path.expanduser("~/.openclaw/.secrets-cache")
@@ -1130,7 +1191,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif path == "/api/current":
             self._serve_current()
         elif path == "/api/services":
-            self._respond(200, {"services": get_launchagent_status()})
+            self._respond(200, {"services": cached_services(), "finance": finance_health()})
         elif path == "/api/cron":
             self._respond(200, {"jobs": get_upcoming_cron_jobs()})
         elif path == "/api/imessage-health":
@@ -1327,6 +1388,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   <button data-hours="720" class="active">30d</button>
 </div>
 
+<div class="last-update" id="financeHealth" role="status"></div>
+<div class="last-update" id="utilizationHealth" role="status"></div>
 <!-- Utilization gauges -->
 <div class="gauges" id="gauges"><div class="loading">Loading...</div></div>
 
@@ -1699,6 +1762,8 @@ function aggregate(snaps) {
   }
   if (snaps.length > 0) {
     r.utilization = snaps[snaps.length - 1].utilization;
+    r.utilizationStatus = snaps[snaps.length - 1].utilization_status;
+    r.utilizationSuccess = snaps[snaps.length - 1].utilization_last_success;
     r.timestamp = snaps[snaps.length - 1].timestamp;
   }
   return r;
@@ -1706,17 +1771,23 @@ function aggregate(snaps) {
 
 function renderGauges(util, agg, ccusage, gwData) {
   const el = document.getElementById('gauges');
-  if (!util) { el.innerHTML = ''; el.style.display = 'none'; return; }
+  const last = agg.utilizationSuccess ? ' · Last success ' + fmtAgo(agg.utilizationSuccess) : '';
+  const available = util && [util.five_hour, util.seven_day, util.seven_day_opus, util.seven_day_sonnet]
+    .some(v => Number.isFinite(v?.utilization));
+  document.getElementById('utilizationHealth').textContent = !util
+    ? 'Anthropic utilization unavailable · ' + (agg.utilizationStatus || 'no collection result') + last
+    : available ? '' : 'Anthropic responded without quota windows';
+  util = util || {};
   el.style.display = '';
   let h = '';
   const fh = util.five_hour;
-  if (fh) h += gaugeHTML('5-Hour', fh.utilization, fh.resets_at);
+  if (Number.isFinite(fh?.utilization)) h += gaugeHTML('5-Hour', fh.utilization, fh.resets_at);
   const sd = util.seven_day;
   const op = util.seven_day_opus;
   const sn = util.seven_day_sonnet;
   // Show 7-day gauge: prefer seven_day_opus if available, otherwise use seven_day
-  if (op) { h += gaugeHTML('7-Day', op.utilization, op.resets_at); }
-  else if (sd) { h += gaugeHTML('7-Day', sd.utilization, sd.resets_at); }
+  if (Number.isFinite(op?.utilization)) { h += gaugeHTML('7-Day', op.utilization, op.resets_at); }
+  else if (Number.isFinite(sd?.utilization)) { h += gaugeHTML('7-Day', sd.utilization, sd.resets_at); }
   // Only show Sonnet gauge if there's meaningful Sonnet-specific usage
   if (sn && sn.utilization > 0 && op) h += gaugeHTML('Sonnet 7d', sn.utilization, sn.resets_at);
   // OpenClaw + Codex CLI usage gauges (share of combined total)
@@ -2052,10 +2123,15 @@ function fmtAgo(isoTs) {
 }
 
 async function refreshServices() {
+  const health = document.getElementById('financeHealth');
   try {
     const r = await fetch('/api/services');
-    if (!r.ok) return;
+    if (!r.ok) throw Error();
     const d = await r.json();
+    const f = d.finance || {};
+    health.textContent = 'Plaid ' + (f.plaid || 'unknown') + ' · Crypto ' + (f.crypto || 'unknown')
+      + ' · Ledger capture ' + (f.ledger || 'unknown');
+    health.style.color = [f.plaid, f.crypto, f.ledger].every(v => v === 'ok') ? '' : '#fbbf24';
     const svcs = d.services || [];
     const el = document.getElementById('servicesBody');
     if (!svcs.length) {
@@ -2099,7 +2175,7 @@ async function refreshServices() {
         <td>${exitBadge}</td>
       </tr>`;
     }).join('');
-  } catch(e) {}
+  } catch(e) { health.textContent = 'Service and finance status unavailable'; }
 }
 
 // ── Upcoming cron jobs ──
@@ -2354,10 +2430,14 @@ refresh();
 refreshImessageHealth();
 refreshServices();
 refreshUpcoming();
-setInterval(refresh, 5 * 60 * 1000);
-setInterval(refreshImessageHealth, 60 * 1000);
-setInterval(refreshServices, 60 * 1000);
-setInterval(refreshUpcoming, 5 * 60 * 1000);
+const visibleRefresh = callback => () => { if (!document.hidden) callback(); };
+setInterval(visibleRefresh(refresh), 5 * 60 * 1000);
+setInterval(visibleRefresh(refreshImessageHealth), 60 * 1000);
+setInterval(visibleRefresh(refreshServices), 60 * 1000);
+setInterval(visibleRefresh(refreshUpcoming), 5 * 60 * 1000);
+document.addEventListener('visibilitychange', visibleRefresh(() => {
+  refresh(); refreshImessageHealth(); refreshServices(); refreshUpcoming();
+}));
 </script>
 </body>
 </html>

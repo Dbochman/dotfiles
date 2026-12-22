@@ -16,7 +16,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from openclaw_cron_sqlite import connect as connect_cron
 
 HISTORY_DIR = Path.home() / ".openclaw" / "usage-history"
@@ -42,6 +42,7 @@ def load_state():
     state = {
         "log_offset": 0,
         "last_ts": "",
+        "last_utilization": "",
         "cron_cursor": {"created_at": 0, "job_id": "", "seq": 0},
     }
     if not STATE_FILE.exists():
@@ -53,8 +54,8 @@ def load_state():
             key, val = line.split("=", 1)
             if key == "log_offset":
                 state["log_offset"] = int(val)
-            elif key == "last_ts":
-                state["last_ts"] = val
+            elif key in ("last_ts", "last_utilization"):
+                state[key] = val
             elif key == "cron_created_at":
                 state["cron_cursor"]["created_at"] = int(val)
             elif key == "cron_job_id":
@@ -69,6 +70,7 @@ def load_state():
 def save_state(state):
     lines = [
         f"last_ts={now_iso}",
+        f"last_utilization={state['last_utilization']}",
         f"log_offset={state['log_offset']}",
         f"cron_created_at={state['cron_cursor']['created_at']}",
         f"cron_job_id={state['cron_cursor']['job_id']}",
@@ -80,19 +82,20 @@ def save_state(state):
 # ── 1. Anthropic Usage API ──────────────────────────────────────────────
 
 def fetch_utilization():
-    if not OAUTH_CACHE.exists():
-        return None
     try:
         oauth_data = json.loads(OAUTH_CACHE.read_text())
-    except (json.JSONDecodeError, OSError):
-        return None
+    except FileNotFoundError:
+        return None, "cache_missing"
+    except (OSError, ValueError):
+        return None, "cache_unreadable"
 
-    # Handle nested format: {"claudeAiOauth": {"accessToken": "..."}}
-    if "claudeAiOauth" in oauth_data:
-        oauth_data = oauth_data["claudeAiOauth"]
-    token = oauth_data.get("accessToken") or oauth_data.get("access_token", "")
-    if not token:
-        return None
+    if isinstance(oauth_data, dict):
+        oauth_data = oauth_data.get("claudeAiOauth", oauth_data)
+    if not isinstance(oauth_data, dict):
+        return None, "cache_invalid"
+    token = oauth_data.get("accessToken") or oauth_data.get("access_token")
+    if not isinstance(token, str) or not token.strip():
+        return None, "token_missing"
 
     try:
         req = Request(
@@ -106,14 +109,27 @@ def fetch_utilization():
         )
         with urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read())
-    except (URLError, json.JSONDecodeError, OSError):
-        return None
+    except HTTPError as exc:
+        return None, {401: "unauthorized", 403: "forbidden", 429: "rate_limited"}.get(exc.code, "http_error")
+    except (URLError, OSError):
+        return None, "network_error"
+    except ValueError:
+        return None, "invalid_response"
+    if not isinstance(data, dict) or "error" in data or not any(
+        key in data for key in ("five_hour", "seven_day", "seven_day_opus", "seven_day_sonnet", "extra_usage")
+    ):
+        return None, "invalid_response"
 
     # Response is flat: {five_hour: {utilization, resets_at}, seven_day: {...}, ...}
     out = {}
     for key in ["five_hour", "seven_day", "seven_day_opus", "seven_day_sonnet"]:
         val = data.get(key)
-        if val and isinstance(val, dict):
+        if val is not None and not isinstance(val, dict):
+            return None, "invalid_response"
+        if val:
+            percent = val.get("utilization")
+            if percent is not None and (type(percent) not in (int, float) or not 0 <= percent <= 100):
+                return None, "invalid_response"
             out[key] = {
                 "utilization": val.get("utilization"),
                 "resets_at": val.get("resets_at"),
@@ -131,7 +147,7 @@ def fetch_utilization():
     else:
         out["extra_usage"] = None
 
-    return out
+    return out, "ok"
 
 
 # ── 2. Parse runtime log ────────────────────────────────────────────────
@@ -156,18 +172,20 @@ def parse_runtime_log(last_offset):
     except OSError:
         return result
 
-    if file_size <= last_offset:
+    if file_size < last_offset:
+        last_offset = 0
+    if file_size == last_offset:
         result["new_offset"] = file_size
         return result
 
     try:
         with open(log_file, "rb") as f:
             f.seek(last_offset)
-            new_bytes = f.read()
+            new_bytes = f.read(file_size - last_offset)
     except OSError:
         return result
 
-    result["new_offset"] = file_size
+    result["new_offset"] = last_offset + len(new_bytes)
 
     for line in new_bytes.decode("utf-8", errors="replace").splitlines():
         line = line.strip()
@@ -179,8 +197,10 @@ def parse_runtime_log(last_offset):
             continue
 
         # OpenClaw uses tslog format: messages in "0"/"1"/"2", level in _meta
-        meta = rec.get("_meta", {})
-        level = meta.get("logLevelName", "").upper()
+        if not isinstance(rec, dict):
+            continue
+        meta = rec.get("_meta")
+        level = str(meta.get("logLevelName", "")).upper() if isinstance(meta, dict) else ""
         # Combine all positional message fields
         msg_parts = []
         for k in ("0", "1", "2"):
@@ -373,14 +393,18 @@ def fetch_imessage_messages(last_ts):
 
 state = load_state()
 
-utilization = fetch_utilization()
-log_data = parse_runtime_log(state["log_offset"])
+utilization, utilization_status = fetch_utilization()
+if utilization_status == "ok":
+    state["last_utilization"] = now_iso
+log_data = parse_runtime_log(state["log_offset"] if state["last_ts"][:10] == today else 0)
 cron_data = parse_cron_runs(state["cron_cursor"], state["last_ts"])
 imessage_data = fetch_imessage_messages(state["last_ts"])
 
 snapshot = {
     "timestamp": now_iso,
     "utilization": utilization,
+    "utilization_status": utilization_status,
+    "utilization_last_success": state["last_utilization"] or None,
     "tokens": {
         "input": cron_data["input_tokens"],
         "output": cron_data["output_tokens"],
