@@ -135,6 +135,37 @@ brew bundle dump --file=~/dotfiles/Brewfile --force
 cd ~/dotfiles && git add Brewfile && git commit -m "Update Brewfile"
 ```
 
+## OpenClaw Git sync
+
+`openclaw/git-sync.sh` handles approved changes to the public dotfiles and
+OpenClaw workspace repositories on `main`. Review the entire contents of
+each changed file and the message for private data first. Run the helper
+from this checkout with Python 3 and Git available. For example, after
+reviewing an edit to the sync tests, run the preview before the write.
+
+```bash
+./openclaw/git-sync.sh --dry-run dotfiles "test: cover Git retries" -- openclaw/tests/test_git_sync.py
+./openclaw/git-sync.sh dotfiles "test: cover Git retries" -- openclaw/tests/test_git_sync.py
+```
+
+- Use exact repository-relative files after `--`. A message alone is rejected.
+  The helper commits whole files and preserves unrelated staging. It rejects
+  partial staging, directories, symlinks, ignored files and common private
+  paths. Path checks cannot detect private content in an ordinary file.
+- For `both`, prefix each file with `dotfiles:` or `workspace:`. Each repository
+  runs independently. Check both results if the exit status is nonzero.
+- The helper checks the expected GitHub destinations and upstream before
+  staging. Review any branch mismatch, divergence or unrecognized local
+  commits manually. If a hook fails, check the index and local history.
+- A failed push leaves the exact local commit recorded at
+  `refs/openclaw/git-sync/pending`. Use `./openclaw/git-sync.sh dotfiles --retry`
+  (or `workspace` or `both`) even with a clean checkout. A normal sync also
+  checks pending delivery before committing. Success requires verification
+  on `origin/main`. No background retry job is installed.
+
+Run `python3 -B -m unittest discover -s openclaw/tests -p test_git_sync.py`
+to exercise the CLI with disposable local remotes.
+
 ## Sync Workflow
 
 The `sync.sh` script manages synchronization between your local Claude Code config and this repo.

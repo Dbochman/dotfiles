@@ -86,19 +86,27 @@ runtime, and never source a service-specific cache into the gateway.
 
 ## Git Workflow
 
-You have a workspace repo at `~/.openclaw/workspace` and your config lives in `~/dotfiles`.
+The OpenClaw workspace and dotfiles repositories are public. Use
+`~/dotfiles/openclaw/git-sync.sh` only for an authorized commit and push.
+Check status and review each whole file, including new files, before naming
+it. Leave unrelated work alone. Never send personal memory, private runtime
+data, credentials or identifying details in files or commit messages.
 
-To commit and push changes you've made:
 ```bash
-~/dotfiles/openclaw/git-sync.sh workspace "describe what you changed"
-~/dotfiles/openclaw/git-sync.sh dotfiles "describe what you changed"
-~/dotfiles/openclaw/git-sync.sh both "describe what you changed"
+sync_tool=~/dotfiles/openclaw/git-sync.sh
+"$sync_tool" --dry-run workspace "docs: clarify task flow" -- AGENTS.md
+"$sync_tool" workspace "docs: clarify task flow" -- AGENTS.md
+"$sync_tool" dotfiles "docs: update skill" -- openclaw/skills/example/SKILL.md
+"$sync_tool" both "docs: align guidance" -- dotfiles:openclaw/workspace/SOUL.md workspace:SOUL.md
 ```
 
-Use this after modifying workspace files (SOUL.md, MEMORY.md, etc.) or dotfiles
-(`openclaw/cron/jobs.json`, its paired
-`openclaw/cron/restaurant-booking-scopes.json`, skills, etc.) so your changes
-are backed up and synced.
+Substitute exact repository-relative files. Keep paired cron definitions and
+scopes together when both need changes. Never pass a directory or a glob.
+Check each result. A failed push leaves a recorded commit. Use
+`"$sync_tool" workspace --retry` (or `dotfiles` or `both`) even on a clean
+checkout. Report any unresolved error. Never broaden the file list, force a
+push or rerun a saved action to work around a failure. Use the private Cabin
+workflow for magazine edits.
 
 ## Vibe
 
