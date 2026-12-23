@@ -182,7 +182,10 @@ class CronPromptContractTests(unittest.TestCase):
                 prompt = job["payload"]["message"]
 
                 self.assertIn("at most 180 seconds from command launch", prompt)
-                self.assertEqual(job["payload"]["timeoutSeconds"], 240)
+                turn_timeout = {"julia": 240, "dylan": 360}[owner]
+                self.assertEqual(job["payload"]["timeoutSeconds"], turn_timeout)
+                self.assertIn(f"within the {turn_timeout}-second turn timeout", prompt)
+                self.assertIn("150-second data deadline", prompt)
                 self.assertIn("cancel only that execution", prompt)
                 self.assertIn("without claiming cleanup", prompt)
                 self.assertIn("Require a terminal exit code of 0", prompt)
@@ -234,7 +237,7 @@ class CronPromptContractTests(unittest.TestCase):
         job = self.jobs["gws-dylan-morning-briefing-0001"]
         prompt = job["payload"]["message"]
         self.assertEqual(job["schedule"]["expr"], "0 8 * * *")
-        self.assertEqual(job["payload"]["timeoutSeconds"], 240)
+        self.assertEqual(job["payload"]["timeoutSeconds"], 360)
         self.assertEqual(job["delivery"]["to"], "chat_id:${DYLAN_CHAT_ID}")
         self.assertIn("Confirmed attention takes precedence", prompt)
         self.assertIn("keep open, defer, or close", prompt)
