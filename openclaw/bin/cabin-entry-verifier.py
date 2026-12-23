@@ -34,7 +34,7 @@ import stat
 import sys
 import threading
 import time
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence, TypeVar
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -89,6 +89,7 @@ TRIGGER_FUTURE_SKEW_SECONDS = 10
 COALESCE_SECONDS = 120
 ARRIVAL_SEQUENCE_SECONDS = 5 * 60
 POLL_SECONDS = 1
+DATABASE_RETRY_SECONDS = 0.25
 DELIVERY_BATCH_SIZE = 100
 DELIVERY_LEASE_SECONDS = 300
 MAX_IMAGE_BYTES = 20 * 1024 * 1024
@@ -138,6 +139,48 @@ POSITIVE_MESSAGE = (
     "Cabin entry check: a person is visible in the kitchen in at least one "
     "of the 30- and 60-second checks."
 )
+
+
+_PollResult = TypeVar("_PollResult")
+
+
+def sqlite_failure_code(error: sqlite3.Error) -> str:
+    """Report only fixed categories. The Mini's Python 3.9 lacks sqlite_errorcode."""
+    code = getattr(error, "sqlite_errorcode", None)
+    if isinstance(code, int):
+        # Extended result codes share the low byte of the primary SQLite code.
+        return {
+            5: "sqlite_busy", 6: "sqlite_locked", 8: "sqlite_readonly",
+            10: "sqlite_io", 11: "sqlite_corrupt", 13: "sqlite_full",
+            14: "sqlite_open", 19: "sqlite_constraint",
+        }.get(code & 0xFF, "sqlite_error")
+    if isinstance(error, sqlite3.OperationalError):
+        return {
+            "database is locked": "sqlite_busy",
+            "database is busy": "sqlite_busy",
+            "database table is locked": "sqlite_locked",
+            "database schema is locked": "sqlite_locked",
+            "disk I/O error": "sqlite_io",
+            "database or disk is full": "sqlite_full",
+            "unable to open database file": "sqlite_open",
+            "attempt to write a readonly database": "sqlite_readonly",
+        }.get(str(error), "sqlite_operational")
+    return "sqlite_constraint" if isinstance(error, sqlite3.IntegrityError) else "sqlite_error"
+
+
+def poll_database(stage: str, operation: Callable[[], _PollResult]) -> _PollResult:
+    """Retry only a rolled-back bus claim or a read, never a verification cycle."""
+    retried = False
+    while True:
+        try:
+            return operation()
+        except sqlite3.Error as error:
+            code = sqlite_failure_code(error)
+            if retried or code not in {"sqlite_busy", "sqlite_locked"}:
+                raise VerifierError(f"{stage}_{code}") from error
+            retried = True
+            emit_log("warning", "database_retry", code=f"{stage}_{code}")
+            time.sleep(DATABASE_RETRY_SECONDS)
 
 
 class VerifierError(Exception):
@@ -1240,10 +1283,13 @@ class CabinEntryVerifier:
         )
 
     def claim_triggers(self) -> Mapping[str, int]:
-        claimed = self.bus.claim_deliveries(
-            CONSUMER_NAME,
-            limit=DELIVERY_BATCH_SIZE,
-            lease_seconds=DELIVERY_LEASE_SECONDS,
+        claimed = poll_database(
+            "bus_claim",
+            lambda: self.bus.claim_deliveries(
+                CONSUMER_NAME,
+                limit=DELIVERY_BATCH_SIZE,
+                lease_seconds=DELIVERY_LEASE_SECONDS,
+            ),
         )
         acknowledged = 0
         dead = 0
@@ -1329,7 +1375,7 @@ class CabinEntryVerifier:
         return "uncertain"
 
     def process_due(self) -> str:
-        job = self.state.next_pending()
+        job = poll_database("pending_read", self.state.next_pending)
         if job is None:
             return "idle"
         now = self.clock()
@@ -1525,7 +1571,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
         with reviewer.ServiceLock(settings.lock_path):
             return run_service(verifier, once=arguments.once)
-    except (VerifierError, reviewer.ReviewerError, HomeEventError, sqlite3.Error) as exc:
+    except sqlite3.Error as exc:
+        emit_log("error", "service_failed", code=sqlite_failure_code(exc))
+        return 1
+    except (VerifierError, reviewer.ReviewerError, HomeEventError) as exc:
         emit_log(
             "error",
             "service_failed",

@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import json
 import os
 from pathlib import Path
+import sqlite3
 import tempfile
 import time
 import unittest
@@ -211,6 +213,60 @@ class CabinEntryVerifierTests(unittest.TestCase):
         return int(
             self.verifier.state.status(registered=True)["pendingJobs"]
         )
+
+    def test_transient_claim_contention_releases_connection_before_retry(self):
+        bus = self.verifier.bus
+        connect = bus.connect
+
+        def impatient_connection():
+            connection = connect()
+            connection.execute("PRAGMA busy_timeout = 0")
+            return connection
+
+        with contextlib.closing(connect()) as blocker:
+            blocker.execute("BEGIN IMMEDIATE")
+            with mock.patch.object(bus, "connect", side_effect=impatient_connection), \
+                    mock.patch.object(verifier_module.time, "sleep", side_effect=lambda _: blocker.rollback()) as wait, \
+                    mock.patch.object(verifier_module, "emit_log") as log:
+                result = self.verifier.run_once()
+        self.assertEqual(result["outcome"], "idle")
+        wait.assert_called_once_with(verifier_module.DATABASE_RETRY_SECONDS)
+        log.assert_called_once_with("warning", "database_retry", code="bus_claim_sqlite_busy")
+        self.assertEqual(self.commands.capture_times, [])
+        self.assertEqual(self.commands.messages, 0)
+
+    def test_persistent_lock_stops_after_one_retry_without_reclaiming(self):
+        with mock.patch.object(self.verifier, "claim_triggers", return_value={}) as claim, \
+                mock.patch.object(self.verifier.state, "next_pending",
+                                  side_effect=sqlite3.OperationalError("database table is locked")) as read, \
+                mock.patch.object(verifier_module.time, "sleep") as wait, \
+                mock.patch.object(verifier_module, "emit_log"):
+            with self.assertRaisesRegex(verifier_module.VerifierError, "^pending_read_sqlite_locked$"):
+                self.verifier.run_once()
+        self.assertEqual(read.call_count, 2)
+        wait.assert_called_once()
+        claim.assert_called_once()
+
+    def test_database_failure_does_not_leak_exception_or_retry_non_lock_errors(self):
+        error = sqlite3.OperationalError("private details from a database")
+        with mock.patch.object(self.verifier.bus, "claim_deliveries", side_effect=error) as claim, \
+                mock.patch.object(verifier_module, "emit_log") as log:
+            with self.assertRaisesRegex(verifier_module.VerifierError, "^bus_claim_sqlite_operational$"):
+                self.verifier.run_once()
+        claim.assert_called_once()
+        log.assert_not_called()
+        self.assertEqual(verifier_module.sqlite_failure_code(sqlite3.IntegrityError("private")),
+                         "sqlite_constraint")
+
+    def test_lock_after_capture_cannot_replay_the_capture(self):
+        job = {"id": 1, "snapshot_30_status": "pending", "due_30_at": verifier_module.timestamp(self.clock())}
+        with mock.patch.object(self.verifier.state, "next_pending", return_value=job), \
+                mock.patch.object(self.verifier.state, "set_snapshot_status",
+                                  side_effect=sqlite3.OperationalError("database is locked")):
+            with self.assertRaises(sqlite3.OperationalError):
+                self.verifier.process_due()
+        self.assertEqual(len(self.commands.capture_times), 1)
+        self.assertEqual(self.commands.messages, 0)
 
     def test_vision_requests_and_verifies_astra_for_each_image(self) -> None:
         image = self.state_dir / "model-input.jpg"
