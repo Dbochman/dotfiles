@@ -13,8 +13,8 @@ WRAPPER = ROOT / "OpenClawGateway.app/Contents/MacOS/OpenClawGateway"
 PULL = ROOT / "bin/dotfiles-pull.command"
 LIBRARY = ROOT / "lib/deployment.sh"
 RECOVERY = ROOT / "launchagents/ai.openclaw.gateway.plist"
-NODE_DIRECTORY = "/Users/dbochman/.local/share/openclaw/runtimes/node-v24.22.1-darwin-arm64/bin"
-NODE_SHA256 = "6f32069480ec14d52b6d7b1f3c7124cfbbc46203abf5ddf5c65b127435f3f329"
+NODE_DIRECTORY = "/Users/dbochman/.local/share/openclaw/runtimes/node-v24.24.0-darwin-arm64/bin"
+NODE_SHA256 = "83f766c7d54f39f0f8f99bf6ae4364c1db505399c2fb270155d3d975d2789c37"
 ENTRY = "/opt/homebrew/lib/node_modules/openclaw/dist/index.js"
 SKILLS = ("opentable", "restaurant-book", "restaurant-snipe", "resy")
 
@@ -274,10 +274,10 @@ class GatewayRuntimeContractTests(unittest.TestCase):
         arguments = json.loads((self.home / "invoked.json").read_text())
         self.assertIn("--record", arguments)
         self.assertEqual(arguments[-2:], ["--previous-pid", "123"])
-        self.assertIn("24.22.1", arguments)
+        self.assertIn("24.24.0", arguments)
         self.assertEqual(arguments[arguments.index("--expected-node-sha256") + 1],
                          NODE_SHA256)
-        self.assertIn("2026.10.1", arguments)
+        self.assertIn("2026.12.18", arguments)
 
     def test_unhealthy_gateway_never_invokes_verifier(self):
         result = self.run_verifier_dispatch(health=False)

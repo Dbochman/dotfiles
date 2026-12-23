@@ -29,7 +29,7 @@ FEED_MAX_INCIDENTS = 2500
 SOURCE_MAX_BYTES = 1_000_000
 DISCOVERY_BATCH_SIZE = 20
 PASS_LIMIT = 3
-RUNTIME = Path.home() / ".local/share/openclaw/runtimes/node-v24.22.1-darwin-arm64/bin"
+RUNTIME = Path.home() / ".local/share/openclaw/runtimes/node-v24.24.0-darwin-arm64/bin"
 CA = "/opt/homebrew/etc/ca-certificates/cert.pem"
 # Deliberately reviewed publishers, not a feed-controlled trust list.
 PUBLISHERS = {

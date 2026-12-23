@@ -14,7 +14,7 @@ LAUNCHCTL_BIN="${LAUNCHCTL_BIN:-/bin/launchctl}"
 CURL_BIN="${CURL_BIN:-/usr/bin/curl}"
 SLEEP_BIN="${SLEEP_BIN:-/bin/sleep}"
 OPENCLAW_BIN="${OPENCLAW_BIN:-/opt/homebrew/bin/openclaw}"
-OPENCLAW_NODE="${OPENCLAW_NODE:-$HOME/.local/share/openclaw/runtimes/node-v24.22.1-darwin-arm64/bin/node}"
+OPENCLAW_NODE="${OPENCLAW_NODE:-$HOME/.local/share/openclaw/runtimes/node-v24.24.0-darwin-arm64/bin/node}"
 GATEWAY_LABEL="${GATEWAY_LABEL:-ai.openclaw.gateway}"
 GATEWAY_URL="${GATEWAY_URL:-http://127.0.0.1:18789/}"
 
