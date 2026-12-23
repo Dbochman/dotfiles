@@ -484,6 +484,10 @@ Stale/uncertain presence preserves progress. LAN/tailnet only, no public hosting
 
 ## Financial Dashboard
 
+The [weekly scraper diagnostics](FINANCIAL-DASHBOARD.md) include a manual
+`--check-direct` dry run for Eversource and PennyMac. It tests provider access
+without changing the dashboard baseline or weekly status.
+
 **Port 8585** · [Full spec](FINANCIAL-DASHBOARD.md)
 
 Household financial dashboard tracking spending, income, net worth, utilities, reconciled Plaid sources, and the canonical source baseline consumed by Forecast.

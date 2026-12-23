@@ -409,6 +409,22 @@ data access:
 python3 ~/.openclaw/bin/weekly-financial-scrape.py --preflight
 ```
 
+To test a saved session, run one of the following commands. Each makes
+read-only provider requests using the weekly lock and a direct-only dry run.
+
+```bash
+python3 ~/.openclaw/bin/weekly-financial-scrape.py --check-direct eversource
+python3 ~/.openclaw/bin/weekly-financial-scrape.py --check-direct pennymac
+```
+
+Only a successful direct HTTP result with a valid provider marker passes.
+The helper discards child output and prints only the check, source and status.
+It does not load login credentials, launch a browser, attempt renewal, write
+billing data, import, send alerts or change the weekly receipt. An expired
+portal token can produce `direct_unavailable` without an explicit authentication
+rejection. Stop at any challenge. A passing check confirms current access only.
+Use the next scheduled run to verify unattended operation.
+
 After an attended BoA login repair, rerun only BoA and record a separate
 protected recovery result with:
 

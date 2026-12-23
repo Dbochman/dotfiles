@@ -228,6 +228,12 @@ attended-install only: routine pulls may refresh it only after its plist
 already exists, and cannot initialize its state, register its consumer, arm a
 canary, or bootstrap it.
 
+The cabin verifier retries a busy or locked SQLite delivery claim or pending
+job read once after 250 ms. The claim is transactional. The verifier never
+retries a capture, analysis, message or whole cycle on a database error.
+Persistent locks and other SQLite errors still exit for launchd recovery.
+The log uses fixed error codes without statements or event data.
+
 ### Retired Ola bridge
 
 Ola was fully retired on October 25, 2026. The public route and Funnel grant,
@@ -441,6 +447,10 @@ alert or a freshness claim. The six other sources remain weekly; attended
 gate, with no new job or LaunchAgent and no gateway restart.
 
 The separate Sunday OpenClaw cron wrapper is not a LaunchAgent, but its last safe result belongs in the same operational view at `~/.openclaw/financial-dashboard/weekly-scrape-status.json`. It verifies the financial repository's exact contract-v2 version and seven-source capability manifest before credential, PinchTab, or data work; pins every merge to `--wrapper-contract 2`; uses one run ID for every normal scraper and guarded import; and records healthy direct paths, degraded browser fallback, or failure as owner-only mode-`0600` JSON. Every nonhealthy outcome attempts one protected per-run handoff under `~/.openclaw/financial-dashboard/weekly-scrape-alerts/`; the final status records whether that alert persisted or the handoff failed. The weekly wrapper and separate 15-minute delivery notifier use exact-argv OpenClaw command cron payloads with process/output bounds, `delivery.mode: none`, and job-level failure alerts. The notifier requires the supervised `imsg` v2 bridge, sends one bounded JSON-RPC request, marks the matching strict success receipt as sent before cleanup, quarantines invalid/orphan queue entries privately, writes safe notifier health, and retains failed sends with bounded backoff. Notifier recovery cannot run scraper/import work; the attended `weekly-financial-scrape.py --recover-source boa` command is the narrow exception and writes only its new BoA result to protected `boa-recovery-status.json`, with a fresh run ID linked to the unchanged weekly receipt. Recovery alerts identify the manual attempt, exclude older weekly failures, and distinguish successful fallback imports from failures. A rare crash between external send and durable sent state retains explicit at-least-once semantics.
+
+The manual `weekly-financial-scrape.py --check-direct` checks for Eversource
+and PennyMac share the weekly lock. They schedule no new work and leave
+financial data and alert delivery unchanged.
 
 ### Dashboard Health Semantics
 

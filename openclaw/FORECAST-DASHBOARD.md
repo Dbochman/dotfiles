@@ -19,6 +19,10 @@ acquisition preserves upstream data; it is not evidence of a fresh scrape.
 Forecast APIs, cache-only refresh, and 07:35 ledger capture are unchanged and
 must continue honoring upstream freshness/coverage status.
 
+The [direct provider checks](FINANCIAL-DASHBOARD.md) test saved-session
+access only. They cannot advance Forecast freshness, trigger ledger capture
+or replace the weekly result.
+
 Manual BoA recoveries now keep a separate protected
 `~/.openclaw/financial-dashboard/boa-recovery-status.json` receipt linked to the
 original weekly run. Their alerts describe only the new BoA attempt, separating

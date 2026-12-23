@@ -439,6 +439,10 @@ Both finance jobs are deterministic exact-argv `payload.kind: command` jobs with
 
 The separate notifier is the detailed alert delivery path for completed wrapper runs. It resolves only Dylan's validated numeric chat ID from the tightly scoped `OPENCLAW_FINANCE_ALERT_CHAT_ID` environment value or by reading one exact `DYLAN_CHAT_ID=<digits>` assignment from a single verified owner-only secrets-cache file descriptor; it never sources that cache. Fixed `/opt/homebrew/bin/imsg` runs in a new process group with bounded stdout/stderr and timeout cleanup. Alerts transition atomically through `pending`, `inflight`, and `sent`; a sent record is cleanup-only, so an unlink/fsync failure cannot resend it every 15 minutes. Invalid and orphan entries are moved to the owner-only sibling quarantine without blocking valid UUID records, and safe run health is written to `weekly-scrape-alert-notifier-status.json`. Failed sends retain 15-minute-to-six-hour bounded backoff. A crash or ambiguous transport result after external send but before the durable `sent` transition can still produce one later duplicate because `imsg` exposes no idempotency key; the notifier deliberately prefers rare at-least-once delivery to silent loss. `--canary` exercises only target resolution and delivery with a fixed message and cannot invoke financial work. Do not run the canary without an attended notification test.
 
+To check one saved session between runs, use the
+[direct provider diagnostics](FINANCIAL-DASHBOARD.md). The manual check
+does not run the scheduled job, reset its error count or change its receipt.
+
 ### Weekly report data and health contract
 
 `openclaw-weekly-report.py` reads the main agent's canonical

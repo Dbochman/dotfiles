@@ -2605,7 +2605,49 @@ def report_lock_contention():
     return 1
 
 
+# Only these entry points support a saved-session dry run with no browser,
+# login, writes or imports. Keep this separate from the scheduled source plan.
+DIRECT_CHECKS = {
+    "eversource": ("scrape_eversource.py",),
+    "pennymac": ("scrape_mortgage.py", "--lender", "pennymac"),
+}
+
+
+def check_direct(source):
+    """Check one saved session. Never expose child output, even on success."""
+    with termination_signal_handlers(), singleton_lock() as acquired:
+        if not acquired:
+            return "already_running"
+        env = scrub_child_environment(os.environ)
+        if scraper_contract_preflight(env)["status"] != "contract_ok":
+            return "scraper_contract_mismatch"
+        result = run_command(
+            (*DIRECT_CHECKS[source], "--headless", "--direct-only", "--dry-run",
+             *SCRAPER_WRAPPER_CONTRACT_ARGS),
+            env,
+        )
+        if result.timed_out or result.output_rejected:
+            return command_status(result)
+        if result.returncode != 0:
+            return "auth_required" if is_auth_failure(result, source) else "direct_unavailable"
+        if parse_scraper_status(result.output, source) != "direct_http":
+            return "contract_invalid"
+        return "ok"
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--check-direct" and sys.argv[2] in DIRECT_CHECKS:
+        source = sys.argv[2]
+        try:
+            status = check_direct(source)
+        except WrapperInterrupted:
+            status = "interrupted"
+        except RunLockError:
+            status = "lock_unavailable"
+        except Exception:
+            status = "internal_error"
+        print(json.dumps({"check": "direct_http", "source": source, "status": status}, sort_keys=True))
+        return 0 if status == "ok" else 1
     if sys.argv[1:] == ["--dry-run"]:
         dry_run_plan()
         return 0

@@ -7,7 +7,7 @@ import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import Mock, call, patch
@@ -295,6 +295,71 @@ class WeeklyFinancialScrapeTests(unittest.TestCase):
                     weekly_financial_scrape.write_final_status(receipt, status)
                     with self.assertRaises(weekly_financial_scrape.FinalStatusError):
                         weekly_financial_scrape.load_final_status(status)
+
+    def _direct_check(self, source, response, *, acquired=True, contract="contract_ok"):
+        wrapper = weekly_financial_scrape
+        with (
+            patch.object(sys, "argv", [str(MODULE_PATH), "--check-direct", source]),
+            patch.object(wrapper, "singleton_lock", return_value=nullcontext(acquired)),
+            patch.object(wrapper, "scraper_contract_preflight", return_value={"status": contract}),
+            patch.object(wrapper, "run_command", return_value=response) as child,
+            patch.object(wrapper, "credential_preflight") as credentials,
+            patch.object(wrapper, "load_tesla_email") as tesla,
+            patch.object(wrapper, "finish_run") as finish,
+            patch.object(wrapper, "enqueue_alert") as alert,
+            patch.dict(os.environ, {"SCRAPER_USER": "fixture", "SCRAPER_PW": "fixture"}),
+        ):
+            code, output = self.capture_stdout(wrapper.main)
+        for action in (credentials, tesla, finish, alert):
+            action.assert_not_called()
+        self.assertNotIn("private", output)
+        return code, json.loads(output), child
+
+    def test_direct_checks_are_isolated_and_discard_raw_output(self):
+        for source, args in (
+            ("eversource", ("scrape_eversource.py",)),
+            ("pennymac", ("scrape_mortgage.py", "--lender", "pennymac")),
+        ):
+            with self.subTest(source=source):
+                response = weekly_financial_scrape.CommandResult(
+                    0, "private account output\n" + self.status_line(source),
+                )
+                code, result, child = self._direct_check(source, response)
+                self.assertEqual(code, 0)
+                self.assertEqual(result, {"check": "direct_http", "source": source, "status": "ok"})
+                child.assert_called_once()
+                command, env = child.call_args.args
+                self.assertEqual(command, (*args, "--headless", "--direct-only", "--dry-run",
+                                           "--wrapper-contract", "2"))
+                self.assertFalse({"SCRAPER_USER", "SCRAPER_PW", "TESLA_EMAIL"}.intersection(env))
+
+    def test_direct_checks_stop_at_auth_or_invalid_output(self):
+        result = weekly_financial_scrape.CommandResult
+        for response, status in (
+            (result(1, stderr="ERROR: Eversource authentication required"), "auth_required"),
+            (result(1, stderr="private"), "direct_unavailable"),
+            (result(124, timed_out=True), "timeout"),
+            (result(0, output_rejected=True), "failed"),
+            (result(0, self.status_line("eversource", "browser_recovery")), "contract_invalid"),
+            (result(0, self.status_line("pennymac")), "contract_invalid"),
+        ):
+            with self.subTest(status=status):
+                code, payload, child = self._direct_check("eversource", response)
+                self.assertEqual(code, 1)
+                self.assertEqual(payload["status"], status)
+                child.assert_called_once()
+
+    def test_direct_checks_refuse_unknown_sources_overlap_and_contract_drift(self):
+        for source, options, status in (
+            ("boa", {}, "invalid_arguments"),
+            ("eversource", {"acquired": False}, "already_running"),
+            ("pennymac", {"contract": "preflight_failed"}, "scraper_contract_mismatch"),
+        ):
+            with self.subTest(status=status):
+                code, payload, child = self._direct_check(source, None, **options)
+                self.assertEqual(code, 2 if status == "invalid_arguments" else 1)
+                self.assertEqual(payload["status"], status)
+                child.assert_not_called()
 
     def test_boa_recovery_cli_uses_the_weekly_lock(self):
         @weekly_financial_scrape.contextmanager

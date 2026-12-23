@@ -698,6 +698,12 @@ metadata on their next assessment. Existing evidence validators, failure handlin
 review limits, checkpointing and source allowlists remain in force.
 
 
+`weekly-financial-scrape.py --check-direct eversource` and
+`--check-direct pennymac` use the weekly lock, verify the scraper contract,
+and run one headless, direct-only dry run using saved provider state.
+The command returns an allowlisted result without printing private scraper
+output, starting a browser, renewing a login, importing or alerting.
+
 Eversource renewal emits fixed safe failure reasons and permits one 30-second
 delayed retry only for a page timeout or unavailable form before submission,
 after closing the old context and opening a fresh isolated context. MFA,
