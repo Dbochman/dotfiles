@@ -6,15 +6,29 @@ Wi-Fi shutdown worked in the [attended test](#what-was-verified). The
 Epson stopped responding in standby. The Mini uses the BroadLink RM4 Pro
 and learned **217700200** remote commands for [automatic IR fallback](#automatic-ir-fallback).
 
+## Everyday requests
+
+| What the viewer asks | What OpenClaw does |
+| --- | --- |
+| “Turn on the projector” | Wakes the Epson, prepares AMBEO and asks what to play. It waits for a choice without starting a default video. |
+| “Play this” or “resume” | Includes startup and audio. Uses the requested content and preserves progress on resume. A title in response to the playback offer doesn't trigger a second wake. |
+| “Turn it off” | Stops the video's sound at the source, closes the playback tab and verifies shutdown. |
+| “Turn it off but leave the tab open” | Pauses the video and leaves the tab open. |
+| “Power only” or “keep playing” | Changes projector power alone. |
+
+Status, pause, individual remote keys and routine background activity
+do not start or end a viewing session.
+
 ## Soundbar for Netflix and other projector playback
 
 The default for every OpenClaw projector start or resume is the AMBEO
 over AirPlay, unless the viewer requests another output or no audio.
 Use the logged-in cabin Mac mini. Follow [startup](#start-the-epson) once
-unless the Epson is known on. `--for-playback` controls wake behavior only.
+unless the Epson is known on. The normal startup command prepares audio.
 Even with the lamp on, verify the audio route each time.
 
-For Netflix and other players run `cabin-projector audio` **before**
+For Netflix and other players, if startup hasn't already prepared audio
+on this request, run `cabin-projector audio` **before**
 opening an autoplay link, playing or resuming. It checks the Epson main
 display, verifies the manufacturer and model of **Living Room speaker**
 over Bonjour, and checks both the selected Sound output row and the Mac's
@@ -34,17 +48,8 @@ successful route check cannot confirm audible sound in the room.
 Follow [startup](#start-the-epson) as above. Set `video_url` to the viewer's
 HTTPS YouTube link.
 
-For a new video, run this in parallel while startup waits for the lamp.
-Skip it when the Epson is already on.
-
-```bash
-cabin-projector audio
-```
-
-The older `cabin-projector youtube "$video_url" --prepare-audio` uses the
-same audio command. Once startup and audio preparation finish, start
-playback. A new YouTube start checks the route itself before and after
-starting the player.
+Once startup and audio preparation finish, start playback. A new YouTube
+start checks the route itself before and after starting the player.
 
 ```bash
 cabin-projector youtube "$video_url"
@@ -98,30 +103,40 @@ Power status cannot establish playback, sound or whether a prompt is open.
 
 ## Start the Epson
 
-For a playback request, the
+For an explicit request to turn on the Epson or play a video, the
 [agent](../openclaw/skills/cabin-projector/SKILL.md#start-the-epson)
 uses one command on the Mini. Skip it if the Epson is known on. Leave
-Power alone during a transition or after an uncertain attempt.
+Power alone during a transition, with a shutdown prompt open or after an uncertain attempt.
 For unknown power and an [eligible camera fallback](#live-projector-check),
 run the following.
 
 ```bash
-cabin-projector --desktop power-on --allow-camera --for-playback --verify
+cabin-projector on --allow-camera
 ```
 
-Omit `--for-playback` for a standalone wake. If camera use is ineligible
-or declined, omit both `--allow-camera` and `--for-playback`.
+If camera use is ineligible or declined, omit `--allow-camera`. This disables
+the assumed-off fallback. The `on` command includes desktop control and
+verification. It prepares the verified receiver while waiting for the
+lamp. Check `audio` for `ambeo_ready`, `unverified` or `skipped`. Only the
+first confirms routing. A routing failure never triggers another Power press.
 
-The Mini checks Wi-Fi first. If power is unknown before a write, it checks
-the Kitchen lens once. A projecting match skips Power. Otherwise playback
-mode reads power again in case the Epson came online during capture.
+For an explicit power-only request or an audio override, use
+`cabin-projector --desktop power-on --allow-camera --verify` with the same
+camera rules. Older calls with `--for-playback` still work with
+`power-on --allow-camera`. This lower-level command handles power alone.
+
+The Mini checks Wi-Fi first. If power is unknown before a write and the
+camera check is authorized, it checks the Kitchen lens once. A projecting
+match skips Power. Otherwise the Mini reads power again in case the
+Epson came online during capture.
 An on, warming or cooling reply prevents a press. If the projector still
 appears off or its state is unknown, the Mini tries one IR wake even if
 the camera comparison was inconclusive or the camera was unavailable.
 This preference accepts the risk of opening a shutdown prompt if an
 already running projector goes undetected. Never send a second press.
 
-Proceed on `already_on`, `skip_power`, verified `on` or a `warming` reply.
+For an ordinary start without a title, offer playback once setup is ready.
+For playback, proceed on `already_on`, `skip_power`, verified `on` or a `warming` reply.
 After an IR attempt, inconclusive [verification](#power-verification)
 allows playback with lamp power reported as unconfirmed. Do not ask for
 a power check. Request manual help only if automatic wake failed and
@@ -279,20 +294,16 @@ background activity never send IR.
 
 | `evidence` | Required observations | Automatic action |
 | --- | --- | --- |
-| `assumed_off` | Playback only. Wi-Fi was ambiguous, the authorized Kitchen check did not detect projection and a fresh power query found standby or remained inconclusive. | One wake press. |
-| `quiet` | Both nodes show the enrolled lease idle for at least 30 seconds, connection attempts fail before a handshake, and a fresh Kitchen frame matches standby. | One wake press. |
-| `absent` | Both healthy client lists omit the enrolled Epson and a fresh frame matches standby. | One wake press. |
+| `assumed_off` | For standalone wake or playback, Wi-Fi was ambiguous, the authorized Kitchen check did not detect projection and a fresh power query found standby or remained inconclusive. | One wake press. |
 | `recent` | Both show activity within 5 seconds, connections fail before a handshake and an explicitly requested visual check matches projection. | Esc followed by one shutdown pair. |
 | `reply` | A complete power reading was received but the socket stopped responding before the ready prompt. A separate read confirms the same state. | Wake only from standby or shut down only from on. No camera needed. |
 
-For standalone wake and shutdown the Mini rechecks both nodes after the still. The
-address and evidence must be unchanged. With a retained address, the
-second connection must also fail before connecting. A clean absence
-requires readable client IDs and a shared active main-network client on
-both nodes. A single miss, a stale lease alone, a refused connection,
-a bad handshake or contradictory readings cannot trigger a toggle.
-The 5- and 30-second idle thresholds are local safeguards. The camera
-comparison still has only two calibration samples.
+For shutdown based on recent traffic, the Mini rechecks both nodes after
+the still. The address and recent activity must be unchanged, and the
+second connection must also fail before the handshake. A single miss,
+a stale lease alone, a refused connection, a bad handshake or contradictory
+readings cannot trigger this shutdown. The camera comparison still has
+only two calibration samples.
 
 Automatic IR must fit within 30 seconds of the request, including capture,
 bridge discovery and confirmation. The Mini sends the learned Esc key
@@ -303,23 +314,47 @@ prove that the Epson saw the key. Never add a key or repeat a sequence.
 
 ## Turn off the Epson
 
-For Dylan's [verified direct](#live-projector-check) shutdown request
-without a camera opt-out, run this **once**. The direct command needs no
-initial prompt question. If the viewer reports an open prompt or a transition,
-resolve that first. Leave a confirmed off projector alone.
+For ordinary shutdown, run this **once**. If the viewer reports an open
+prompt or a transition, resolve that first. Avoid another power attempt.
 
 ```bash
-cabin-projector --desktop power-off --verify --camera-after-shutdown
+cabin-projector off
 ```
 
-For other requests or an opt-out, omit `--camera-after-shutdown`.
+Add `--camera-after-shutdown` for Dylan's [verified direct](#live-projector-check)
+shutdown request without a camera opt-out. Keep it off for other viewers.
+The `off` command includes desktop control and verification. It runs the
+[playback helper](../openclaw/skills/cabin-projector/finish.swift) before
+Terminal or the display can move focus. It handles playback even if the
+Epson is already off. A media failure does not block the power request.
+
+The helper checks the focused window on the Epson main display in
+Firefox, Safari or Chrome. It requires a single top-level Netflix or
+YouTube watch page with a playing control or full-screen presentation.
+It pauses when the control is available and rechecks the app, window,
+page and URL before sending one process-scoped Close Tab. It never
+quits the browser, scans background tabs, logs URLs, mutes the Mac or
+changes other speakers. Use `off --keep-open` to pause without closing.
+
+| `playback` | Interpretation |
+| --- | --- |
+| `closed` | The original page went away. Its playback ended. |
+| `paused` | Playback stopped. The tab may remain open. |
+| `no_match` | No eligible player was identified. No browser action taken. |
+| `unverified` | The helper could not verify the result. Do not repeat against a new tab. |
+
+For another player, stop and close only the exact known playback target,
+then send `cabin-projector --desktop power-off --verify` with the same
+camera rules. Use that bare command alone for “power only” or “keep
+playing.” For a separate attended IR shutdown, `cabin-projector finish`
+performs only the playback step. Never append it to `off`.
+
 An acknowledged shutdown can take the radio offline before the
 [verification](#power-verification) checks. Wait for the result before
 asking Dylan to verify power. A standby lens match without conflicting
 evidence means the lamp appears off. Ask only if the result remains
 unclear and help is needed. Report
-the acknowledgement and any uncertainty separately. Leave playback,
-HDMI and the AMBEO alone unless separately requested.
+the acknowledgement, playback result and any uncertainty separately.
 
 ### Direct IR controls
 
@@ -362,8 +397,8 @@ acknowledgement stops the sequence. Interruption, a clock stall or a delay
 beyond 3 seconds skips the confirmation. The extra 300 ms is a local guard
 against late sends. The actual prompt timeout is unknown.
 
-Overlapping bridge commands are rejected. Shutdown leaves playback and
-soundbar volume alone. Never add a third press, automatically repeat the
+Overlapping bridge commands are rejected. The bare IR pair leaves playback
+and soundbar volume alone. Never add a third press, automatically repeat the
 command or try the other path after uncertainty.
 Report any uncertainty and stop.
 
@@ -373,11 +408,12 @@ the lamp.
 
 ### Power verification
 
-Use `--verify` on the original request. After an acknowledged or uncertain
+The `on` and `off` commands include verification. Use `--verify` on the
+original low-level request. After an acknowledged or uncertain
 network write, or both IR shutdown acknowledgements, the Mini checks
 power at 15 seconds and again at 30 seconds if needed. After an automatic
 IR wake the checks run at 30 and 65 seconds to allow Wi-Fi to rejoin.
-Playback mode also verifies a lost IR acknowledgement without resending.
+Both standalone and playback wakes verify a lost IR acknowledgement without resending.
 These read-only queries appear in `verification.power`. A reply matching the target ends
 the check early. With Quick restored, IR shutdown uses the enrolled
 broadcast and reports `verification.wifi`.
@@ -385,7 +421,7 @@ broadcast and reports `verification.wifi`.
 For either shutdown command use at most one [authorized](#live-projector-check)
 camera flag on the original request.
 
-- `--camera-after-shutdown` requires `power-off --verify` or `shutdown --verify`.
+- `--camera-after-shutdown` requires `off`, `power-off --verify` or `shutdown --verify`.
   If the network checks remain inconclusive after a shutdown attempt,
   the verifier checks the Kitchen lens once at about 40 seconds. The power
   handler receives no camera permission. The result cannot trigger IR.

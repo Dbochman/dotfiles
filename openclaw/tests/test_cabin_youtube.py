@@ -81,6 +81,45 @@ class PlaybackTests(unittest.TestCase):
             run.assert_not_called()
 
     @unittest.skipUnless(sys.platform == "darwin" and Path("/usr/bin/swift").is_file(), "macOS Swift")
+    def test_finish_recognizes_only_watch_pages_and_stops_on_focus_change(self):
+        harness = """
+        precondition(watchPage("https://www.netflix.com/watch/123456?track=1") == .netflix)
+        precondition(watchPage("https://www.youtube.com/watch?v=abcdefghijk&t=5") == .youtube)
+        for bad in ["https://www.netflix.com/title/123", "https://www.netflix.com/watch/",
+                    "https://www.netflix.com.example.org/watch/123", "https://other@www.netflix.com/watch/123",
+                    "http://www.youtube.com/watch?v=abcdefghijk", "https://www.youtube.com/watch?v=abc",
+                    "https://www.youtube.com/watch?v=abcdefghijk&v=abcdefghijk", "about:blank"] {
+            precondition(watchPage(bad) == nil)
+        }
+        func exercise(_ expected: String, _ actions: String, full: Bool = true, pauses: Int = 1,
+                      play: Int = 0, keep: Bool = false, moved: Bool = false, focused: Bool = true,
+                      quiet: Bool = true, closed: Bool = true) {
+            var stable = focused, sent = ""
+            let result = stopPlayer(fullScreen: full, pauseCount: pauses, playCount: play, keepOpen: keep,
+                                    current: { stable }, pause: { sent += "p"; stable = !moved },
+                                    paused: { quiet }, closeTab: { sent += "c"; return closed })
+            precondition(sent == actions && result == expected)
+        }
+        exercise("closed", "pc")
+        exercise("closed", "pc", full: false)
+        exercise("closed", "c", pauses: 0, play: 1)
+        exercise("paused", "p", keep: true)
+        exercise("paused", "pc", closed: false)
+        exercise("unverified", "pc", quiet: false, closed: false)
+        exercise("unverified", "", focused: false)
+        exercise("unverified", "p", moved: true)
+        exercise("no_match", "", full: false, pauses: 0, play: 1)
+        exercise("no_match", "", pauses: 2)
+        exercise("no_match", "", play: 1)
+        print("ok")
+        """
+        source = youtube.PLAYER.with_name("finish.swift").read_text()
+        result = subprocess.run(["/usr/bin/swift", "-D", "OFFLINE_TEST", "-"],
+                                input=source + "\n" + harness, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "ok\n")
+
+    @unittest.skipUnless(sys.platform == "darwin" and Path("/usr/bin/swift").is_file(), "macOS Swift")
     def test_soundbar_reuse_and_single_selection_while_connecting(self):
         harness = """
         func step(_ selected: Bool?, _ airplay: Bool, check: Bool = false,

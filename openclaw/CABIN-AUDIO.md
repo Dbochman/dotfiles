@@ -5,27 +5,31 @@
 Use **AMBEO AirPlay** by default for every OpenClaw start or resume on
 the Epson, including Netflix. Honor an explicit audio override. Follow the
 [projector audio steps](../docs/cabin-projector.md#soundbar-for-netflix-and-other-projector-playback)
-even if the projector is already on. Run `cabin-projector audio` before
-playback to reuse or reconnect the verified receiver without changing
+even if the projector is already on. A normal start prepares AMBEO. When
+already on, run `cabin-projector audio` before playback to reuse or
+reconnect the verified receiver without changing
 volume, mute or position. Verify the route with `cabin-projector audio --check`
 afterward. A new YouTube start performs both checks itself.
 
 Playback includes [Epson startup](../docs/cabin-projector.md#start-the-epson).
-Skip Power if already on. For eligible playback requests with unknown power use
-`cabin-projector --desktop power-on --allow-camera --for-playback --verify`.
-The Mini checks Wi-Fi, checks the Kitchen lens if needed and tries one IR
-wake if power remains ambiguous. Omit both camera and playback flags for
-an opt-out or an ineligible request. Ask for manual help only if wake fails
-and intervention is needed. For [shutdown](../docs/cabin-projector.md#turn-off-the-epson)
-use `cabin-projector --desktop power-off --verify`. Add `--camera-after-shutdown`
-only for Dylan's verified direct requests without a camera opt-out. Wait for
-verification before asking him to check the lamp. Power requests leave HDMI,
-playback, mute and the soundbar alone.
+Skip Power if already on. For eligible power-on or playback requests with
+unknown power use `cabin-projector on --allow-camera`. The Mini checks
+Wi-Fi, checks the Kitchen lens if needed and tries one guarded IR wake if
+power remains ambiguous. Omit `--allow-camera` for an opt-out or an
+ineligible request. Offer to play something if no title was given.
+
+For [shutdown](../docs/cabin-projector.md#turn-off-the-epson) use
+`cabin-projector off`. It stops sound at the player and closes the
+identified playback tab before shutting down. Add `--keep-open` to pause
+without closing, and `--camera-after-shutdown` only for Dylan's verified
+direct requests without a camera opt-out. Confirm the media and power
+results separately. Explicit power-only requests use the bare power
+commands and leave the player and Mac audio alone.
 
 ## YouTube playback
 
 For a [new YouTube video](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
-run `cabin-projector audio` while startup waits for the lamp.
+let `cabin-projector on` prepare the soundbar during warm-up.
 Keep the soundbar selected between videos.
 `cabin-projector youtube 'URL'` uses the signed-in Firefox
 YouTube Premium session and starts the AMBEO at **50%** over AirPlay. Pass
@@ -120,7 +124,7 @@ changing the working route during a documentation or read-only status request.
 - Long-term AirPlay reconnection after sleep/reboot and direct Spotify Connect
   control of the individual AMBEO have not been verified. Direct OpenClaw Cast
   group/member controls also need verification. Keep reconnection tied to
-  playback requests. This setup has no background reconnect or power job.
+  projector startup or playback requests. This setup has no background reconnect or power job.
 
 ## Manufacturer references
 

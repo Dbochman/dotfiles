@@ -11,10 +11,12 @@ Control Bluetooth devices and audio routing on the Mac Mini (macOS Tahoe 26.x).
 
 ## Cabin Soundbar: Prefer AirPlay
 
-For any Epson playback, including Netflix and resumes, follow the
-[cabin-projector playback steps](../cabin-projector/SKILL.md). AMBEO is the
-default. `cabin-projector audio` verifies or reconnects it without changing
-playback or volume. Only a new YouTube start defaults to 50%.
+For Epson startup, playback, resume or shutdown, follow the
+[cabin-projector skill](../cabin-projector/SKILL.md). A normal start includes
+AMBEO even before a video is chosen. `cabin-projector audio` verifies or
+reconnects it without changing playback or volume. Only a new YouTube start
+defaults to 50%. Shutdown stops the video at its source and closes its tab.
+Leave unrelated audio and the Mac's mute setting alone.
 
 For music on **AMBEO + Kitchen speaker + Bedroom speaker**, use **Great room**,
 the Google Cast group documented in the `spotify-speakers` skill. Its members have

@@ -1,10 +1,13 @@
 # Cabin AMBEO Mini: AirPlay control
 
 For the cabin Epson, follow the [projector skill](../../cabin-projector/SKILL.md)
-on every playback start or resume, including Netflix. Use `cabin-projector audio`
-to verify or reconnect AMBEO before playback and `cabin-projector audio --check`
-to verify the selected route afterward. The new YouTube launcher performs
-both checks itself. Power-only requests leave the soundbar alone.
+on startup, playback, resume and shutdown. A normal “turn it on” includes
+AMBEO and a playback offer. `cabin-projector on` prepares the route while
+the lamp warms. When already on, use `cabin-projector audio` to verify or
+reconnect AMBEO. Check with `cabin-projector audio --check` after playback.
+The YouTube launcher performs both checks itself. A normal shutdown stops
+sound at the player and closes the playback tab. An explicit “power only”
+leaves the player and soundbar alone.
 
 For music on **AMBEO + Kitchen speaker + Bedroom speaker**, use the **Great room**
 Google Cast group described in the [Spotify/speaker skill](../../spotify-speakers/SKILL.md).
@@ -133,5 +136,5 @@ this receiver has not been validated. Leave unrelated rooms and outputs alone.
 - Preserve the audio-only AirPlay route while video goes to the Epson. Do not
   enable screen mirroring as an audio workaround. Projector lip-sync remains
   untested; the owner only checked latency over VNC with the Epson disconnected.
-- Keep automatic AMBEO selection tied to requested projector playback.
+- Keep automatic AMBEO selection tied to requested projector startup or playback.
   Leave goodnight, away and other background routines alone.
