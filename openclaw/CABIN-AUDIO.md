@@ -17,8 +17,10 @@ The Mini checks Wi-Fi, checks the Kitchen lens if needed and tries one IR
 wake if power remains ambiguous. Omit both camera and playback flags for
 an opt-out or an ineligible request. Ask for manual help only if wake fails
 and intervention is needed. For [shutdown](../docs/cabin-projector.md#turn-off-the-epson)
-use `cabin-projector --desktop power-off --verify`. Power requests leave
-HDMI, playback, mute and the soundbar alone.
+use `cabin-projector --desktop power-off --verify`. Add `--camera-after-shutdown`
+only for Dylan's verified direct requests without a camera opt-out. Wait for
+verification before asking him to check the lamp. Power requests leave HDMI,
+playback, mute and the soundbar alone.
 
 ## YouTube playback
 

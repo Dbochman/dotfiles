@@ -762,8 +762,12 @@ def main(argv=None):
     parser.add_argument("--desktop", action="store_true", help="Run a status or power command via Terminal")
     parser.add_argument("--verify", action="store_true",
                         help="Check power at 15 and 30 seconds if needed, or 30 and 65 after IR wake.")
-    parser.add_argument("--allow-camera", action="store_true",
-                        help="Permit one authorized Kitchen check for power-on, power-off, startup or shutdown --verify.")
+    cameras = parser.add_mutually_exclusive_group()
+    cameras.add_argument("--allow-camera", action="store_true",
+                         help="Permit one authorized Kitchen check, including before an automatic IR decision.")
+    cameras.add_argument("--camera-after-shutdown", action="store_true",
+                         help="With power-off or shutdown --verify, permit one authorized Kitchen lamp check "
+                              "only if the post-shutdown power checks are inconclusive.")
     parser.add_argument("--for-playback", action="store_true",
                         help="For requested playback only. If Wi-Fi remains ambiguous after the Kitchen check, "
                              "assume off and try one IR wake. Requires power-on --allow-camera.")
@@ -772,6 +776,9 @@ def main(argv=None):
         parser.error("--for-playback requires power-on --allow-camera.")
     if args.verify and args.action not in ("shutdown", *LAN_ACTIONS):
         parser.error("--verify requires power-on, power-off or shutdown.")
+    if args.camera_after_shutdown and (not args.verify or args.action not in ("power-off", "shutdown")):
+        parser.error("--camera-after-shutdown requires power-off or shutdown with --verify.")
+    # Never give the power handler (including its Terminal worker) verification-only permission.
     request_camera = args.allow_camera and args.action in ("startup", *LAN_ACTIONS)
     if args.allow_camera and not request_camera and not args.verify:
         parser.error("--allow-camera requires power-on, power-off, startup or shutdown --verify.")
@@ -780,7 +787,7 @@ def main(argv=None):
         result = handler(args.action, allow_camera=request_camera, for_playback=args.for_playback)
         if args.verify and (args.action == "shutdown" or result["outcome"] in ("acknowledged", "uncertain")):
             # Verification can never send another press or take a second still.
-            camera = (args.allow_camera and args.action != "power-on"
+            camera = ((args.camera_after_shutdown or args.allow_camera) and args.action != "power-on"
                       and result.get("camera", "skipped") == "skipped")
             ir_wake = args.action == "power-on" and result.get("transport") == "ir"
             result["verification"] = verify_power(allow_camera=camera, via_desktop=args.desktop,

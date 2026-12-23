@@ -422,6 +422,16 @@ class AutomaticFallbackTests(unittest.TestCase):
         self.camera.assert_not_called()
         self.assertEqual(self.send.call_args_list, [self.power])
 
+    def test_camera_after_shutdown_cannot_enable_ir_or_capture_before_a_write(self):
+        self.target.return_value = (vars(lan), "192.168.1.9", "recent")
+        self.camera.return_value = "projecting"
+        with patch.object(projector, "verify_power") as verify, redirect_stdout(io.StringIO()) as out:
+            projector.main(["power-off", "--verify", "--camera-after-shutdown"])
+        self.assertEqual(json.loads(out.getvalue()), projector.lan_result("power-off", "unknown", "unavailable"))
+        self.camera.assert_not_called()
+        self.discover.assert_not_called()
+        verify.assert_not_called()
+
     def test_ir_shutdown_requires_on_evidence_and_takes_no_second_still(self):
         self.target.return_value = (vars(lan), "192.168.1.9", "recent")
         self.assertFalse(projector.run("power-off")["attempted"])
@@ -799,6 +809,49 @@ class PowerVerificationTests(unittest.TestCase):
         self.camera.assert_not_called()
         self.wifi.assert_not_called()
 
+    def test_shutdown_camera_follows_unresolved_status_checks_only(self):
+        self.camera.return_value = "standby"
+        for receipt, readings, expected in [
+                ("acknowledged", ["unknown", "unknown"], "likely_off"),
+                ("uncertain", ["unknown", "unknown"], "likely_off"),
+                ("acknowledged", ["on", "unknown"], "inconclusive"),
+                ("acknowledged", ["standby"], "likely_off"),
+                ("acknowledged", ["unknown", "cooling"], "transition"),
+                ("acknowledged", ["unknown", "on"], "still_on")]:
+            with self.subTest(receipt=receipt, readings=readings):
+                self.now = 0
+                self.clock.sleep.reset_mock()
+                self.camera.reset_mock()
+                replies = [projector.lan_result("power-off", "on", receipt),
+                           *(dict(projector_power=p, sent=None) for p in readings)]
+                with patch.object(projector, "desktop", side_effect=replies) as desktop, \
+                        redirect_stdout(io.StringIO()) as out:
+                    projector.main(["--desktop", "power-off", "--verify", "--camera-after-shutdown"])
+                result = json.loads(out.getvalue())
+                self.assertEqual(result["outcome"], receipt)
+                self.assertEqual(result["camera"], "skipped")
+                self.assertEqual(result["verification"]["outcome"], expected)
+                self.assertEqual(desktop.call_args_list, [call("power-off", allow_camera=False, for_playback=False)]
+                                 + [call("power-status")] * len(readings))
+                if readings[-1] == "unknown":
+                    self.camera.assert_called_once_with()
+                    self.assertEqual(self.clock.sleep.call_args_list, [call(15), call(15), call(10)])
+                    self.assertEqual(result["verification"]["camera"], "standby")
+                else:
+                    self.camera.assert_not_called()
+
+    def test_camera_after_acknowledged_ir_pair_never_sends_another_key(self):
+        pair = dict(bridge="online", projector_power="unknown", sent="shutdown",
+                    acknowledged_presses=2, interval_ms=2707)
+        self.camera.return_value = "projecting"
+        self.wifi.side_effect = ["unavailable", "unavailable"]
+        with patch.object(projector, "desktop", return_value=pair) as desktop, redirect_stdout(io.StringIO()) as out:
+            projector.main(["--desktop", "shutdown", "--verify", "--camera-after-shutdown"])
+        desktop.assert_called_once_with("shutdown", allow_camera=False, for_playback=False)
+        self.assertEqual(self.now, 40)
+        self.camera.assert_called_once_with()
+        self.assertEqual(json.loads(out.getvalue())["verification"]["outcome"], "still_projecting")
+
     def test_network_verification_only_calls_desktop_status_after_the_pair(self):
         pair = dict(bridge="online", projector_power="unknown", sent="shutdown",
                     acknowledged_presses=2, interval_ms=2707)
@@ -1091,6 +1144,9 @@ class StartupTests(unittest.TestCase):
 
     def test_invalid_invocations_are_inert(self):
         for argv in (["wifi-status", "--allow-camera"], ["power", "--allow-camera"],
+                     ["power-off", "--camera-after-shutdown"], ["shutdown", "--camera-after-shutdown"],
+                     ["power-on", "--verify", "--camera-after-shutdown"], ["power-status", "--camera-after-shutdown"],
+                     ["power-off", "--verify", "--allow-camera", "--camera-after-shutdown"],
                      ["power-on", "--for-playback"], ["power-off", "--allow-camera", "--for-playback"],
                      ["startup", "--allow-camera", "--for-playback"], ["power-status", "--for-playback"],
                      ["power-status", "--verify"], ["power-status", "--allow-camera"],

@@ -303,17 +303,23 @@ prove that the Epson saw the key. Never add a key or repeat a sequence.
 
 ## Turn off the Epson
 
-For a requested shutdown, run this **once**. The direct command needs
-no initial prompt question. If the viewer reports an open prompt or a
-transition, resolve that first. Leave a confirmed off projector alone.
+For Dylan's [verified direct](#live-projector-check) shutdown request
+without a camera opt-out, run this **once**. The direct command needs no
+initial prompt question. If the viewer reports an open prompt or a transition,
+resolve that first. Leave a confirmed off projector alone.
 
 ```bash
-cabin-projector --desktop power-off --verify
+cabin-projector --desktop power-off --verify --camera-after-shutdown
 ```
 
+For other requests or an opt-out, omit `--camera-after-shutdown`.
 An acknowledged shutdown can take the radio offline before the
-[verification](#power-verification) checks. Report the acknowledgement
-and any uncertainty separately. Leave playback, HDMI and the AMBEO alone.
+[verification](#power-verification) checks. Wait for the result before
+asking Dylan to verify power. A standby lens match without conflicting
+evidence means the lamp appears off. Ask only if the result remains
+unclear and help is needed. Report
+the acknowledgement and any uncertainty separately. Leave playback,
+HDMI and the AMBEO alone unless separately requested.
 
 ### Direct IR controls
 
@@ -376,12 +382,19 @@ These read-only queries appear in `verification.power`. A reply matching the tar
 the check early. With Quick restored, IR shutdown uses the enrolled
 broadcast and reports `verification.wifi`.
 
-For shutdown, append `--allow-camera` to the original command only if the
-viewer also requests visual confirmation and the
-[camera rules](#live-projector-check) permit it. This allows one check
-before IR on an unreachable active client or at about 40 seconds after
-an inconclusive shutdown. Wake verification only reads power. Observation
-expires after 90 seconds for IR wake and 60 seconds otherwise.
+For either shutdown command use at most one [authorized](#live-projector-check)
+camera flag on the original request.
+
+- `--camera-after-shutdown` requires `power-off --verify` or `shutdown --verify`.
+  If the network checks remain inconclusive after a shutdown attempt,
+  the verifier checks the Kitchen lens once at about 40 seconds. The power
+  handler receives no camera permission. The result cannot trigger IR.
+- `--allow-camera` requires a separate, explicit visual request for shutdown.
+  It can also check the lens **before** a possible IR shutdown on an
+  unreachable active client. There is never a second capture.
+
+Wake verification only reads power. Observation expires after 90 seconds
+for IR wake and 60 seconds otherwise.
 
 | `verification.outcome` | Interpretation |
 | --- | --- |
@@ -409,10 +422,10 @@ cabin-projector camera-status
 The [projector skill](../openclaw/skills/cabin-projector/SKILL.md#live-projector-check)
 uses the same protected lens reader for a requested startup with unknown
 state, only if the power check was inconclusive and camera
-access is authorized. The shutdown fallback requires a **separate explicit
-request** for visual confirmation alongside the shutdown. Do not add a
-separate capture to either flow. Honor camera opt-outs. For chat, the
-agent checks trusted one-to-one sender
+access is authorized. Only Dylan's verified direct request to turn off
+the Epson includes the [post-shutdown check](#turn-off-the-epson) without
+a separate visual request. Do not add a separate capture to either flow.
+Honor camera opt-outs. For chat, the agent checks trusted one-to-one sender
 metadata against the [Nest camera rules](../openclaw/skills/nest-camera/SKILL.md)
 before invoking the command. The local CLI cannot verify chat identity.
 An attended local test requires an explicit request. Never run on a timer,
@@ -457,9 +470,9 @@ cabin-projector inspect-frame --samples
 ```
 
 This replay reads no images and sends no IR. Each `sample_match` describes
-a past frame. Only `camera-status` and authorized fallbacks on `power-on`,
-`power-off`, `startup` or `shutdown --verify` with `--allow-camera`
-can open a camera. During playback setup only the startup step can
+a past frame. Only `camera-status` and authorized fallbacks using
+`--allow-camera` or `--camera-after-shutdown` can open a camera.
+During playback setup only the startup step can
 check the lens. The `youtube` subcommand, individual remote keys,
 Wi-Fi checks and offline replay never open a camera.
 
