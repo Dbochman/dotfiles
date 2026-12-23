@@ -1,37 +1,61 @@
 ---
 name: cabin-projector
-description: Put a video on the cabin projector, including Epson startup, Firefox YouTube Premium and AMBEO audio. Check or change Epson PowerLite 1795F power over Wi-Fi with automatic BroadLink IR fallback. Use samsung-tv for the Crosstown TV.
+description: Start or resume any cabin projector video, including Netflix, movies and Firefox YouTube Premium. Verify and reconnect AMBEO AirPlay by default on every playback request. Control Epson PowerLite 1795F power over Wi-Fi with BroadLink IR fallback. Use samsung-tv for the Crosstown TV.
 allowed-tools: Bash(cabin-projector:*)
 metadata: {"openclaw":{"emoji":"📽️","requires":{"bins":["cabin-projector"]}}}
 ---
 
 # Cabin Epson projector
 
+## Every projector start or resume, including Netflix
+
+“Put this on the projector” includes the Epson and **AMBEO AirPlay** even
+when the viewer only names the movie. Use the cabin Mac mini. Honor an
+explicit request for another output or no audio by skipping the AMBEO
+commands, including the YouTube launcher. For power alone, status, pause,
+stop or remote keys, leave Mac audio alone.
+
+1. Assume the Epson needs waking unless already known on. Follow
+   [startup](#start-the-epson) once without asking the viewer to check
+   power or approve IR. If already on, skip Power and still do the audio
+   step. `--for-playback` only changes wake behavior.
+2. For YouTube, follow the [YouTube steps](#youtube-on-the-projector-and-soundbar)
+   below. For Netflix and all other players, run `cabin-projector audio`
+   **before starting or resuming playback**, including before opening
+   a link that autoplays. It verifies the Sennheiser AMBEO Mini advertised
+   as **Living Room speaker**, reuses it or selects it over AirPlay, and
+   leaves playback, mute and volume alone. Always check again on a new
+   request, even if the last movie used the soundbar.
+3. Use the requested player. Keep the current position on resume. If
+   already playing, leave it running. Before reporting success, verify the
+   requested playback and run `cabin-projector audio --check` to confirm
+   the route. The Sound pane may be hidden. A generic `AirPlay` label,
+   full-screen video or a lit Epson alone cannot confirm AMBEO selection.
+
+If setup fails, report the audio problem and wait for the viewer to choose
+whether to use another speaker. If the route changes during startup, run only
+`cabin-projector audio` once to restore it. Leave running content alone.
+Never repeat Power, restart a movie, change volume or play a chime to
+fix routing. Report any unverified audio separately from picture and
+power. A verified route cannot establish physical audibility. See the
+[AirPlay guide](../bluetooth/references/cabin-airplay.md) for troubleshooting.
+
 ## YouTube on the projector and soundbar
 
 Use the cabin Mac mini's signed-in **Firefox** session. Skip browser discovery,
 temporary profiles, test chimes and Bluetooth pairing. Use the supplied URL.
 
-1. Treat “put this on the projector” as a request to start the Epson and
-   play the content. Assume it needs waking unless already known on.
-   Go straight to [startup](#start-the-epson) without asking the viewer
-   to check power or approve IR.
-2. For a new video, while the startup command is waiting for the Epson,
-   run `cabin-projector youtube 'URL' --prepare-audio` once in parallel.
-   This reuses the verified AMBEO connection or connects it without
-   starting Firefox or setting volume. Wait for both commands before
-   playback. Skip preparation if the Epson is already on. Never run it
-   for a power-only request or repeat startup to fix sound.
-3. When turning the projector back on during the same video, use
-   `cabin-projector youtube 'URL' --check` first. If the video is already
-   playing, stop here to preserve the viewer's position and volume. The check
-   leaves volume and playback alone. It needs the Sound pane to remain open
-   (it may be hidden) and Firefox to be in front. Report software state
-   separately from what the viewer sees and hears.
-4. For a new start, run `cabin-projector youtube 'URL'`. This sets the verified
-   AMBEO AirPlay output to **50%** once. Pass `--volume 35` for a requested 35%.
-   The command targets the Epson main display, checks YouTube Premium and
-   uses the requested video's Play, Unmute and Full screen controls as needed.
+1. For a **new video**, run `cabin-projector audio` in parallel if
+   startup is waiting for the lamp. Once both finish, or immediately
+   if already on, run `cabin-projector youtube 'URL'`. This command always
+   checks and connects AMBEO before playback and verifies it again with
+   the player. It sets **50%** once, or pass `--volume 35` for a requested
+   35%. It targets the Epson main display, checks YouTube Premium and uses
+   the requested video's Play, Unmute and Full screen controls as needed.
+2. For a **resume** or returning to the same video, run
+   `cabin-projector audio` and check `cabin-projector youtube 'URL' --check`
+   with Firefox in front. If already playing, stop here. If paused, resume
+   in place and check again. Do not use a new start to resume or fix audio.
 
 Leave the soundbar selected between videos. If preparation timed out,
 the normal playback command checks the connection again. For a failed
@@ -157,7 +181,7 @@ standby or uncertainty. Never reuse it on another request or combine it
 manually with a scan to send IR. A match cannot confirm which video is
 visible, whether sound is audible, or whether a shutdown prompt is present.
 Never toggle based on a camera reading alone. Bare remote keys, the
-`youtube` subcommand and offline commands do not access the camera.
+`audio` and `youtube` subcommands and offline commands do not access the camera.
 
 `cabin-projector inspect-frame --samples` replays the two saved measurements,
 without opening a camera or sending IR. Never use this as a live reading.

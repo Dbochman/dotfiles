@@ -1,4 +1,4 @@
-"""Start one YouTube video on the cabin Mini. Never send projector keys."""
+"""Prepare AMBEO for any cabin player or start one YouTube video. Never send projector keys."""
 import argparse
 import os
 from pathlib import Path
@@ -56,21 +56,33 @@ def verify_receiver():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="cabin-projector youtube", description=__doc__)
-    parser.add_argument("url", type=video_url)
-    mode = parser.add_mutually_exclusive_group()
+    parser = argparse.ArgumentParser(prog="cabin-projector", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    audio = commands.add_parser("audio", allow_abbrev=False, description=(
+        "Verify or connect AMBEO AirPlay for projector playback without changing playback, mute or volume."))
+    audio.add_argument("--check", action="store_true", help="Only inspect the existing Sound pane and output")
+    youtube = commands.add_parser("youtube", allow_abbrev=False,
+                                  description="Start one YouTube video on the cabin Mini.")
+    youtube.add_argument("url", type=video_url)
+    mode = youtube.add_mutually_exclusive_group()
     mode.add_argument("--volume", type=int, default=50, help="AMBEO startup volume from 1 to 100 (default 50)")
     mode.add_argument("--check", action="store_true", help="Inspect existing playback only, without changes")
     mode.add_argument("--prepare-audio", action="store_true",
                       help="Connect AMBEO during projector warm-up without starting playback or setting volume")
     args = parser.parse_args(argv)
-    if not 1 <= args.volume <= 100:
-        parser.error("Volume must be between 1 and 100.")
+    audio_only = args.command == "audio" or args.prepare_audio
+    if audio_only:
+        request = ["check" if args.check else "prepare"]
+    else:
+        if not 1 <= args.volume <= 100:
+            youtube.error("Volume must be between 1 and 100.")
+        request = [args.url, "check" if args.check else str(args.volume)]
     verify_receiver()
-    action = "check" if args.check else "prepare" if args.prepare_audio else str(args.volume)
     try:
-        result = subprocess.run(["/usr/bin/swift", str(PLAYER), RECEIVER, args.url, action], timeout=35)
+        result = subprocess.run(["/usr/bin/swift", str(PLAYER), RECEIVER, *request], timeout=35)
     except subprocess.TimeoutExpired:
+        if audio_only:
+            raise SystemExit("AMBEO check timed out. Check AirPlay on the Mini.")
         raise SystemExit("Playback check timed out. Check Firefox and AirPlay on the Mini.")
     return result.returncode
 

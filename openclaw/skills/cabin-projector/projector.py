@@ -754,7 +754,7 @@ def main(argv=None):
                 "one fresh standby match. power sends one press. shutdown sends two Power "
                 "presses 2.7 seconds apart. "
                 "If the shutdown prompt is already visible, confirm with power once. "
-                "Other commands: youtube, inspect-frame (offline), camera-status "
+                "Other commands: audio (AMBEO for any player), youtube, inspect-frame (offline), camera-status "
                 "(one authorized Kitchen still). Append --help for details."),
     )
     parser.add_argument("action", choices=["power-status", *LAN_ACTIONS, "status", "wifi-status",

@@ -2,7 +2,7 @@
 set -eu
 script=projector.py
 case "${1:-}" in
-    youtube)       script=youtube.py; shift ;;
+    audio|youtube) script=youtube.py ;;
     inspect-frame|camera-status) script=lens.py ;;
 esac
 exec "$HOME/.openclaw/venvs/cabin-projector/bin/python" -I -B \

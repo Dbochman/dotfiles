@@ -1,4 +1,4 @@
-// Called by youtube.py after the receiver and URL have been validated.
+// Called by youtube.py after validating the receiver and any supplied YouTube URL.
 import AppKit
 import ApplicationServices
 
@@ -51,13 +51,9 @@ func windows(_ process: NSRunningApplication) -> [AXUIElement] {
 }
 
 let args = CommandLine.arguments
-guard args.count == 4, args[1] == "Living Room speaker",
-      let url = URLComponents(string: args[2]), url.scheme == "https",
-      url.host == "www.youtube.com", url.path == "/watch",
-      let video = url.queryItems?.first(where: { $0.name == "v" })?.value,
-      ["check", "prepare"].contains(args[3]) || (1...100).contains(Int(args[3]) ?? -1)
-      else { fail("Use cabin-projector youtube.") }
-let receiver = args[1], check = args[3] == "check"
+guard (args.count == 3 || args.count == 4), args[1] == "Living Room speaker"
+    else { fail("Use cabin-projector audio or youtube.") }
+let receiver = args[1], check = args.last == "check"
 guard AXIsProcessTrusted() else { fail("The Mini desktop's Accessibility controls are unavailable.") }
 guard NSScreen.screens.first?.localizedName == "EPSON PJ" else { fail("EPSON PJ must be the main display.") }
 
@@ -100,7 +96,8 @@ func connect() -> AXUIElement {
             }
             if let row { return row }
         case .unverified:
-            fail("Cannot verify AMBEO selection. Sound Settings must already be on Sound for --check.")
+            if active == nil { fail("Cannot verify AMBEO. The AirPlay row must be visible in the Sound pane for --check.") }
+            fail("AMBEO AirPlay is not the active output.")
         case .openSound:
             // On the Mini a background launch can leave the output list unloaded.
             hideSound = app("com.apple.systempreferences")?.isActive != true
@@ -118,11 +115,19 @@ func connect() -> AXUIElement {
     fail("AMBEO AirPlay did not connect.")
 }
 
-let row = connect()
-if args[3] == "prepare" {
+// A route-only request must never reach the volume or Firefox controls.
+if args.count == 3 {
+    guard check || args[2] == "prepare" else { fail("Use cabin-projector audio [--check].") }
+    _ = connect()
     print("AMBEO AirPlay ready. Playback and volume left alone.")
     exit(0)
 }
+guard let url = URLComponents(string: args[2]), url.scheme == "https",
+      url.host == "www.youtube.com", url.path == "/watch",
+      let video = url.queryItems?.first(where: { $0.name == "v" })?.value,
+      check || (1...100).contains(Int(args[3]) ?? -1)
+      else { fail("Use cabin-projector youtube.") }
+let row = connect()
 func volume() -> String {
     guard selected(row), airplay() else { fail("The active audio route changed.") }
     return run("/usr/bin/osascript", ["-e", "tell (get volume settings) to return {output volume, output muted}"])

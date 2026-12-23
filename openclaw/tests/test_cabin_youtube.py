@@ -1,4 +1,4 @@
-"""Playback dispatch tests. Never open Firefox, change volume or send IR."""
+"""Projector audio and playback dispatch. Never open Firefox, change volume or send IR."""
 import importlib.util
 import subprocess
 import sys
@@ -32,15 +32,36 @@ class PlaybackTests(unittest.TestCase):
             self.assertFalse(youtube.is_ambeo(bad))
 
     def test_start_volume_and_read_only_mode(self):
-        for options, mode in [([], "50"), (["--volume", "34"], "34"), (["--check"], "check"),
-                              (["--prepare-audio"], "prepare")]:
+        for options, mode in [([], "50"), (["--volume", "34"], "34"), (["--check"], "check")]:
             with patch.object(youtube, "verify_receiver") as verify, \
                     patch.object(youtube.subprocess, "run") as run:
                 run.return_value.returncode = 0
-                self.assertEqual(youtube.main([URL, *options]), 0)
+                self.assertEqual(youtube.main(["youtube", URL, *options]), 0)
                 verify.assert_called_once()
                 run.assert_called_once()
                 self.assertEqual(run.call_args.args[0][-3:], ["Living Room speaker", URL, mode])
+
+    def test_any_player_can_prepare_or_check_audio_without_a_url_or_volume(self):
+        for args, mode in [(["audio"], "prepare"), (["audio", "--check"], "check"),
+                           (["youtube", URL, "--prepare-audio"], "prepare")]:
+            with self.subTest(args=args), patch.object(youtube, "verify_receiver") as verify, \
+                    patch.object(youtube.subprocess, "run") as run:
+                run.return_value.returncode = 0
+                self.assertEqual(youtube.main(args), 0)
+                verify.assert_called_once()
+                run.assert_called_once_with(
+                    ["/usr/bin/swift", str(youtube.PLAYER), "Living Room speaker", mode], timeout=35)
+
+    def test_audio_failure_is_reported_without_launching_a_player_or_retrying(self):
+        with patch.object(youtube, "verify_receiver"), patch.object(youtube.subprocess, "run") as run:
+            run.return_value.returncode = 1
+            self.assertEqual(youtube.main(["audio", "--check"]), 1)
+            run.assert_called_once()
+            run.reset_mock()
+            run.side_effect = subprocess.TimeoutExpired("swift", 35)
+            with self.assertRaisesRegex(SystemExit, "AMBEO check timed out"):
+                youtube.main(["audio"])
+            run.assert_called_once()
 
     def test_wrong_receiver_or_invalid_options_block_gui(self):
         with patch.object(youtube, "verify_receiver", side_effect=SystemExit("wrong device")) as verify, \
@@ -48,12 +69,15 @@ class PlaybackTests(unittest.TestCase):
             for options in [["--volume", "101"], ["--volume", "0"], ["--check", "--volume", "50"],
                             ["--prepare-audio", "--volume", "50"], ["--prepare-audio", "--check"]]:
                 with self.assertRaises(SystemExit):
-                    youtube.main([URL, *options])
+                    youtube.main(["youtube", URL, *options])
+            for args in [["audio", "--volume", "50"], ["audio", URL], ["audio", "--check", "--prepare-audio"],
+                         ["youtube", "https://www.netflix.com/", "--prepare-audio"]]:
+                with self.assertRaises(SystemExit):
+                    youtube.main(args)
             verify.assert_not_called()
-            with self.assertRaisesRegex(SystemExit, "wrong device"):
-                youtube.main([URL])
-            with self.assertRaisesRegex(SystemExit, "wrong device"):
-                youtube.main([URL, "--prepare-audio"])
+            for args in [["audio"], ["audio", "--check"], ["youtube", URL], ["youtube", URL, "--prepare-audio"]]:
+                with self.assertRaisesRegex(SystemExit, "wrong device"):
+                    youtube.main(args)
             run.assert_not_called()
 
     @unittest.skipUnless(sys.platform == "darwin" and Path("/usr/bin/swift").is_file(), "macOS Swift")

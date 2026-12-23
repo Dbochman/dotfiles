@@ -6,26 +6,45 @@ Wi-Fi shutdown worked in the [attended test](#what-was-verified). The
 Epson stopped responding in standby. The Mini uses the BroadLink RM4 Pro
 and learned **217700200** remote commands for [automatic IR fallback](#automatic-ir-fallback).
 
+## Soundbar for Netflix and other projector playback
+
+The default for every OpenClaw projector start or resume is the AMBEO
+over AirPlay, unless the viewer requests another output or no audio.
+Use the logged-in cabin Mac mini. Follow [startup](#start-the-epson) once
+unless the Epson is known on. `--for-playback` controls wake behavior only.
+Even with the lamp on, verify the audio route each time.
+
+For Netflix and other players run `cabin-projector audio` **before**
+opening an autoplay link, playing or resuming. It checks the Epson main
+display, verifies the manufacturer and model of **Living Room speaker**
+over Bonjour, and checks both the selected Sound output row and the Mac's
+active AirPlay output. It opens Sound Settings and selects the receiver
+only as needed. It never operates the player, sets volume or changes mute.
+
+Start or resume with the requested player. Preserve the current position
+if already playing. Confirm playback and run `cabin-projector audio --check`
+before reporting success. This read-only check needs the Sound pane open
+(it may be hidden). If the route dropped, restore it with the audio command
+alone. If verification fails, report that and leave running content alone.
+Do not start on a different output without the viewer's agreement. A
+successful route check cannot confirm audible sound in the room.
+
 ## Play YouTube on the Epson and AMBEO
 
-Use the logged-in cabin Mac mini. A request to put something on the
-projector includes waking it. Assume the Epson needs startup unless it
-is already known to be on. Follow [startup](#start-the-epson) once without
-asking the viewer to check power first. Set `video_url` to the viewer's
+Follow [startup](#start-the-epson) as above. Set `video_url` to the viewer's
 HTTPS YouTube link.
 
 For a new video, run this in parallel while startup waits for the lamp.
 Skip it when the Epson is already on.
 
 ```bash
-cabin-projector youtube "$video_url" --prepare-audio
+cabin-projector audio
 ```
 
-This verifies the AMBEO and selects it if needed without starting Firefox
-or changing volume. Leave the soundbar selected between videos. The Mini
-checks the live Sound output row and AirPlay route each time, so a dropped
-connection can be restored on demand. No background job overrides manual
-output changes. Once startup and audio preparation finish, start playback.
+The older `cabin-projector youtube "$video_url" --prepare-audio` uses the
+same audio command. Once startup and audio preparation finish, start
+playback. A new YouTube start checks the route itself before and after
+starting the player.
 
 ```bash
 cabin-projector youtube "$video_url"
@@ -38,12 +57,13 @@ the Mini's signed-in Firefox, checks YouTube Premium and operates the requested
 player's controls. An explicit `--volume 35` overrides the default. This uses
 the Mini's existing Swift tools, Accessibility access and SwitchAudioSource.
 
-Append `--check` to verify an existing session without opening windows, sending
-IR or changing volume. Keep Firefox in front and Sound Settings on the Sound
-pane, which may be hidden. A successful check describes the Mini's software
-state. If the video is still playing when the projector turns back on, use
-this check to avoid resetting the volume. The viewer confirmed that one Power
-press brought the picture back after shutdown on December 21, 2026.
+For a resume, run `cabin-projector audio`, then
+`cabin-projector youtube "$video_url" --check` with Firefox in front. This
+checks existing playback without resetting volume or position. Resume a
+paused video in place and check again. Leave the soundbar selected between
+videos. No background job overrides manual output changes.
+The viewer confirmed that one Power press brought the picture back after
+shutdown on December 21, 2026.
 
 ## Check the Epson's power
 

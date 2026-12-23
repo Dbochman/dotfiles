@@ -1,6 +1,14 @@
 # Cabin audio and projection
 
-## YouTube playback
+## Projector playback
+
+Use **AMBEO AirPlay** by default for every OpenClaw start or resume on
+the Epson, including Netflix. Honor an explicit audio override. Follow the
+[projector audio steps](../docs/cabin-projector.md#soundbar-for-netflix-and-other-projector-playback)
+even if the projector is already on. Run `cabin-projector audio` before
+playback to reuse or reconnect the verified receiver without changing
+volume, mute or position. Verify the route with `cabin-projector audio --check`
+afterward. A new YouTube start performs both checks itself.
 
 Playback includes [Epson startup](../docs/cabin-projector.md#start-the-epson).
 Skip Power if already on. For eligible playback requests with unknown power use
@@ -12,13 +20,15 @@ and intervention is needed. For [shutdown](../docs/cabin-projector.md#turn-off-t
 use `cabin-projector --desktop power-off --verify`. Power requests leave
 HDMI, playback, mute and the soundbar alone.
 
-Use [the projector playback command](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
-on the cabin Mini. For a new video run `cabin-projector youtube 'URL' --prepare-audio`
-while startup waits for the lamp. This connects the AMBEO if needed and
-leaves volume and playback alone. Keep the soundbar selected between videos.
+## YouTube playback
+
+For a [new YouTube video](../docs/cabin-projector.md#play-youtube-on-the-epson-and-ambeo)
+run `cabin-projector audio` while startup waits for the lamp.
+Keep the soundbar selected between videos.
 `cabin-projector youtube 'URL'` uses the signed-in Firefox
 YouTube Premium session and starts the AMBEO at **50%** over AirPlay. Pass
-`--volume N` to override it or `--check` to inspect without changes. The
+`--volume N` to override it. On resume run `cabin-projector audio` and
+use `cabin-projector youtube 'URL' --check` to inspect without changes. The
 AirPlay receiver now advertises **Living Room speaker**. Verify manufacturer
 Sennheiser and model AMBEO Soundbar Mini before selecting it.
 
