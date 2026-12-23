@@ -4,12 +4,14 @@ Operational follow-up to the accepted [Node cutover](node24-phase-a-cutover.md)
 and [OpenClaw cutover](node24-phase-b-cutover.md). This record documents bounded
 checks, not a claim that every household job or future overnight cycle passed.
 
+For the current Mini runtime, use the [December 23 migration record](openclaw-upgrade-2026-12-23.md).
+
 ## Accepted state
 
-- Gateway and its migrated CLI consumers use the pinned official Node24.21.0
-  runtime with OpenClaw2026.10.1. The separate enterprise OAuth refresher still
+- Gateway and its migrated CLI consumers used the pinned official Node 24.21.0
+  runtime with OpenClaw 2026.10.1. The separate enterprise OAuth refresher still
   retains Node22; neither that runtime nor its dependencies are cleanup targets.
-- Official Codex and iMessage plugins are pinned at2026.10.1. The registry's
+- Official Codex and iMessage plugins were pinned at 2026.10.1. The registry's
   stable versions matched at review time; no additional plugin update was needed.
 - Model defaults remain Astra with medium thinking and the sole Opus5.5 fallback
   with high thinking. The approved Luna compatibility entry is not a new default.

@@ -32,9 +32,10 @@ Implementation plans, specs, and proposals for OpenClaw integrations.
 
 | Record | Summary |
 | --- | --- |
-| [node24-openclaw-stable-upgrade](node24-openclaw-stable-upgrade.md) | Upgrade design and safety gates |
-| [node24-phase-a-cutover](node24-phase-a-cutover.md) | Accepted official Node24.21.0 runtime cutover |
-| [node24-phase-b-cutover](node24-phase-b-cutover.md) | Accepted OpenClaw2026.10.1 and pinned plugin cutover |
+| [December 23 Mini upgrade](openclaw-upgrade-2026-12-23.md) | OpenClaw 2026.12.18 and Node 24.24.0, live checks, scheduler changes and recovery |
+| [October 11 upgrade plan](node24-openclaw-stable-upgrade.md) | Original upgrade design, rehearsal and recovery procedures |
+| [October 11 Phase A](node24-phase-a-cutover.md) | Official Node 24.21.0 runtime cutover |
+| [October 11 Phase B](node24-phase-b-cutover.md) | OpenClaw 2026.10.1 and matching plugin cutover |
 
 ## Archive
 

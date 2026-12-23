@@ -56,6 +56,7 @@ present. Check both integrations with `rex skill status` and
 `rex terminfo status`.
 
 ### OpenClaw Operations
+- [Mini runtime and December migration](openclaw/plans/openclaw-upgrade-2026-12-23.md) - OpenClaw 2026.12.18, Node 24.24.0, live verification and recovery
 - [Household Tasks](openclaw/TASKS-DASHBOARD.md) - Occupancy-based home checklists, vacancy resets, recurring chores, and magazine project ideas
 - [Cabin audio](openclaw/CABIN-AUDIO.md) - AMBEO Mini AirPlay setup, Mac control, and projector verification status
 - [Bluetooth bridges](openclaw/bluetooth/README.md) - ATOM Lite firmware, private enrollment, Crosstown routing, and Airvalent discovery status

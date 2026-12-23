@@ -16,6 +16,15 @@ The goal is to keep dependencies fresh enough that security CVEs and
 bug fixes flow through, while protecting load-bearing integrations
 from breaking changes that need careful migration.
 
+## Mini gateway and Node update — December 23, 2026
+
+The [December migration record](openclaw-upgrade-2026-12-23.md) contains the
+active Mini pins, binary hashes, live verification command and rollback
+boundary. OpenClaw core, Codex and iMessage moved to `2026.12.18`. The gateway
+and its CLI consumers moved from Node `24.22.1` to `24.24.0`. Retain the older
+installation for the standalone Codex CLI and helpers with explicit paths.
+The dated host inventories below describe earlier audits.
+
 ## OpenJDK Base64 advisory applicability — November 22, 2026
 
 Read-only review of [AWS bulletin 2026-189-AWS](https://aws.amazon.com/security/security-bulletins/2026-189-aws/),
@@ -2070,11 +2079,13 @@ ssh dylans-mac-mini 'PATH=/opt/homebrew/bin:/opt/homebrew/opt/node@22/bin:$PATH;
 
 ### OpenClaw on Mini (Tier 3)
 
-**2026-10-11 upgrade accepted:** the reviewed
-[Node 24 LTS + current stable OpenClaw implementation plan](node24-openclaw-stable-upgrade.md)
-completed both separately approved phases. Production now uses the checksum-pinned
-official Node `24.21.0` runtime and OpenClaw `2026.10.1` stable, with matching
-Codex/iMessage plugins. The [Phase A record](node24-phase-a-cutover.md) and
+Start with the [December 23 runtime and recovery checks](openclaw-upgrade-2026-12-23.md).
+The December migration advanced both SQLite schemas. Preserve the matching
+stopped-state checkpoint before considering any rollback.
+
+The [October 11 plan](node24-openclaw-stable-upgrade.md) introduced the
+checksum-pinned official Node `24.21.0` runtime and OpenClaw `2026.10.1`
+with matching Codex and iMessage plugins. The [Phase A record](node24-phase-a-cutover.md) and
 [Phase B record](node24-phase-b-cutover.md) document fresh restored checkpoints,
 runtime/SDK tests, migrations, live no-delivery canaries and restored services.
 Homebrew dependencies and unrelated Node22 consumers remain unchanged. Recovery

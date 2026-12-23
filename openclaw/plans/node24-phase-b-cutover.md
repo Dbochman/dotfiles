@@ -1,7 +1,9 @@
 # Phase B: OpenClaw stable cutover record
 
-Status: ACCEPTED 2026-10-11. Production runs OpenClaw2026.10.1 on official
-Node24.21.0. The [reviewed plan](node24-openclaw-stable-upgrade.md) controls rollout.
+The October 11, 2026 cutover installed OpenClaw 2026.10.1 on official
+Node 24.21.0 under the [reviewed plan](node24-openclaw-stable-upgrade.md).
+Use the [December 23 record](openclaw-upgrade-2026-12-23.md) for the newer
+runtime pins, schema versions and verification steps.
 
 ## Accepted production cutover
 

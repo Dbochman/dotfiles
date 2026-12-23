@@ -101,14 +101,19 @@ Reference for all LaunchAgents across machines. Plist source files live in two l
 
 ## Mac Mini — Long-Running Services (KeepAlive)
 
-Node security activation (2026-10-21): the gateway and managed Node helpers now
-use the verified official 24.22.1 runtime; the magazine uses 22.23.4. These are
-side-by-side user-owned installations, not replacements for Homebrew binaries.
-The generated gateway launch chain was preserved and its live activation
-verified. Persistent affected owners were reloaded; updating a plist or PATH
-alone is not evidence that an existing process has switched. See the
-[activation record](plans/dependency-maintenance.md#node-security-rollout--2026-10-21-deployed-with-explicit-gaps)
-for evidence, recovery scope, and outstanding remote/vendor gaps.
+The Mini gateway runs OpenClaw `2026.12.18` on official Node `24.24.0`.
+Use the [December 23 verification command](plans/openclaw-upgrade-2026-12-23.md#read-only-verification)
+to check the actual process, listener, launch chain and required skills.
+Keep the side-by-side `24.22.1` installation for the standalone Codex CLI
+and remaining helpers that select it directly. The magazine retains its
+separate `22.23.4` runtime. See the [October activation record](plans/dependency-maintenance.md#node-security-rollout--2026-10-21-deployed-with-explicit-gaps)
+for the earlier host inventory.
+
+The December cutover preserved the generated service wrapper and app launch
+chain. Schedule a separate window to review environment-file validation,
+the 20-second stop timeout and stderr routing. The
+[migration record](plans/openclaw-upgrade-2026-12-23.md#evidence-and-remaining-checks)
+explains the 330-second drain budget and service checks.
 
 TLS maintenance (2026-10-20): the gateway FDA wrapper now selects the maintained
 Homebrew CA file and clears conflicting inherited Node trust flags; Nest's
@@ -984,8 +989,9 @@ Every new LaunchAgent script MUST follow these rules:
 - **Installer preservation**: `install.sh` recognizes both direct-wrapper and `/bin/sh`-prefixed generated gateway plists and preserves them even with `--force`. Recognition checks the exact label, wrapper, environment-file path, app path, and `gateway --port 18789` arguments; extra arguments or a separate `Program` override are not accepted. This is launch-contract recognition, not a runtime health or file-integrity check. An unexpected plist still follows ordinary conflict handling; investigate it rather than using `--force` to suppress the warning.
 - **Stable Tailscale name**: macOS intentionally uses local hostname `mac-mini`, while `bin/mac-hostname` pins the Tailscale override to `dylans-mac-mini`. This keeps existing SSH, dashboard, Taildrop, and WSS targets stable across Tailscale or macOS restarts.
 - **Logs**: Most services log to `~/.openclaw/logs/` or `/tmp/`. The current generated gateway job writes to `~/Library/Logs/openclaw/gateway.log`; the tracked recovery plist still names `~/.openclaw/logs/gateway.{log,err.log}`. Check the live plist's `StandardErrorPath` and `StandardOutPath` instead of assuming either layout.
-- **Gateway wrapper**: Uses the cache-only secrets pattern (`~/.openclaw/.secrets-cache`), no `op read` at startup (hangs under launchd), and is the final authority for the gateway process `PATH`. The Mini gateway and deployment verifier pin Node 24.24.0 and OpenClaw 2026.12.18. Codex and iMessage use the matching 2026.12.18 plugins. App/recovery/deployer paths keep `~/.openclaw/bin` first and select absolute Node24 for gateway execution and the deployer's live skill RPC. The wrapper refuses missing-runtime fallback before cache/log access; the deployer records that failure persistently, then exits before Git/deployment. The app is symlinked into the live checkout, so future wrapper changes still require an approved window. `dotfiles-pull.command` compares the wrapper with an owner-only last-activated hash and restarts changed or not-yet-activated content once. Shared `bin/gateway_activation.py` verifies pinned runtime/package, actual process/listener, generated launch contract, health and authoritative live skills before atomically recording the hash. Invoked alone it defaults to read-only and never restarts/deploys; `--record` requires an approved window and prior PID. The macOS live canaries passed in both phases. Preserve the generated service-env launch chain; the tracked plist is only a recovery reference.
-- **2026-10-11 accepted cutover**: The checksum-verified runtime is at `~/.local/share/openclaw/runtimes/node-v24.21.0-darwin-arm64`, not Homebrew `node@24`; recorded Node22 dependencies and unrelated consumers remain unchanged. Wrapper, deployer and activation verifier enforce the same binary pin. Fresh restored checkpoints, iMessage/FDA, memory, live required skills, synthetic cron and native Codex/Astra checks passed. The CLI-invoking camera/delivery/reviewer/dashboard cohort also selects Node24. Both briefly held reviewers returned to their prior running states, the usage dashboard was reloaded, and the deployer returned loaded but idle. Normal recovery was explicitly approved after drain and backup; no production job was manually rerun or message resent. See [Phase A](plans/node24-phase-a-cutover.md) and [Phase B](plans/node24-phase-b-cutover.md) for recovery sets, exact source convergence, the target's internal skill-review cron migration and unrelated pre-existing faults.
+- **Gateway runtime** — The app loads the protected cache without invoking `op` and sets the final gateway PATH. Both the app and deployer select the pinned Node binary by absolute path and verify its digest. A failed runtime check stops the app before cache access and stops the deployer before Git or file updates.
+- **Activation** — The app links into the live checkout. Coordinate wrapper edits with the deployment window. The daily pull compares the wrapper hash to the protected last-activated receipt and restarts a changed or unrecorded wrapper. It runs [gateway_activation.py](bin/gateway_activation.py) even if the hash matches. Reserve `--record` and `--previous-pid` for verifying a replacement. Use the [read-only check](plans/openclaw-upgrade-2026-12-23.md#read-only-verification) for routine inspection.
+- **Earlier cutovers** — [Phase A](plans/node24-phase-a-cutover.md) and [Phase B](plans/node24-phase-b-cutover.md) record the October 11 rollout on Node 24.21.0 and OpenClaw 2026.10.1. The [December record](plans/openclaw-upgrade-2026-12-23.md) supersedes those pins.
 - **Post-upgrade review**: The [October11 follow-up](plans/post-upgrade-review-2026-10-11.md) records Claude CLI2.1.287 stable, GUI versus remote Keychain checks, the outstanding Reachy provenance warning, and the private cleanup register. November11 is a backup review date, not permission to delete; older full-state coverage remains protected.
 - **Routine cron deployment**: On SQLite-backed installations, `sync-cron-jobs.sh deploy` updates registered definitions through the active Gateway and verifies exact SQLite/Gateway parity. It does not write a legacy bridge, run `doctor --fix`, or stop the Gateway to acquire maintenance ownership. Migrations remain attended work; completed one-shots, disabled definitions, and retry state retain their existing reconciliation safeguards.
 - **Candidate activation failures**: Checks also run when the wrapper hash is unchanged. Runtime/package/env artifact replacements, unexpected listeners or executable mappings require investigation and, when appropriate, an attended approved gateway restart; the verifier does not self-heal those conditions. Never loosen the checks or rewrite the receipt to suppress them. The [Phase A runbook](plans/node24-phase-a-cutover.md) separates read-only baseline canaries from activation.

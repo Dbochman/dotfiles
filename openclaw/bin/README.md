@@ -560,8 +560,13 @@ not require an OpenClaw gateway restart.
 
 ### Dotfiles Sync
 
+See the [December Mini upgrade](../plans/openclaw-upgrade-2026-12-23.md)
+for the gateway and CLI pins. Run the documented activation check to confirm
+the loaded service before considering a restart.
+
 | Script | Description |
 |--------|-------------|
+| `gateway_activation.py` | Verifies the running Node binary, OpenClaw package, gateway app, listener, health and required skills. The read-only check leaves the activation receipt unchanged. |
 | `dotfiles-pull.command` | Daily git pull and deployment on Mini. Stashes local changes, pulls `--ff-only`, restores the stash, copies skills/wrappers/scripts, publishes required skill wrappers such as `reachyctl` into Homebrew's PATH, atomically installs the protected restaurant scope registry, reconciles cron, activates a changed gateway wrapper, and verifies restaurant skills through the active gateway before succeeding. Auto-closes its Terminal window and runs via Terminal.app for git credential access. |
 
 ### Markdown Search (qmd)
@@ -575,7 +580,7 @@ not require an OpenClaw gateway restart.
 **Collections** (4 — deduplicated to avoid duplicate result slots):
 | Name | Path | Contents |
 |------|------|----------|
-| `workspace` | `~/.openclaw/workspace/` | Core instructions, short TOOLS.md compatibility index, on-demand OPERATIONS.md, and HEARTBEAT.md |
+| `workspace` | `~/.openclaw/workspace/` | Core instructions, the short TOOLS.md compatibility index and on-demand OPERATIONS.md. The [heartbeat checklist](../CRON-JOBS.md) lives in SQLite automation scratch. |
 | `skills` | `~/.openclaw/skills/` | All SKILL.md files |
 | `plans` | `~/dotfiles/openclaw/plans/` | Current plans plus archived architecture and migration records |
 | `bin-scripts` | `~/dotfiles/openclaw/bin/` | README.md |

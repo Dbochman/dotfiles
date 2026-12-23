@@ -1,7 +1,9 @@
-# Node24 Phase A: draft implementation and cutover preparation
+# Phase A cutover to Node 24.21.0
 
-**Status:** PHASE A ACCEPTED 2026-10-11; the subsequent
-[Phase B upgrade](node24-phase-b-cutover.md) is also accepted.
+Phase A and the [Phase B upgrade](node24-phase-b-cutover.md) completed on
+October 11, 2026. See the [December 23 migration record](openclaw-upgrade-2026-12-23.md)
+for the later Node and gateway pins.
+
 Branch: `codex/openclaw-node24-phase-a`, based on `f0367a0`.
 Worktree: `/Users/dbochman/repos/dotfiles-openclaw-node24-phase-a`.
 

@@ -51,9 +51,9 @@ OpenClaw 2026.6 migrated executable cron state and run history to SQLite:
 | Layer | Location | Updated by |
 |-------|----------|------------|
 | **1. Repo (canonical intent)** | `~/dotfiles/openclaw/cron/jobs.json` | git commits |
-| **2. Live definitions and runtime** | `~/.openclaw/state/openclaw.sqlite`, table `cron_jobs` | gateway cron API and the deploy bridge |
+| **2. Live definitions and runtime** | `~/.openclaw/state/openclaw.sqlite`, table `cron_jobs` | Gateway cron API, including changes requested by the deployer |
 | **3. Gateway scheduler** | in-memory timers loaded from `cron_jobs` | gateway process |
-| **4. Run history / one-shot tombstones** | the same SQLite database, terminal `task_runs` records with `detail_json.kind = "cron-run"` on 2026.8.35; `cron_run_logs` on older releases | gateway after each run |
+| **4. Run history / one-shot tombstones** | Terminal `task_runs` records with `detail_json.kind = "cron-run"` on the Mini. The compatibility reader exposes `cron_run_logs` for older queries. | Gateway after each run |
 
 OpenClaw `2026.8.35` removes the denormalized scheduling columns from
 `cron_jobs`; read their values from `state_json` and `job_json`. The shared
@@ -75,12 +75,8 @@ deployment works. `sync-cron-jobs.sh deploy` filters completed
 changed existing definitions through the live gateway. SQLite-backed deployments
 neither stage a legacy JSON bridge nor run `openclaw doctor`; maintenance needs
 exclusive state ownership and is reserved for attended migrations. Only legacy
-installations without SQLite write the JSON store. The system-owned skill
-review's migrated isolated `agentTurn`
-format is preserved only when its declaration, owner, name, session target,
-and no-delivery contract match. Ordinary extra jobs still fail exact parity.
-In a SQLite-backed
-installation, new jobs must first be registered through `openclaw cron add`
+installations without SQLite write the JSON store. Ordinary extra jobs still
+fail exact parity. On SQLite, register new jobs through `openclaw cron add`
 or the Gateway `cron.add` API. Record the returned ID in the canonical
 definition and any handoff consumers. For a staged rollout, create disabled,
 validate the paired code/definition, then enable through the Gateway. Do not
@@ -106,9 +102,11 @@ the main heartbeat into the editable `heartbeat-main` job. Keep its existing ID,
 imports the old `HEARTBEAT.md` once, so the deployer no longer copies it.
 The tracked file remains a migration reference. Empty scratch skips the run.
 
-Legacy heartbeat and skill-review declarations and the system-owned memory
-promotion job remain recognizable on older stores. Do not exempt a job from
-parity checks by name alone or delete an unexpected job to clear a mismatch.
+After the [December 23 reconciliation](plans/openclaw-upgrade-2026-12-23.md#migration-and-scheduler-changes),
+the Mini had 14 tracked definitions and one system-owned memory promotion job.
+Thirteen were enabled. The reader still recognizes legacy heartbeat and skill
+review declarations on older stores. Verify the ownership contract before
+classifying a job as system-owned. Investigate unexpected IDs before removal.
 
 As of the October 9 native-runtime rollout, Astra's provider entry intentionally
 omits `compat.supportsUsageInStreaming`: on `2026.8.35` that authored transport
@@ -620,8 +618,9 @@ cannot replace it. These files contain sensitive mailbox metadata: keep them
 out of Git, general logs, and dashboard output. This mode makes no mailbox or
 other external-source calls.
 
-OpenClaw2026.10.1 records active execution in `cron_run_receipts` and the job's
-`state_json.runningReceiptId`; its `task_runs` history is written on completion.
+The Mini's receipt-backed scheduler records active execution in
+`cron_run_receipts` and the job's `state_json.runningReceiptId`. It writes
+terminal `task_runs` history on completion.
 The publisher therefore requires the exact job/store's unique running receipt,
 matching receipt ID and start time in the enabled job's running state, no queued
 marker, a fresh same-day start, and no completed history for that or a newer run.
