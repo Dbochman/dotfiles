@@ -94,13 +94,15 @@ class CronPromptContractTests(unittest.TestCase):
         cls.scopes = json.loads(SCOPES_PATH.read_text())["jobs"]
         cls.active_jobs = dict(cls.jobs)
         cls.active_scopes = dict(cls.scopes)
-        retired = json.loads((JOBS_PATH.parent / "archive/retired-one-shots-2026-10-10.json").read_text())
-        cls.jobs.update({job["id"]: job for job in retired["jobs"]})
-        cls.scopes.update(json.loads((JOBS_PATH.parent / "archive/retired-booking-scopes-2026-10-10.json").read_text())["jobs"])
+        archive = JOBS_PATH.parent / "archive"
+        for date in ("2026-10-10", "2026-12-23"):
+            retired = json.loads((archive / f"retired-one-shots-{date}.json").read_text())
+            scopes = json.loads((archive / f"retired-booking-scopes-{date}.json").read_text())
+            cls.jobs.update({job["id"]: job for job in retired["jobs"]})
+            cls.scopes.update(scopes["jobs"])
 
     def test_only_remaining_restaurant_jobs_have_deployable_scopes(self) -> None:
-        expected = {"datenight-nov-american", "datenight-dec-upscale",
-                    "doubledate-q1-jan27-french", "qd-booking-2027-01-dec15"}
+        expected = {"doubledate-q1-jan27-french", "qd-booking-2027-01-dec15"}
         self.assertEqual(set(self.active_scopes), expected)
         self.assertEqual({job_id for job_id in self.active_jobs
                           if job_id.startswith(("datenight-", "doubledate-", "qd-booking-"))}, expected)
@@ -136,6 +138,7 @@ class CronPromptContractTests(unittest.TestCase):
     def test_julia_briefing_uses_only_deterministic_collector(self) -> None:
         job = self.jobs["gws-julia-morning-briefing-0001"]
         prompt = job["payload"]["message"]
+        self.assertFalse(prompt.endswith("\n"), "Match the live briefing without a trailing newline")
         helper = (
             "/usr/bin/python3 /Users/dbochman/dotfiles/openclaw/bin/"
             "julia-morning-briefing-data.py"
@@ -325,7 +328,7 @@ class CronPromptContractTests(unittest.TestCase):
         for job_id in restaurant_ids:
             with self.subTest(job_id=job_id):
                 job = self.jobs[job_id]
-                self.assertTrue(job["enabled"])
+                self.assertEqual(job["enabled"], job_id != "qd-booking-2027-01-dec15")
                 self.assertTrue(job["deleteAfterRun"])
                 self.assertEqual(job["delivery"]["mode"], "none")
                 self.assertEqual(job["schedule"]["kind"], "at")

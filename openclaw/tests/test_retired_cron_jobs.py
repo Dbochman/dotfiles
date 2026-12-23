@@ -30,6 +30,28 @@ class RetiredCronJobTests(unittest.TestCase):
             self.assertTrue(job["deleteAfterRun"])
             self.assertLess(datetime.fromisoformat(job["schedule"]["at"].replace("Z", "+00:00")), cutoff)
 
+    def test_december_retirements_stay_out_of_jobs_and_booking_permissions(self):
+        cron = ROOT / "cron"
+        jobs = json.loads((cron / "jobs.json").read_text())["jobs"]
+        scopes = json.loads((cron / "restaurant-booking-scopes.json").read_text())["jobs"]
+        archive = json.loads((cron / "archive/retired-one-shots-2026-12-23.json").read_text())
+        retired_scopes = json.loads((cron / "archive/retired-booking-scopes-2026-12-23.json").read_text())
+        bookings = {"datenight-nov-american", "datenight-dec-upscale"}
+        expected = bookings | {"5a944b86-6f87-4e3a-9148-0eb1a86440e3"}  # Cabin alert restoration
+        self.assertFalse(archive["completionVerified"])
+        self.assertCountEqual([job["id"] for job in archive["jobs"]], expected)
+        self.assertEqual(set(retired_scopes["jobs"]), bookings)
+        self.assertFalse(expected.intersection(job["id"] for job in jobs))
+        self.assertFalse(expected.intersection(scopes))
+        cutoff = datetime(2026, 12, 23, tzinfo=timezone.utc)
+        for job in archive["jobs"]:
+            self.assertTrue(job["deleteAfterRun"])
+            self.assertEqual(job["schedule"]["kind"], "at")
+            self.assertLess(datetime.fromisoformat(job["schedule"]["at"].replace("Z", "+00:00")), cutoff)
+        january = next(job for job in jobs if job["id"] == "doubledate-q1-jan27-french")
+        self.assertTrue(january["enabled"])
+        self.assertEqual(january["schedule"]["at"], "2027-01-02T12:00:00.000Z")
+
 
 if __name__ == "__main__":
     unittest.main()

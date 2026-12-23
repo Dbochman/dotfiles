@@ -244,7 +244,7 @@ successful-run tombstone requirements below.
 
 2. **Idempotency check at the top of the prompt.** Even with delivery
    disabled, a worker crash, gateway restart, or manual re-run could
-   re-fire the agent. The nine canonical restaurant one-shots must use the
+   re-fire the agent. Canonical restaurant one-shots must use the
    deployed `restaurant-book` scope as the sole reservation-account check,
    search, ranking, and booking path. The coordinator reads both Resy and
    OpenTable before search and again at the mutation boundary; the prompt
@@ -897,7 +897,8 @@ registry. See [RESY-NOTIFY.md](RESY-NOTIFY.md). It uses native Notify emails;
 do not recreate the retired hourly venue pollers as cron jobs or duplicate its
 email processing in a canonical restaurant booking job.
 
-The nine enabled restaurant one-shots call exactly one public entry point:
+The only enabled restaurant job is the January 2, 2027 double date. All
+restaurant one-shots use the same coordinator.
 
 ```bash
 ~/.openclaw/bin/restaurant-book run --job-id <canonical-job-id>
@@ -910,8 +911,8 @@ exist in both `jobs.json` and that registry. The scope fixes both providers,
 candidate dates, time window, party size, cuisine/locality filters, fee policy,
 optional structured minimum price tier, idempotency window, execution window,
 deterministic selection, and a maximum of one total mutation attempt. The
-December upscale scope requires provider price tier 3 or higher; missing or
-malformed price metadata is ineligible.
+archived December upscale scope required provider price tier 3 or higher. Missing or
+malformed price metadata was ineligible.
 
 `sync-cron-jobs.sh deploy` reconciles job definitions only; it does not install
 the protected scope registry. Both `dotfiles-pull.command` and the initial
@@ -984,7 +985,7 @@ delete or edit either merely to make a job run again. Reconcile both provider
 accounts first, preserve the files for investigation, and change state only as
 an attended recovery with a documented outcome.
 
-## One-Shot Date Night Bookings
+## One-Shot Date Night Bookings (Retired)
 
 Monthly date nights for Dylan and Julia (2 people, Fridays at 7 PM,
 Newton/Brookline area across Resy and OpenTable through `restaurant-book`). All
@@ -1017,7 +1018,7 @@ group-chat status itself and creates a calendar event only after a new
 | `doubledate-q4-oct-mexican` | Oct 1, 2026 | Mexican |
 | `doubledate-q1-jan27-french` | Jan 2, 2027 | French |
 
-## One-Shot Quarterly Group Dinner Bookings
+## One-Shot Quarterly Group Dinner Bookings (Disabled)
 
 Quarterly group dinners for 4 across Resy and OpenTable through
 `restaurant-book`. Party of 4 at 6:30 PM on Fridays in the Brookline/JP area,
@@ -1032,6 +1033,18 @@ after a new `confirmed` reservation and only when no matching event exists.
 | `qd-booking-2027-01-dec15` | Dec 15, 2026 | January 2027 |
 
 ## Removed Jobs (Historical)
+
+On December 23, 2026, the November and December date nights and the November 2
+cabin alert restoration were absent from the scheduler. Their scheduled times
+had passed and no retained success records confirmed completion.
+The December 15 group dinner job had failed. It stays disabled in both the
+registry and the scheduler. Its existing booking scope remains unchanged.
+An error does not establish whether a reservation exists. Do not retry it.
+
+The retired definitions and corresponding booking permissions are preserved in
+`cron/archive/retired-one-shots-2026-12-23.json` and
+`cron/archive/retired-booking-scopes-2026-12-23.json`. Keep these files out
+of deployment. Do not replay the jobs or restore the permissions.
 
 On October 10, 2026, Dylan approved retiring 19 expired one-shots absent from
 the active scheduler and retained completion history. Their exact definitions

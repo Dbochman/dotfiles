@@ -37,8 +37,9 @@ class AuditBaseException(BaseException):
 
 def historical_test_registry() -> dict[str, object]:
     payload = json.loads(SCOPES_PATH.read_text(encoding="utf-8"))
-    archived = SCOPES_PATH.parent / "archive" / "retired-booking-scopes-2026-10-10.json"
-    payload["jobs"].update(json.loads(archived.read_text())["jobs"])
+    for date in ("2026-10-10", "2026-12-23"):
+        archived = SCOPES_PATH.parent / "archive" / f"retired-booking-scopes-{date}.json"
+        payload["jobs"].update(json.loads(archived.read_text())["jobs"])
     return payload
 
 

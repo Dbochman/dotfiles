@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "retiredOn": "2026-12-23",
+  "reason": "Past scheduled times with no verified success. Preserve for reference only. Do not register or rerun.",
+  "completionVerified": false,
+  "jobs": [
+    {
+      "id": "datenight-nov-american",
+      "agentId": "main",
+      "name": "Monthly Date Night Booking - November (Modern American)",
+      "enabled": true,
+      "deleteAfterRun": true,
+      "createdAtMs": 1770516822506,
+      "schedule": {
+        "kind": "at",
+        "at": "2026-11-01T12:00:00.000Z"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "IDEMPOTENCY CHECK FIRST: The deployed scope treats ANY active November 2026 reservation on either Resy or OpenTable — any date, time, restaurant, or party size — as the November date night already being booked. The coordinator must stop rather than pivot if one exists.\n\nSOLE COORDINATOR: The command below is the sole reservation-account idempotency check, restaurant search, ranking, and booking path. It searches both Resy and OpenTable under the tracked canonical scope. Do not call either provider directly or work around its result.\n\nSTANDING AUTHORIZATION: This enabled canonical one-shot and its deployed scope authorize one surprise Modern American date-night reservation for Dylan and Julia in Newton or Brookline, for 2 people at 7 PM (within the scope's 6:30-7:30 PM window) on November 6, 13, or 20, 2026. No durable exact-restaurant or exact-platform approval is required; do not ask for another approval. The coordinator must reject deposits, prepayment, nonrefundable terms, disallowed fees, and unknown terms.\n\nONE-MUTATION LIMIT: Run `~/.openclaw/bin/restaurant-book run --job-id datenight-nov-american` exactly once. Across both providers, at most one total reservation mutation is allowed. After any mutation attempt, possibly attempted mutation, or ambiguous/unknown outcome, do not retry and do not fall back to another provider, restaurant, date, or time. Never cancel.\n\nRESULT HANDLING: Cron delivery is disabled, so send exactly one final status message yourself to chat-id ${HOUSEHOLD_CHAT_ID}. For `confirmed`, include platform, restaurant, date, time, party size, location, and cancellation policy; only then, if a Calendar tool is available, perform a complete and conclusive matching-event check. Reuse a matching event; create at most one event only when that check succeeds and proves none exists. If Calendar is unavailable, incomplete, malformed, or uncertain, create no event and say so. If no Calendar tool is available, say no event was created. For `already_reserved`, report the existing reservation and do not create an event. For every other status, clearly report the coordinator status and reason. If `mutation_attempted` or `reservation_may_exist` is true, say that a reservation may exist and attended review is required. Do not perform another reservation action."
+      },
+      "delivery": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "datenight-dec-upscale",
+      "agentId": "main",
+      "name": "Monthly Date Night Booking - December (Upscale/Special)",
+      "enabled": true,
+      "deleteAfterRun": true,
+      "createdAtMs": 1770516826341,
+      "schedule": {
+        "kind": "at",
+        "at": "2026-12-01T12:00:00.000Z"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "next-heartbeat",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "IDEMPOTENCY CHECK FIRST: The deployed scope treats ANY active December 2026 reservation on either Resy or OpenTable — any date, time, restaurant, or party size — as the December date night already being booked. The coordinator must stop rather than pivot if one exists.\n\nSOLE COORDINATOR: The command below is the sole reservation-account idempotency check, restaurant search, ranking, and booking path. It searches both Resy and OpenTable under the tracked canonical scope. Do not call either provider directly or work around its result.\n\nSTANDING AUTHORIZATION: This enabled canonical one-shot and its deployed scope authorize one surprise upscale French, Italian, or Contemporary date-night reservation for Dylan and Julia in Newton or Brookline, for 2 people at 7 PM (within the scope's 6:30-7:30 PM window) on December 4, 11, or 18, 2026. No durable exact-restaurant or exact-platform approval is required; do not ask for another approval. The coordinator must reject deposits, prepayment, nonrefundable terms, disallowed fees, and unknown terms.\n\nONE-MUTATION LIMIT: Run `~/.openclaw/bin/restaurant-book run --job-id datenight-dec-upscale` exactly once. Across both providers, at most one total reservation mutation is allowed. After any mutation attempt, possibly attempted mutation, or ambiguous/unknown outcome, do not retry and do not fall back to another provider, restaurant, date, or time. Never cancel.\n\nRESULT HANDLING: Cron delivery is disabled, so send exactly one final status message yourself to chat-id ${HOUSEHOLD_CHAT_ID}. For `confirmed`, include platform, restaurant, date, time, party size, location, and cancellation policy; only then, if a Calendar tool is available, perform a complete and conclusive matching-event check. Reuse a matching event; create at most one event only when that check succeeds and proves none exists. If Calendar is unavailable, incomplete, malformed, or uncertain, create no event and say so. If no Calendar tool is available, say no event was created. For `already_reserved`, report the existing reservation and do not create an event. For every other status, clearly report the coordinator status and reason. If `mutation_attempted` or `reservation_may_exist` is true, say that a reservation may exist and attended review is required. Do not perform another reservation action."
+      },
+      "delivery": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "5a944b86-6f87-4e3a-9148-0eb1a86440e3",
+      "name": "cabin-deck-alerts-resume-20261102",
+      "description": "Restore cabin home-event alerts after Dylan-requested deck-work snooze through Sunday Nov 1.",
+      "enabled": true,
+      "deleteAfterRun": true,
+      "createdAtMs": 1793374916618,
+      "updatedAtMs": 1793374916618,
+      "schedule": {
+        "kind": "at",
+        "at": "2026-11-02T05:00:00.000Z"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "command",
+        "argv": [
+          "/opt/homebrew/bin/python3",
+          "/Users/dbochman/.openclaw/home-events/deck-snooze-20261030/switch.py",
+          "resume"
+        ]
+      },
+      "delivery": {
+        "mode": "none",
+        "channel": "last"
+      }
+    }
+  ]
+}
