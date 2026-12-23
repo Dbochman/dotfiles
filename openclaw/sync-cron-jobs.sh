@@ -425,7 +425,7 @@ def definition_patch(desired, live):
     if not schedules_equal(desired.get('schedule'), live.get('schedule')):
         patch['schedule'] = desired.get('schedule')
 
-    for key in ('sessionTarget', 'wakeMode', 'payload'):
+    for key in ('sessionTarget', 'wakeMode', 'payload', 'idleOnly'):
         if desired.get(key) != live.get(key) and key in desired:
             patch[key] = desired[key]
 
@@ -735,6 +735,8 @@ def definitions_equal(desired, actual):
     if effective_delete_after_run(desired) != effective_delete_after_run(actual):
         return False
     if not schedules_equal(desired.get("schedule"), actual.get("schedule")):
+        return False
+    if desired.get("idleOnly", False) != actual.get("idleOnly", False):
         return False
     for key in ("sessionTarget", "wakeMode", "payload"):
         if desired.get(key) != actual.get(key):

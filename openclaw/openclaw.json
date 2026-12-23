@@ -63,7 +63,6 @@
       "thinkingDefault": "medium",
       "workspace": "/Users/dbochman/.openclaw/workspace",
       "compaction": {
-        "mode": "safeguard",
         "memoryFlush": {
           "enabled": true,
           "softThresholdTokens": 4000
@@ -72,9 +71,6 @@
       "contextPruning": {
         "mode": "cache-ttl",
         "ttl": "5m"
-      },
-      "heartbeat": {
-        "every": "12h"
       },
       "maxConcurrent": 4,
       "subagents": {
@@ -288,7 +284,7 @@
         "enabled": true,
         "hooks": {
           "allowConversationAccess": true,
-          "allowPromptInjection": true
+          "allowPromptModification": true
         },
         "config": {
           "imessageSession": "agent:main:imessage:direct:dylanbochman@gmail.com",

@@ -257,6 +257,21 @@ class CompactCronStoreTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.assertFalse(is_system_job({**job, **change}))
 
+    def test_migrated_heartbeat_remains_a_managed_idle_only_job(self):
+        root = Path(__file__).resolve().parents[1]
+        cron = json.loads((root / "cron/jobs.json").read_text())
+        heartbeats = [job for job in cron["jobs"] if job["name"] == "heartbeat-main"]
+        self.assertEqual(len(heartbeats), 1)
+        job = heartbeats[0]
+        self.assertFalse(is_system_job(job))
+        self.assertNotIn("state", job)
+        self.assertEqual(job["schedule"]["everyMs"], 12 * 60 * 60 * 1000)
+        self.assertIs(job["idleOnly"], True)
+        self.assertEqual(job["sessionTarget"], "session:agent:main:main")
+        self.assertEqual(job["delivery"], {"mode": "announce", "target": "owner"})
+        self.assertEqual(job["payload"]["kind"], "agentTurn")
+        self.assertIs(job["payload"]["skipIfScratchEmpty"], True)
+
     def test_sync_preserves_system_jobs_and_completed_tombstones(self):
         home = self.fixture.home
         live = Path(self.fixture.store)

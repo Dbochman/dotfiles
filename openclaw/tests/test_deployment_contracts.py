@@ -721,8 +721,8 @@ class DeploymentContractTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual((destination / "OPERATIONS.md").read_text(), "operator OPERATIONS.md")
-        for name in ("TOOLS.md", "HEARTBEAT.md"):
-            self.assertEqual((destination / name).read_text(), "tracked " + name)
+        self.assertEqual((destination / "TOOLS.md").read_text(), "tracked TOOLS.md")
+        self.assertEqual((destination / "HEARTBEAT.md").read_text(), "operator HEARTBEAT.md")
 
     def test_real_gateway_path_exposes_guarded_restaurant_wrappers(self) -> None:
         source = self.root / "openclaw-source"

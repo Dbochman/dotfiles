@@ -99,12 +99,16 @@ deployment instead of letting a successful-but-no-op RPC mask stale work. The
 script reports extra IDs but does not silently remove them; inspect an unknown
 job before removing it through the cron API and the canonical file.
 
-August's scheduler also exposes system-owned heartbeat, skill-collection review,
-and memory-dreaming jobs. Recognize them by their exact declaration/payload
-contracts, preserve their current definitions during deployment, and exclude
-them from `save`; their owning feature configuration remains authoritative.
-Unknown extra jobs still fail parity checks. Do not copy these system jobs into
-the repository's user-managed job list or silently delete them.
+OpenClaw 2026.12.18 retires the system skill-collection review and converts
+the main heartbeat into the editable `heartbeat-main` job. Keep its existing ID,
+12-hour interval, idle-only execution, main session, and owner delivery in
+`cron/jobs.json`. The automation scratch checklist lives in SQLite. Doctor
+imports the old `HEARTBEAT.md` once, so the deployer no longer copies it.
+The tracked file remains a migration reference. Empty scratch skips the run.
+
+Legacy heartbeat and skill-review declarations and the system-owned memory
+promotion job remain recognizable on older stores. Do not exempt a job from
+parity checks by name alone or delete an unexpected job to clear a mismatch.
 
 As of the October 9 native-runtime rollout, Astra's provider entry intentionally
 omits `compat.supportsUsageInStreaming`: on `2026.8.35` that authored transport

@@ -413,6 +413,33 @@
       },
       "configRevision": "sha256:X0QwrYwz7M3Vun89p44LXmUvI5aDbDIGb3VjX91zkko",
       "nextRunAtMs": 1795616100000
+    },
+    {
+      "id": "c461b508-ebdc-4812-8790-04d7a3b91ddf",
+      "displayName": "Heartbeat (main)",
+      "agentId": "main",
+      "name": "heartbeat-main",
+      "enabled": true,
+      "createdAtMs": 1791593202912,
+      "schedule": {
+        "kind": "every",
+        "everyMs": 43200000,
+        "anchorMs": 4765879
+      },
+      "sessionTarget": "session:agent:main:main",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Review your automation scratch checklist and relevant session context. Do not infer or repeat old tasks from prior conversations. Take useful action only when needed. Use NO_REPLY when there is nothing to tell the user.",
+        "skipIfScratchEmpty": true,
+        "timeoutSeconds": 600
+      },
+      "sessionKey": "agent:main:main",
+      "idleOnly": true,
+      "delivery": {
+        "mode": "announce",
+        "target": "owner"
+      }
     }
   ]
 }

@@ -60,7 +60,9 @@ class MemoryBootstrapContractTests(unittest.TestCase):
                         '## RTX 5090 Desktop Compute', '## Presence Detection']:
             self.assertIn(section, operations)
         deploy = (ROOT / 'bin/dotfiles-pull.command').read_text()
-        self.assertIn('for f in OPERATIONS.md TOOLS.md HEARTBEAT.md;', deploy)
+        self.assertIn('for f in TOOLS.md;', deploy)
+        self.assertNotIn('for f in TOOLS.md HEARTBEAT.md;', deploy)
+        self.assertNotIn('for f in OPERATIONS.md TOOLS.md HEARTBEAT.md;', deploy)
 
 
 if __name__ == '__main__':
