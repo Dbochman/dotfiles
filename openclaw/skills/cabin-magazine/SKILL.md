@@ -7,21 +7,25 @@ metadata: {"openclaw":{"requires":{"bins":["node","npm","git"]}}}
 # The Cabin magazine
 
 The backend and editorial source live at `/Users/dbochman/repos/cabin` on the
-Mac mini. Read its `README.md`, `docs/MAGAZINE_STYLE_GUIDE.md`, and relevant
+Mac mini. Read its `AGENTS.md` before **any** edit, including recipe requests
+and project updates. Read `README.md`, `docs/MAGAZINE_STYLE_GUIDE.md` and relevant
 source before a generation or backend change. Keep this skill in
 `~/dotfiles/openclaw/skills/cabin-magazine`; the installed copy belongs under
 `~/.openclaw/skills/cabin-magazine`.
 
 ## Establish which issue and workflow
 
-Check repository status, branch, and the requested issue before editing.
+For an explicitly requested routine editorial edit, commit only that work and
+push it to the verified private `origin/main` unless asked to keep it local.
+Follow the [Git checks](references/data-and-editing.md#git-checks) before
+writing, including before a tool that commits automatically. Advice, scheduled
+checks and files found on disk do not authorize new edits or pushes.
+
+Check the requested issue against the checkout before editing.
 The live server is `ai.openclaw.cabin-magazine` on port 8555. Its root URL is
-historical Volume One; use the explicit issue URL. As of October 26, 2026,
-November's working issue is `/vol-1-no-03-draft-v2/`, with eight HTML pages.
-October's multi-page issue is `/vol-1-no-02-draft-v2/`. As of November 24, 2026,
-December's working issue is `/vol-1-no-04-draft-v2/` and November is frozen under
-`/archive/`. Do not choose an issue
-solely from a default CLI argument or the root page.
+historical Volume One. Use the explicit issue URL, for example
+`/vol-1-no-04-draft-v2/` for December 2026. Check `/archive/` before editing a
+past issue. Do not choose an issue solely from a CLI default or the root page.
 
 There are two distinct authoring paths:
 
@@ -139,17 +143,16 @@ not just a successful image-generation response.
 - For interactive changes, test typing, immediate reload/navigation, save failures,
   successful submission, and readback in another browser context. Use an isolated
   runtime for synthetic notes; do not insert them into the household journal.
-- `npm test` includes tests that rebuild checked-in output. Run it in a disposable
-  checkout. Some older tests hardcode catalog choices that drift as content changes;
-  compare failures with the base branch and report them rather than claiming green.
+- Run `npm test`, `npm run precompile` and builds in a disposable checkout with
+  the intended edits. They rebuild tracked files. Compare failures with the base.
 - Read-only live checks: `curl -fsS http://127.0.0.1:8555/api/health` and the exact
   issue page. Static assets are read from disk; backend module changes require a
   deliberate reload of the existing service after testing. Do not start a second
   production server or stop someone else's tmux agent.
-- Generation, editorial approval, Git commit/push/merge, and publication are
-  separate actions. Carry out those the user requested; do not infer editorial
-  approval from a request to synchronize code. For schema drafts, `issue approve`
-  and `issue veto` are explicit local editorial actions and do not publish.
+- Verify the exact commit on private `origin/main`. Report the short ID or
+  what remains local and why. Code, bulk imports, merges, issue approval,
+  publication, deployment and changes in other repositories need separate
+  direction. Never infer approval to publish from an editorial request.
 
 Report what changed, the exact preview URL, saved-state/illustration verification,
 and any remaining failures. For a new issue, point out the visual and what it

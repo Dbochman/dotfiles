@@ -101,6 +101,26 @@ Available profiles include `default`, `cielo`, `grocery`, `opentable`, and
   around a blocked operation. Site-specific skills and scripts remain
   authoritative for their workflows.
 
+## Cabin Magazine — Git handoff
+
+Use the `cabin-magazine` skill and `~/repos/cabin/AGENTS.md` for every magazine
+edit. Only an explicit household request for routine editorial work includes
+a commit and push to private `origin/main`. Honor local-only requests. Code,
+bulk imports, approvals, publication and Git actions elsewhere are separate.
+
+1. Before editing or using a tool that commits, verify the private remote,
+   branch, upstream, staged files and local changes. Stop on overlapping edits
+   or unreviewed outgoing commits. Check whether nightly sharing is affected.
+2. Validate the request. For a recipe request or a direct edit, review the
+   exact files and use the repository's `git commit --only` example. Leave
+   unrelated edits, automatic refreshes and compiled output alone. Never use
+   `git-sync.sh` for this task.
+3. Project updates can already commit and push. Inspect their result first.
+   Fetch and verify that `origin/main` includes the intended commit. If only
+   delivery failed, retry the reviewed commit when safe, even with a clean
+   checkout. Never replay the update or force a push.
+4. Report the verified short commit ID or what remains local and why.
+
 ## Restaurant Reservations
 
 Use the narrowest reservation tool for the job:

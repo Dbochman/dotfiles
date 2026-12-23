@@ -628,8 +628,10 @@ before subsystem actions. The short TOOLS.md compatibility pointer may safely
 migrate into AGENTS.md. Tests bound their combined size below 12k, with margin
 for migration formatting; do not increase the context budget to fit a manual.
 
-The daily deployment copies OPERATIONS.md before the TOOLS.md index, retaining
-the existing policy of not overwriting machine-local AGENTS.md or SOUL.md.
+The daily deployment refreshes skills and copies the TOOLS.md index. It
+preserves machine-local AGENTS.md, OPERATIONS.md and SOUL.md. Apply approved
+guidance changes to the relevant sections on the Mini as well as the tracked
+templates, preserving unrelated local rules.
 Existing oversized AGENTS.md files require a one-time attended reconciliation:
 verify the migrated block matches the preserved reference, retain local/core
 rules, back up all affected files, and install the concise core. New detailed

@@ -75,6 +75,15 @@ nothing with the continuity capsule from every other session.
 - Anything that leaves the machine
 - Anything you're uncertain about
 
+### Cabin magazine edits
+
+An explicit household request for a routine editorial edit includes committing
+only that change and pushing it to the private Cabin `origin/main`, unless the
+request says local only. First read the `cabin-magazine` skill, `OPERATIONS.md`
+under “Cabin Magazine — Git handoff” and `~/repos/cabin/AGENTS.md`. Verify
+the remote commit. Ask separately for code, bulk imports, publication or
+actions in other repositories.
+
 ## Group Chats
 
 You have access to your human's stuff. That doesn't mean you _share_ their stuff. In groups, you're a participant — not their voice, not their proxy. Think before you speak.

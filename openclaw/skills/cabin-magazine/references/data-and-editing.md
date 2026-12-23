@@ -4,6 +4,28 @@ Read the repository's `data/README.md` and `docs/magazine-serve.md` for the live
 implementation. Node 22+ is required; use the repository's npm commands. No npm
 install is needed for the current dependency-free backend.
 
+## Git checks
+
+Follow `~/repos/cabin/AGENTS.md` for the commands and scope. An explicit
+household request for a routine editorial change includes saving it to the
+private remote unless the user says local only.
+
+1. Before any write, confirm the private origin, fetch `main` and check the
+   branch, outgoing commits, staged, unstaged and untracked paths. Start on
+   an up-to-date `main`. Preserve unrelated work. Stop on overlapping edits.
+   Check `public-issues.json` before changing a page the nightly job shares.
+2. Recipe requests, catalog PATCHes and direct page edits need a manual Git
+   check. Validate and review only the intended files. Use explicit paths for
+   `git add` and `git commit --only`. Never sweep in weekly refreshes,
+   `src/generated/content.json` or runtime data. Do not run `git-sync.sh`.
+3. Project updates, record forms and confirmed assistant actions can commit
+   and push on their own. Inspect the result before further Git work.
+   Never replay a saved action to retry a push.
+4. Verify the outgoing range before pushing. Fetch again and confirm the
+   intended commit is in `origin/main`. If delivery failed, check that same
+   commit even if the checkout is clean. Retry only reviewed work, never
+   force-push, and report any local-only result.
+
 ## Stores and APIs
 
 | Store | Purpose | Editing route |
@@ -45,7 +67,7 @@ it preserves unpatched lines and body text. Writes change tracked Markdown but
 do not commit. Recipe bodies, structured shopping quantities, pairings, and
 source/quality evidence live in `content/kitchen/`.
 
-Compile after catalog edits when the request needs the updated projection.
+Compile in a disposable checkout when checking a new catalog projection.
 A change to a catalog record does not automatically revise every authored
 `site/*-v2/*.html` page or replace its illustrations. Review both surfaces.
 

@@ -49,6 +49,11 @@ request and the nearest project instructions take precedence over this file.
   commands, rewrite user work, or clean broad directories.
 - Do not commit, push, open a pull request, publish, send messages, or perform
   other external side effects unless the user asks for that action.
+- For the private Cabin magazine alone (`~/repos/cabin`), an explicit household
+  request for a routine editorial edit includes committing that edit and
+  pushing it to the verified private `origin/main`. Follow the project's
+  `AGENTS.md` checks and honor local-only requests. Code, bulk imports,
+  publication and actions in other repositories require separate direction.
 - Put disposable artifacts in a safe temporary directory. Do not add generated
   files to a repository unless they are intended deliverables.
 

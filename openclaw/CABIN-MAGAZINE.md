@@ -16,9 +16,8 @@ exposure or router port forwarding is intended.
 
 ## What It Shows
 
-- **November working issue** — the eight-page `vol-1-no-03-draft-v2` magazine with its
-  cover, monthly work, look-ahead, cooking, gardening, design, long-term, and
-  possibilities pages
+- **Issue pages** — use the requested issue's directory under `site/`, for
+  example `vol-1-no-04-draft-v2` for December 2026
 - **Shared checklists** — punchlist steps, shopping items, recipe completion,
   and other ordinary checkboxes restored from server-side state
 - **Shared observations and text drafts** — saved while typing, with pending
@@ -51,7 +50,7 @@ validated spool and canonical journal, without storage paths or credentials.
 The [Cabin magazine skill](skills/cabin-magazine/SKILL.md) documents the two
 authoring paths, current catalog/data contracts, and reviewed illustrations.
 The generic draft CLI cannot regenerate the authored `-v2` pages. The root URL
-still serves historical Volume One; use the explicit November URL above.
+still serves historical Volume One. Use the specific issue URL.
 
 The LaunchAgent runs:
 
@@ -68,7 +67,7 @@ the Mini remains behind NAT with no public port forwarding.
 |------|------|
 | Server | `/Users/dbochman/Repos/cabin/scripts/serve.js` |
 | Shared-state client | `/Users/dbochman/Repos/cabin/site/assets/state-sync.js` |
-| Current magazine pages | `/Users/dbochman/Repos/cabin/site/vol-1-no-03-draft-v2/` |
+| Magazine pages | `~/repos/cabin/site/<issue>/` |
 | State database | `~/.openclaw/cabin-magazine/state.sqlite` |
 | Capture runtime | `/Users/dbochman/Repos/cabin/data/` |
 | LaunchAgent | `openclaw/launchagents/ai.openclaw.cabin-magazine.plist` |
@@ -77,10 +76,15 @@ the Mini remains behind NAT with no public port forwarding.
 
 ## Editing and publishing
 
-The Mini serves static pages directly from the live Cabin checkout. Run
-`npm test` in a disposable checkout because it regenerates tracked drafts.
-Compare failures with the base revision and stage only the intended paths.
-Check generated issue pages for unrelated edits, especially minified HTML.
+The Mini serves files from the live checkout, including uncommitted edits.
+Follow `~/repos/cabin/AGENTS.md` and the [Git checks](skills/cabin-magazine/references/data-and-editing.md#git-checks).
+An explicit routine editorial request includes committing just that work
+and verifying it on the private `origin/main` unless the user says local only.
+Code, bulk imports, publication and deployment require separate direction.
+
+Run tests, precompilation and builds in a disposable checkout. Compare
+failures with the base revision. Leave automatic weekly refreshes and
+compiled output out of unrelated commits.
 
 The Cabin frontmatter writer accepts whole numbers. Store fractional amounts
 as strings or use smaller integer units. Use `patchFrontmatter` for targeted
@@ -94,10 +98,13 @@ confirm publication.
 
 ## Verification
 
+Run the health check on the Mini. From a reader device, use each private
+base URL above without a trailing slash as `MAGAZINE_URL`.
+
 ```bash
 ssh dylans-mac-mini 'curl -fsS http://127.0.0.1:8555/api/health'
-curl -fsS http://dylans-mac-mini:8555/vol-1-no-03-draft-v2/
-curl -fsS http://dylans-mac-mini.tail3e55f9.ts.net:8555/vol-1-no-03-draft-v2/
+issue=vol-1-no-04-draft-v2  # Replace with the requested issue.
+curl -fsS "${MAGAZINE_URL:?Set the private magazine URL}/$issue/"
 ```
 
 Installing or reloading the LaunchAgent is an attended deployment step and is
