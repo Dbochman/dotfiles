@@ -9,39 +9,50 @@ metadata: {"openclaw":{"emoji":"P","requires":{"bins":["peekaboo"]}}}
 
 Control the Mac Mini desktop via the `peekaboo` CLI (v3.0.0-beta3). Provides screenshot capture, UI element detection, clicking, typing, window/app management, menu interaction, and AI-powered multi-step automation.
 
+## Desktop viewing and control
+
+Use this skill for local desktop viewing and requested UI control. Background
+capture should preserve application focus and close only its own finished helper
+window. Verify screenshots, cleanup, and input actions separately; capture success
+does not establish that clicks and typing work. A missing built-in OpenClaw
+`computer` provider does not imply this CLI path is unavailable. Never bypass an
+explicit permission denial.
+
 ## CRITICAL: GUI Session Requirement
 
 Peekaboo requires Screen Recording and Accessibility TCC permissions which **only work from the macOS GUI (Aqua) session**. Running peekaboo directly over SSH will fail silently or error out.
 
 **All peekaboo commands must use the `.command` file pattern** to execute in the GUI session:
 
-### Helper Pattern for SSH Execution
+### Background, self-cleaning desktop viewing
 
-```bash
-# Write the command to a .command file and execute via `open`
-ssh dylans-mac-mini 'cat > /tmp/peekaboo_op.command << '\''SCRIPT'\''
-#!/bin/bash
-export PATH=/opt/homebrew/bin:$PATH
-peekaboo image --path /tmp/screenshot.png --json > /tmp/peekaboo_result.txt 2>&1
-echo $? > /tmp/peekaboo_exit.txt
-osascript -e '\''tell application "Terminal" to close (every window whose name contains "peekaboo_op")'\'' &>/dev/null &
-SCRIPT
-chmod +x /tmp/peekaboo_op.command && open /tmp/peekaboo_op.command'
-sleep 3
-ssh dylans-mac-mini "cat /tmp/peekaboo_exit.txt && cat /tmp/peekaboo_result.txt"
-```
+For routine viewing on the Mini, preserve the user's browser focus. Reuse the
+background-launch and exact-window cleanup design in
+`../cabin-projector/projector.py` (`desktop`) and `../cabin-projector/close-window.js`.
+Read those implementations before constructing a helper; never invoke projector
+power commands to capture a screen.
 
-For simpler one-off commands, use this condensed pattern:
+- Create a private, uniquely named temporary directory and `.command` basename
+  for each request. Do not reuse fixed `/tmp/peekaboo_op.command` names.
+- Launch with `/usr/bin/open -gj -a Terminal <absolute-command-path>`, not plain
+  `open`. On the Mini run locally; SSH is only for an actual remote caller.
+- Install an EXIT trap before running the capture. Record its result and exit
+  status in the private directory before starting asynchronous cleanup.
+- Follow the projector cleanup's exact checks: one matching window, exactly one
+  tab, exact custom title, not busy, and no remaining processes. Close only that
+  finished helper window. Never close all Terminal windows or quit Terminal.
+- The projector's cleanup script accepts only its own `epson-` title format.
+  Do not call it with a Peekaboo title and assume it worked; an adapted helper
+  must validate its own narrowly defined unique title format.
+- Verify capture success and cleanup separately. If cleanup is unconfirmed,
+  report that rather than claiming nothing was left behind.
+- Viewing does not authorize app activation, window rearrangement, playback,
+  or other UI changes. Do not hide an already-open user Terminal window merely
+  to perform a capture. If the background launch disturbs focus, stop and report
+  it rather than applying blind focus-restoration keystrokes.
 
-```bash
-ssh dylans-mac-mini "echo '#!/bin/bash
-export PATH=/opt/homebrew/bin:\$PATH
-peekaboo YOUR_COMMAND_HERE > /tmp/peekaboo_result.txt 2>&1
-echo \$? > /tmp/peekaboo_exit.txt
-osascript -e \"tell application \\\"Terminal\\\" to close (every window whose name contains \\\"pk_op\\\")\" &>/dev/null &' > /tmp/pk_op.command && chmod +x /tmp/pk_op.command && open /tmp/pk_op.command"
-sleep 3
-ssh dylans-mac-mini "cat /tmp/peekaboo_exit.txt; cat /tmp/peekaboo_result.txt"
-```
+A configured, permission-authorized Peekaboo bridge is the window-free option;
+its availability must be verified before replacing this GUI-session path.
 
 ## Core Workflow: See Then Act
 
