@@ -9,3 +9,5 @@ This is a compatibility pointer for older OpenClaw versions. Keep it short:
 newer versions migrate TOOLS.md into AGENTS.md. Never paste OPERATIONS.md into
 either bootstrap file or preload the entire reference for an unrelated task.
 General safety and continuity rules remain in AGENTS.md.
+
+Mini desktop viewing/control: use the `peekaboo` skill and OPERATIONS.md → “Mac Mini Desktop — Peekaboo”.

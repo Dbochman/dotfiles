@@ -77,6 +77,13 @@ temporary profiles, test chimes and Bluetooth pairing. Use the supplied URL.
 Leave the soundbar selected between videos. If Premium is unavailable,
 flag the Firefox sign-in issue. Do not fall back to a signed-out player.
 
+If the playback helper stops at its Accessibility check, report which step
+failed. Full Disk Access and the Gateway VNC viewer do not satisfy that
+check. Use the `peekaboo` skill if the viewer requests a desktop inspection.
+After the issue is resolved, continue the pending request from the player
+check when still current. Skip another Power press. If the viewer has
+started something else, leave it playing and report what remains unverified.
+
 ## Start the Epson
 
 For an explicit request to turn on or play on the cabin Epson, assume off
@@ -84,6 +91,10 @@ unless already known on. If the viewer or the Epson just confirmed it is
 on, skip Power and run `cabin-projector audio` for the soundbar.
 During a known transition, with a shutdown prompt open or after an uncertain
 command, leave Power alone. Never use a power command to check status.
+An earlier shutdown acknowledgement with no final lamp reading is not an
+indefinite block. For a later, fresh viewing request outside the transition,
+use the guarded startup below. Never substitute a raw IR key or retry an
+uncertain press.
 
 For **turn on** or **playback** with unknown power, run this **once** when the
 [camera rules](#live-projector-check) permit the Kitchen check.

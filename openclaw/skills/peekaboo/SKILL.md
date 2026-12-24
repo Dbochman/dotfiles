@@ -1,7 +1,7 @@
 ---
 name: peekaboo
 description: macOS GUI automation via Peekaboo. Use when asked to interact with the Mac Mini desktop, click buttons, type text, take screenshots, control windows/apps, navigate menus, or perform any visual UI automation.
-allowed-tools: Bash(peekaboo:*)
+allowed-tools: Bash(peekaboo:*), Bash(/usr/bin/python3 -I -B ~/.openclaw/skills/peekaboo/capture.py:*), image
 metadata: {"openclaw":{"emoji":"P","requires":{"bins":["peekaboo"]}}}
 ---
 
@@ -9,79 +9,61 @@ metadata: {"openclaw":{"emoji":"P","requires":{"bins":["peekaboo"]}}}
 
 Control the Mac Mini desktop via the `peekaboo` CLI (v3.0.0-beta3). Provides screenshot capture, UI element detection, clicking, typing, window/app management, menu interaction, and AI-powered multi-step automation.
 
-## Desktop viewing and control
+## Local desktop viewing
 
-Use this skill for local desktop viewing and requested UI control. Background
-capture should preserve application focus and close only its own finished helper
-window. Verify screenshots, cleanup, and input actions separately; capture success
-does not establish that clicks and typing work. A missing built-in OpenClaw
-`computer` provider does not imply this CLI path is unavailable. Never bypass an
-explicit permission denial.
+For the Mini's local screen, use this installed skill first. See OPERATIONS.md
+→ “Mac Mini Desktop — Peekaboo”. A missing Gateway `computer` provider does
+not block this path. The Control UI's VNC viewer is separate. Do not install
+another provider, change permissions or enable a viewer to take a screenshot.
 
-## CRITICAL: GUI Session Requirement
-
-Peekaboo requires Screen Recording and Accessibility TCC permissions which **only work from the macOS GUI (Aqua) session**. Running peekaboo directly over SSH will fail silently or error out.
-
-**All peekaboo commands must use the `.command` file pattern** to execute in the GUI session:
-
-### Background, self-cleaning desktop viewing
-
-For routine viewing on the Mini, preserve the user's browser focus. Reuse the
-background-launch and exact-window cleanup design in
-`../cabin-projector/projector.py` (`desktop`) and `../cabin-projector/close-window.js`.
-Read those implementations before constructing a helper; never invoke projector
-power commands to capture a screen.
-
-- Create a private, uniquely named temporary directory and `.command` basename
-  for each request. Do not reuse fixed `/tmp/peekaboo_op.command` names.
-- Launch with `/usr/bin/open -gj -a Terminal <absolute-command-path>`, not plain
-  `open`. On the Mini run locally; SSH is only for an actual remote caller.
-- Install an EXIT trap before running the capture. Record its result and exit
-  status in the private directory before starting asynchronous cleanup.
-- Follow the projector cleanup's exact checks: one matching window, exactly one
-  tab, exact custom title, not busy, and no remaining processes. Close only that
-  finished helper window. Never close all Terminal windows or quit Terminal.
-- The projector's cleanup script accepts only its own `epson-` title format.
-  Do not call it with a Peekaboo title and assume it worked; an adapted helper
-  must validate its own narrowly defined unique title format.
-- Verify capture success and cleanup separately. If cleanup is unconfirmed,
-  report that rather than claiming nothing was left behind.
-- Viewing does not authorize app activation, window rearrangement, playback,
-  or other UI changes. Do not hide an already-open user Terminal window merely
-  to perform a capture. If the background launch disturbs focus, stop and report
-  it rather than applying blind focus-restoration keystrokes.
-
-A configured, permission-authorized Peekaboo bridge is the window-free option;
-its availability must be verified before replacing this GUI-session path.
-
-## Core Workflow: See Then Act
-
-The standard automation pattern is:
-
-1. **`peekaboo see`** - Capture and analyze UI elements, get element IDs
-2. **`peekaboo click --on <ID>`** - Click on a discovered element
-3. **`peekaboo type "text"`** - Type into the focused element
-
-Element IDs from `see` (e.g., B1, T2, S1) are used by `click`, `drag`, `scroll`, and other interaction commands.
-
-## Screenshots
+Run one of these locally on the Mini from an authorized session:
 
 ```bash
-# Capture the frontmost window
-peekaboo image --path /tmp/screenshot.png
+# Just the frontmost window
+/usr/bin/python3 -I -B ~/.openclaw/skills/peekaboo/capture.py --frontmost
 
-# Capture a specific app's window
-peekaboo image --app Safari --path /tmp/safari.png
+# The desktop, when the task needs a wider view
+/usr/bin/python3 -I -B ~/.openclaw/skills/peekaboo/capture.py
 
-# Capture entire screen
-peekaboo image --mode screen --path /tmp/screen.png
-
-# Capture at Retina resolution
-peekaboo image --retina --path /tmp/retina.png
-
-# Capture and analyze with AI
-peekaboo image --analyze "What is shown on screen?"
+# Check capture, focus and cleanup without keeping or displaying an image
+/usr/bin/python3 -I -B ~/.openclaw/skills/peekaboo/capture.py --check
 ```
+
+- Use only a JSON result with `success: true`. Pass the returned `capture`
+  path to the image tool. Read the relevant window text as needed. Remove
+  only that file immediately after use. A five-minute deletion timer is a
+  fallback. Keep private screen contents out of logs and unrelated replies.
+- The helper launches its own private, single-use `.command` through
+  `open -gj -a Terminal`. It checks the foreground app before, at capture
+  and after, and skips a visible Terminal. Its EXIT trap starts `window.js`
+  to close one exact, idle, single-tab window with no running processes.
+  It checks that the window disappeared before releasing the image.
+- If viewing fails, report the failed check. Stop on a focus change or an
+  unconfirmed cleanup. Never hide user windows, quit Terminal, restore focus
+  with blind keystrokes, or change playback to inspect the screen.
+- On 2026-12-24 the Mini passed both capture modes with Chrome frontmost
+  before and after and no helper left open. Clicks and typing require their
+  own verification.
+
+## Requested UI control
+
+Use the signed-in GUI session on the Mini. The examples below describe
+Peekaboo CLI arguments. For a command from the Gateway or SSH, use the
+authorized Terminal session with the same unique background `.command`
+and scoped cleanup pattern as `capture.py`. The capture helper accepts
+only viewing options. Never use it to run arbitrary commands or pass raw
+message text into a shell script. Honor explicit permission denials.
+
+1. Use a fresh `peekaboo see` for the target window. Read its labels and text
+   to identify the right control. Capture alone grants no permission to act.
+2. Recheck the target app and use its element ID for the requested action.
+   For typing, first confirm which input has focus.
+3. Check the resulting state with a fresh observation. Stop if the target
+   or focus changes unexpectedly. IDs expire between snapshots.
+
+Use the projector skill for playback. Diagnose Screen Recording and
+Accessibility separately from Full Disk Access. A failed playback permission
+check alone says nothing about whether local viewing works.
 
 ## Vision / UI Element Detection
 
@@ -89,8 +71,8 @@ peekaboo image --analyze "What is shown on screen?"
 # Analyze frontmost window, get element IDs
 peekaboo see --json
 
-# Analyze with annotated screenshot saved
-peekaboo see --annotate --path /tmp/see.png --json
+# Annotate only in a private request directory, then remove the image after use
+peekaboo see --annotate --path "${private_request_dir:?}/see.png" --json
 
 # Analyze a specific app
 peekaboo see --app Safari --json
@@ -332,7 +314,7 @@ All commands support these flags:
 
 ## Troubleshooting
 
-- **Commands fail or return empty over SSH**: You forgot the `.command` file pattern. Peekaboo needs the GUI session.
+- **Remote viewing fails**: Run the local capture check on the Mini. Report the specific failure and respect any permission denial.
 - **Element IDs not found**: The snapshot expired. Run `peekaboo see` again to get fresh IDs.
 - **Click hits wrong target**: Use `--coords` with exact coordinates, or re-run `see --annotate` to verify element positions visually.
 - **`see` returns no elements**: The app window may be minimized or behind other windows. Use `peekaboo window focus --app <name>` first.

@@ -14,6 +14,29 @@ qmd get qmd://skills/grocery-reorder/skill.md # read a specific doc
 
 Four collections indexed: `workspace` (SOUL/TOOLS/HEARTBEAT), `skills` (all SKILL.md files), `plans` (current plans plus archived architecture/migrations), and `bin-scripts` (helper-script documentation).
 
+## Mac Mini Desktop — Peekaboo
+
+For the Mini's local screen, read `~/.openclaw/skills/peekaboo/SKILL.md`.
+Use `/usr/bin/python3 -I -B ~/.openclaw/skills/peekaboo/capture.py` for a
+requested view. Add `--frontmost` when one window is enough or `--check` to
+verify capture and discard the image. Inspect only a successful result and
+delete that image after use. Preserve focus and leave playback alone.
+
+Read relevant window text or use a fresh `peekaboo see` for controls. Verify
+each requested input separately. The 2026-12-24 Mini check confirmed screen
+and front-window capture, unchanged Chrome focus and helper-window cleanup.
+It did not exercise clicks or typing.
+
+Local Peekaboo works independently of PinchTab, Windows desktop compute,
+the Gateway's `computer` provider and its optional VNC viewer. Leave
+`desktop.host.enabled` off unless the Control UI viewer is requested.
+Distinguish Screen Recording, Accessibility and Full Disk Access. Check the
+specific failing helper and current macOS settings before suggesting changes.
+
+For projector playback, start with `cabin-projector` and its power and audio
+checks. Keep the requested video pending through troubleshooting and verify
+the player and audio route separately from a desktop screenshot.
+
 ## Browser Work — PinchTab (Default)
 
 **Use PinchTab for browser-dependent work on the Mac Mini.** Prefer a
