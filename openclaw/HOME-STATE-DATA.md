@@ -14,6 +14,8 @@ producer. Dates are wake dates in America/New_York. An explicit `no_data`
 result is valid. Missing, stale or incorrect-owner input degrades the run.
 Deploy the morning producer first so it publishes `metrics`. Historical files
 from before this change may use the preceding day for sleep.
+`presence_start_epoch` is when that side got into bed (Eight Sleep `presenceStart`,
+Unix seconds), stored as a number so the archive stays numeric-only.
 
 The job serializes runs, writes new records and status files with mode 0600,
 and logs only operational results. A partial run appends usable sections to
@@ -104,6 +106,7 @@ There is no collar poll. Ring motion cannot trigger a walk or a return.
       "snoring_min": 2,
       "tosses_turns": null,
       "time_in_bed": null,
+      "presence_start_epoch": null,
       "room_temp_c": null,
       "hrv_avg": null,
       "hr_avg": null,

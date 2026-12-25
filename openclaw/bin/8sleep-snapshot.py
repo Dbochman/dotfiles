@@ -47,6 +47,19 @@ def valid_number(value, maximum):
     return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= maximum
 
 
+def epoch_seconds(value):
+    """Provider ISO timestamp (e.g. 2026-12-24T02:58:00.000Z) -> int Unix seconds, else None."""
+    if not isinstance(value, str) or len(value) > 40:
+        return None
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        return None
+    return int(moment.timestamp())
+
+
 def summarize(payload, owner, date, metrics=None):
     if not isinstance(payload, dict) or "error" in payload or payload.get("side") != owner:
         return "unavailable", "invalid_response", None
@@ -85,6 +98,9 @@ def summarize(payload, owner, date, metrics=None):
                 metrics[field] = day[key]
         if valid_number(day.get("snoringDuration"), 86400):
             metrics["snoring_min"] = round(day["snoringDuration"] / 60)
+        bed = epoch_seconds(day.get("presenceStart"))
+        if bed is not None:
+            metrics["presence_start_epoch"] = bed  # got into bed (Unix seconds); kept numeric for the archive
     return "ok", "verified", "\n".join(lines)
 
 
