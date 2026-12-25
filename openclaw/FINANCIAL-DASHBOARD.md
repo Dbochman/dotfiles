@@ -1,8 +1,8 @@
 # Financial Dashboard — Deployment Spec
 
-## Status: v1.12 (2026-07-19)
+## Status: v1.13 (2026-12-25)
 
-Python HTTP server (threaded) serving 6 HTML dashboard pages with 33 JSON API endpoints backed by SQLite. Runs at port `8585` on the Mac Mini with home-LAN and Tailscale-tailnet access via `http://dylans-mac-mini:8585/`. A unified cache-only finance LaunchAgent starts daily at 6:15 AM, syncing production Plaid Items before the Forecast crypto cache without calling `op`. The weekly HTTP-first scrape pipeline (cron job `financial-scrape-0001`, Sundays 04:05 ET) keeps utility, mortgage, solar, and authorized Redfin property values fresh. Its cross-repository contract-v2 handshake, per-source status markers, whole-fleet run ID, guarded imports, and durable owner-only final status prevent a partially deployed or stale scraper from mutating canonical data. Browser work remains a bounded recovery path and is reported as degraded; BoA retains exact-profile raw-CDP recovery and a guarded one-attempt re-auth path.
+Python HTTP server (threaded) serving 6 HTML dashboard pages with 34 JSON API endpoints backed by SQLite. Runs at port `8585` on the Mac Mini with home-LAN and Tailscale-tailnet access via `http://dylans-mac-mini:8585/`. A unified cache-only finance LaunchAgent starts daily at 6:15 AM, syncing production Plaid Items before the Forecast crypto cache without calling `op`. The weekly HTTP-first scrape pipeline (cron job `financial-scrape-0001`, Sundays 04:05 ET) keeps utility, mortgage, solar, and authorized Redfin property values fresh. Its cross-repository contract-v2 handshake, per-source status markers, whole-fleet run ID, guarded imports, and durable owner-only final status prevent a partially deployed or stale scraper from mutating canonical data. Browser work remains a bounded recovery path and is reported as degraded; BoA retains exact-profile raw-CDP recovery and a guarded one-attempt re-auth path.
 
 `8585` is also the canonical data source for the Forecast Dashboard on `8586`. Its owner-aware forecast baseline lets the forecast begin from the latest reconciled source snapshot rather than a wholly fixed portfolio assumption.
 
@@ -47,6 +47,7 @@ scheduled ledger observation unchanged.
 - The contract reports `combined`, `dylan`, `julia`, and `household` scopes. Household accounts are separate so the forecast can count them once in Combined rather than twice across individual views.
 - Trailing three complete canonical months supply annualized net cash-flow calibration context. The current partial month is display context, not an annualization input.
 - Cash-flow `confidence` explicitly identifies observed recognized Plaid deposits and canonical spending. It does not establish gross pay, withholding and payroll taxes, benefits, or retirement contributions.
+- Since baseline version `8`, cash-flow `annual_expenses` (and `annual_savings`) excludes the scheduled principal and interest inside Plaid mortgage payments, because Forecast withdraws mortgage P&I and extra principal separately. A Plaid expense counts as a mortgage payment only when its payee contains the lender name, its amount equals a scraped `mortgage_payments.total_payment`, and the dates are within 7 days; each payment row matches once. Escrow, PMI, and fees stay in spending. Each `ok` scope reports `mortgage_pi_exclusion` (annual P&I excluded, matched payments, unmatched lender-payee candidates).
 - Reconciliation, ownership, holdings, and classification coverage are explicit. A `review`, `partial`, or `unavailable` status must not be promoted as a complete live baseline.
 - Cash-flow income is quality-gated: salary/wage PFC deposits are recognized automatically; `TRANSFER_*` movements and tax refunds are excluded; other `INCOME_*` deposits wait for one local source-level review. The contract includes `source_status.income_review` so `8586` can expose any pending classification blocker.
 - If the same physical account appears through separate Plaid Items, record a verified `plaid_account_aliases` mapping with `update_data.py reconcile-alias-account`. Alias raw rows remain auditable, but their balances, holdings, and transactions are excluded from every canonical aggregate; ownership labels alone do not prevent double-counting.
@@ -55,9 +56,44 @@ The Forecast Dashboard composes these source scopes with any still-unlinked owne
 
 ---
 
+## Owner Views And Savings Rate
+
+Individual (Dylan/Julia) views show what is specific to that person; they are
+never a fraction of the household total.
+
+- **Accounts.** An individual view contains only accounts assigned to that
+  person in `account_owners`. `household` (co-owned) and unassigned accounts
+  appear only in Combined.
+- **Joint non-account items.** Mortgage debt, property value, and precious
+  metals are attributed by `owner_scope_policy` in the local `config.yaml`:
+  per-view shares (0–1) for `primary` and `cabin` mortgages and property, and
+  for metals. Combined is always 100%. An individual view may intentionally
+  carry more than an even share of joint obligations as a conservative planning
+  choice, so Dylan + Julia need not sum to Combined. The validated policy is
+  served at `/api/owner-scope-policy`; the forecast baseline contract does not
+  carry it.
+- **Forecast.** `8586` fetches `/api/owner-scope-policy` and
+  `/api/net-worth-breakdown?owner=` for each person and publishes
+  `derived.owner_net_worth` in its snapshot: own financial accounts, own crypto,
+  and policy shares of home value less mortgage debt and of metals. Owner model
+  inputs (mortgage balances and payments, home equity, expenses, attributed
+  cash reserve) follow the same policy. Projected home equity is not floored at
+  zero, so an owner view carrying more debt than its share of value starts
+  underwater. Missing owner data shows as unavailable rather than falling back
+  to a share of the household.
+- **Savings rate.** `/api/savings-rate` counts matched mortgage principal as
+  savings (interest, escrow, and fees stay spending) and adds payroll 401(k)
+  and HSA contributions, employee and employer, from imported paystubs.
+  `savings_rate` = total saved / (take-home deposits + payroll savings).
+  `payroll_coverage` (`complete`/`partial`/`none`) flags months whose paystubs
+  are missing, which understates the rate. The legacy
+  `(income − expenses) / income` basis remains as `cash_savings_rate`.
+
+---
+
 ## Portfolio Allocation, Location, And Geography
 
-`/api/forecast-baseline` version `7` reports both the broad live allocation
+`/api/forecast-baseline` version `8` reports both the broad live allocation
 (`equity`, `bond`, `cash`) and an `equity_geography` allocation for each owner
 scope (`us_equity`, `international_equity`, `unclassified_equity`). It is the
 sole source of current allocation inputs for Forecast; the forecast service
@@ -137,6 +173,17 @@ for dashboard income and Forecast cash flow.
 - Parsed ADP PDFs retain priority when their pay period overlaps a Payroll
   Income row, preventing duplicate payroll charts while preserving both source
   records for audit.
+- ADP statement PDFs go in the gitignored `Inputs for Claude/Paystubs/` drop
+  folder; `parse_paystubs.py` writes owner-scoped `paystubs_data.json` and
+  `update_data.py import-json-paystubs` upserts by ID without deleting other
+  rows. Deciphera statements are parsed from row-preserving layout text rebuilt
+  from PDFMiner character positions, because PDFMiner's stream order varies
+  between pay periods; the older stream parser remains a fallback when the
+  layout parse does not reconcile gross − net to itemized deductions.
+- Name every drop-folder PDF with an explicit `_NN` suffix (for example
+  `Pay Date 2026-07-15_13.pdf`). Unsuffixed files derive their ID from folder
+  position, so adding earlier statements would change IDs and create duplicate
+  rows. Back up `finance.db` before a bulk import.
 
 Production Payroll Income Link requires the `income_verification` product to
 be enabled for the Plaid client. A successful local preflight only confirms
@@ -610,7 +657,7 @@ Mac Mini (dylans-mac-mini)
 | `/mortgage` | Mortgage | Amortization, payment history |
 | `/expenses` | Expenses | Category breakdown, trends, top merchants |
 
-33 JSON API endpoints under `/api/` — see `SCHEMA.md` in the financial-dashboard repo for the full catalog, or `serve_dashboard.py` for the canonical source.
+34 JSON API endpoints under `/api/` — see `SCHEMA.md` in the financial-dashboard repo for the full catalog, or `serve_dashboard.py` for the canonical source. Owner-scoped endpoints accept `?owner=combined|dylan|julia` with the semantics in [Owner Views And Savings Rate](#owner-views-and-savings-rate).
 
 The Forecast integration contract is available at `http://dylans-mac-mini:8585/api/forecast-baseline`. Validate its status and owner-scope coverage after source or forecast changes; avoid copying raw payloads into logs or chat.
 
@@ -741,7 +788,7 @@ The CLI symlink auto-follows dotfiles changes. The plist requires re-copy since 
 
 - **Plaid sync is cache-only and independent of the scraper cron.** `ai.openclaw.finance-refresh` invokes the existing `financial-dashboard-plaid-sync.py` wrapper before the crypto wrapper. The Plaid component runs `update_data.py sync` with `PLAID_ENV=production`; application code reads only the mode-`0600` OpenClaw secrets cache and protected Item token cache. Neither the orchestrator nor its source wrappers invokes `op`. The separately invoked `openclaw-refresh-secrets` command restores `PLAID_CLIENT_ID`, `PLAID_SECRET_PRODUCTION`, and `PLAID_SECRET_SANDBOX` from the managed Plaid item so a general cache refresh cannot silently disable the daily sync.
 - **Scheduled does not mean continuously running.** `ai.openclaw.finance-refresh` is expected to show `not running` between its daily 06:15 local executions. Use `~/.openclaw/finance-refresh/status.json`, the component status files, and logs to diagnose a failed run rather than assuming the inactive state is an error.
-- **Forecast refresh boundary.** Plaid data becomes a new forecast starting point after a successful source sync and completed income-source review. `8586` refreshes its current snapshot cache every five minutes; restart it after an `8585` baseline or configuration deployment to invalidate that cache. This is a current-day planning baseline, not an intraday balance stream.
+- **Forecast refresh boundary.** Plaid data becomes a new forecast starting point after a successful source sync and completed income-source review. `8586` refreshes its current snapshot cache every five minutes; restart it after an `8585` baseline or configuration deployment to invalidate that cache. This is a current-day planning baseline, not an intraday balance stream. `8586` calls each `8585` endpoint with a 3-second timeout; if `/api/forecast-baseline` times out while a snapshot is built, the projection baseline stays `unavailable` for that five-minute cache window and the page falls back to planning defaults. Before saving a forecast run, confirm the snapshot's `projection_baseline.status` is `ok` and the starting investable input is marked `live`.
 - **Cross-Item shared accounts.** When each owner links the same joint account through separate logins, verify the account identity and map the newer record to the existing canonical Plaid account: `./venv/bin/python3 update_data.py reconcile-alias-account ALIAS_ACCOUNT_ID CANONICAL_ACCOUNT_ID "same physical joint account"`. Both inputs must be Plaid accounts from different Items. The alias is intentionally retained for audit and can be restored with `reconcile-clear-alias`; do not solve the duplicate by assigning both copies to `household`.
 - **Bind address**: `0.0.0.0:8585` — same pattern as nest-dashboard (`:8550`) and usage-dashboard (`:8551`). Mac Mini is behind NAT, no port forwarding.
 - **Venv required**: external deps (`pyyaml`, `plaid-python`, `PyJWT[crypto]`, `playwright`, `beautifulsoup4` for Redfin). The plist points at the venv Python, not `/usr/bin/python3`.
