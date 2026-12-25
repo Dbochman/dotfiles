@@ -83,7 +83,7 @@ def collect_sleep_data(now):
     sides, missing = {}, False
     allowed = {"duration_sec", "duration_min", "score", "rem_pct", "deep_pct",
                "light_pct", "awake_pct", "snoring_min", "tosses_turns", "time_in_bed",
-               "room_temp_c", "hrv_avg", "hr_avg", "rr_avg"}
+               "room_temp_c", "hrv_avg", "hr_avg", "rr_avg", "presence_start_epoch"}
     for owner in ("dylan", "julia"):
         try:
             descriptor = os.open(SLEEP_DIR / (owner + ".json"), os.O_RDONLY | os.O_NOFOLLOW)
