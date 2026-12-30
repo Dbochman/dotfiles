@@ -462,7 +462,7 @@ worker claims both pending slots, captures the bound views before inference
 and rechecks vacancy between captures, before analysis and before recording.
 It skips missed windows. Only this invocation holds private frames. Each is
 deleted after its analysis, with cleanup on cancellation or error and orphan
-recovery on restart. The worker requests `codex/gpt-6-astra` and checks
+recovery on restart. The worker requests `codex/gpt-6.3-astra` and checks
 the provider and model on both the response and its image description.
 After changing the model, verify a synthetic test image through the installed
 CLI before relying on the next scheduled check. A synthetic result leaves
@@ -913,7 +913,7 @@ vacancy bypass for an attended test; either Ring event alone cannot consume
 the bypass.
 
 The verifier saves each still with mode `0600` and sends it with a fixed
-prompt to `codex/gpt-6-astra` through OpenClaw. It checks the provider and
+prompt to `codex/gpt-6.3-astra` through OpenClaw. It checks the provider and
 model on both the response and the image description. It deletes local
 stills even when capture, analysis, or delivery fails. Vision returns only
 `person_visible` plus `low|medium|high` confidence. Either medium/high positive

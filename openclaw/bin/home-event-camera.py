@@ -37,7 +37,7 @@ OPENCLAW_BIN = "/opt/homebrew/bin/openclaw"
 NEST_BIN = "/opt/homebrew/bin/nest"
 RING_BIN = "/opt/homebrew/bin/ring"
 MODEL_PROVIDER = "codex"
-MODEL_NAME = "gpt-6-astra"
+MODEL_NAME = "gpt-6.3-astra"
 MODEL = f"{MODEL_PROVIDER}/{MODEL_NAME}"
 SNAPSHOT_OFFSETS = (30, 60)
 CAPTURE_WINDOW = timedelta(seconds=30)

@@ -271,7 +271,7 @@ class CabinEntryVerifierTests(unittest.TestCase):
     def test_vision_requests_and_verifies_astra_for_each_image(self) -> None:
         image = self.state_dir / "model-input.jpg"
         image.touch(mode=0o600)
-        identity = {"provider": "codex", "model": "gpt-6-astra"}
+        identity = {"provider": "codex", "model": "gpt-6.3-astra"}
         output = {
             **identity,
             "kind": "image.description",
@@ -289,7 +289,7 @@ class CabinEntryVerifierTests(unittest.TestCase):
         with mock.patch.object(commands, "_run", return_value=json.dumps(envelope).encode()) as run:
             decision = commands.analyze_person(image)
         command = run.call_args.args[0]
-        self.assertEqual(command[command.index("--model") + 1], "codex/gpt-6-astra")
+        self.assertEqual(command[command.index("--model") + 1], "codex/gpt-6.3-astra")
         self.assertEqual(decision, verifier_module.VisionDecision(False, "high"))
 
         for section in (envelope, output):

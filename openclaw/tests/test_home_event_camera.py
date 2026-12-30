@@ -591,7 +591,7 @@ class HomeEventCameraTests(unittest.TestCase):
     def test_analyzer_requires_the_requested_model_in_both_response_fields(self):
         path = self.root / "fixture.jpg"
         path.touch()
-        identity = {"provider": "codex", "model": "gpt-6-astra"}
+        identity = {"provider": "codex", "model": "gpt-6.3-astra"}
         output = dict(identity, kind="image.description", path=str(path),
                       text='{"person_visible":false,"confidence":"high"}')
         envelope = dict(identity, ok=True, capability="image.describe",
@@ -601,7 +601,7 @@ class HomeEventCameraTests(unittest.TestCase):
             self.assertEqual(camera.CameraCommands().analyze(path),
                              camera.VisionDecision(False, "high"))
         args = command.call_args.args[0]
-        self.assertEqual(args[args.index("--model") + 1], "codex/gpt-6-astra")
+        self.assertEqual(args[args.index("--model") + 1], "codex/gpt-6.3-astra")
         for item in (output, envelope):
             with mock.patch.dict(item, {"model": "other-model"}):
                 with self.assertRaisesRegex(camera.CameraError, "analysis_envelope_invalid"):

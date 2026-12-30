@@ -601,13 +601,13 @@ class AnalysisContractTests(ActivityReviewerTestCase):
             "capability": "image.describe",
             "transport": "local",
             "provider": "codex",
-            "model": "gpt-6-astra",
+            "model": "gpt-6.3-astra",
             "outputs": [
                 {
                     "path": str(self.image),
                     "text": json.dumps(inner, separators=(",", ":")),
                     "provider": "codex",
-                    "model": "gpt-6-astra",
+                    "model": "gpt-6.3-astra",
                     "kind": "image.description",
                 }
             ],
@@ -637,7 +637,7 @@ class AnalysisContractTests(ActivityReviewerTestCase):
         with mock.patch.object(commands, "_run", return_value=self.envelope(silent)) as run:
             self.assertFalse(commands.analyze(self.image).should_notify)
         command = run.call_args.args[0]
-        self.assertEqual(command[command.index("--model") + 1], "codex/gpt-6-astra")
+        self.assertEqual(command[command.index("--model") + 1], "codex/gpt-6.3-astra")
 
     def test_low_confidence_and_unknown_reports_fail_silent(self) -> None:
         for category, confidence in (("person", "low"), ("unknown", "high")):

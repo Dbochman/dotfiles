@@ -100,7 +100,7 @@ RUNTIME_PATH = (
     "/usr/local/bin:/usr/bin:/bin"
 )
 MODEL_PROVIDER = "codex"
-MODEL_NAME = "gpt-6-astra"
+MODEL_NAME = "gpt-6.3-astra"
 MODEL = f"{MODEL_PROVIDER}/{MODEL_NAME}"
 
 CHAT_TARGET_RE = re.compile(r"^chat_id:([1-9][0-9]{0,17})$")
