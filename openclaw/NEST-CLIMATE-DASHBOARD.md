@@ -5,7 +5,8 @@
 Single-file Python HTTP server with embedded Chart.js UI. Monitors thermostats,
 air conditioners, indoor air quality, and weather across two locations via four
 heating/cooling systems and two air-quality sensors. Serves at port 8550 on the Mac
-Mini with home-LAN and Tailscale-tailnet access.
+Mini with home-LAN and Tailscale-tailnet access. The [pellet stove line](#pellet-stove)
+on the HVAC chart uses optional local observations from Cabin Atlas.
 
 ---
 
@@ -221,7 +222,7 @@ When the same structure and short room name are reported by multiple sources, th
 - ThreadingMixIn for concurrent requests
 - Binds `0.0.0.0:8550`
 - SIGTERM/SIGINT graceful shutdown
-- CORS enabled (`Access-Control-Allow-Origin: *`)
+- The JSON endpoints allow cross-origin reads except for `/api/stove`.
 
 ### API Endpoints
 
@@ -230,6 +231,7 @@ When the same structure and short room name are reported by multiple sources, th
 | `/` | GET | — | Embedded HTML dashboard (single-page app) |
 | `/api/data` | GET | `hours=N` (default 24, max 8760) | Snapshots + presence history for time range |
 | `/api/current` | GET | — | Latest snapshot only |
+| `/api/stove` | GET | `hours=N` (default 24, max 8760) | [Pellet stove observations](#pellet-stove) for the duty chart |
 | `/api/presence` | GET | — | Current canonical vacancy state from `state.json`; dashboard roster is limited to Dylan and Julia |
 
 ### Response: `/api/data?hours=24`
@@ -263,7 +265,7 @@ For time ranges > 7 days (168 hours), snapshots are downsampled to ~1 per hour. 
 5. **Temperature Chart** — Line chart with setpoint overlays (dotted lines)
 6. **Humidity Chart** — Line chart
 7. **CO2 and VOC Charts** — Independent Wave Enhance line charts in ppm and ppb
-8. **HVAC Duty Cycle Chart** — Bar chart (hourly averages); read-only Airthings rows are excluded
+8. **HVAC Duty Cycle** — Hourly HVAC bars with a green [pellet stove](#pellet-stove) line in Cabin and Both. Air quality sensors are excluded.
 
 ### Stored Cabin air conditioners
 
@@ -285,6 +287,7 @@ Cabin rooms use a **cool** palette; Crosstown rooms use a **warm** palette. Outs
 | Solarium | Solarium | `#3B82F6` | Cool (blue) |
 | Living Room (Cabin) | Living Room | `#8B5CF6` | Cool (purple) |
 | Bedroom (Cabin) | Bedroom | `#06B6D4` | Cool (cyan) |
+| Pellet stove | Pellet stove | `#16a34a` | Cool (green) |
 | Outside (Cabin) | Outside | `#C9E2FE` | Cool (light blue) |
 | Living Room (XTown) | Living Room | `#F97316` | Warm (orange) |
 | Bedroom (XTown) | Bedroom | `#FB7185` | Warm (pink) |
@@ -319,6 +322,25 @@ For each room, snapshots are bucketed by hour. Duty cycle per bucket:
 - **Midea:** Uses fan speed as active percentage while HVAC is active: silent 20%, low 40%, medium 60%, high 80%, and full 100%. Off is 0%; auto or unknown fan data retains the binary 100% active fallback.
 - **Nest/Cielo:** Binary 100/0 based on `hvac` status (active = 100, OFF = 0)
 - **Displayed:** `Math.round(sum(duty) / count(snapshots))` per hourly bucket
+
+### Pellet stove
+
+Open `/#hvac` and choose **Cabin** or **Both**. A green line along the top
+of the chart means the stove was likely on between two consecutive amber
+observations 1 to 45 minutes apart. A single glow, glare, a dark or unclear
+view, or a longer gap leaves that interval blank. The line's height is fixed.
+It does not measure burn time or affect any room's duty percentage.
+
+Cabin Atlas checks for a flame when a new living room thermostat sample
+arrives, normally every 30 minutes. A recent manual check can cover that
+sample. The dashboard refreshes every five minutes and never requests images.
+
+The chart reads `/api/stove` with the `X-Climate-View: duty` header.
+Cross-site browser requests are rejected and responses use `private, no-store`.
+The `observations` field contains pairs of Unix seconds and result codes in
+time order. Only `warm` qualifies. An empty list means no checks in range.
+A null value means the local history is unavailable. HVAC bars still render
+in either case.
 
 ### Presence Overlay
 
@@ -632,6 +654,12 @@ ssh dbochman@dylans-mac-mini "/opt/homebrew/bin/nest snapshot"
 - **Retention:** ~1000 days (auto-pruned by `nest snapshot`)
 - **Max query range:** 8760 hours (1 year) via `/api/data?hours=8760`
 - **Downsampling:** Engaged beyond 7 days — keeps ~1 snapshot/hour
+
+Cabin Atlas separately keeps up to 365 days of timestamps and result codes in
+`~/Library/Application Support/Cabin Atlas/stove.sqlite3`. Each new check
+prunes older entries. The dashboard opens this owner-only file read-only.
+The stove history contains no images and keeps the original check times at
+every chart range.
 
 ---
 

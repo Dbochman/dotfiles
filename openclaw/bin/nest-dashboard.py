@@ -11,14 +11,20 @@ import copy
 import json
 import os
 import signal
+import sqlite3
+import stat
 import sys
 import threading
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from http.server import HTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
 from socketserver import ThreadingMixIn
 from urllib.parse import urlparse, parse_qs
 
 HISTORY_DIR = os.path.expanduser("~/.openclaw/nest-history")
+STOVE_DB = Path.home() / "Library/Application Support/Cabin Atlas/stove.sqlite3"
+STOVE_CODES = ("warm", "dark", "bright", "unclear", "aim")
 PRESENCE_DIR = os.path.expanduser("~/.openclaw/presence")
 PRESENCE_HISTORY_DIR = os.path.join(PRESENCE_DIR, "history")
 PORT = 8550
@@ -31,6 +37,25 @@ SAMPLER_ORIGINS = {AIRTHINGS_SAMPLER_ORIGIN, AIRVALENT_SAMPLER_ORIGIN}
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "bluetooth")))
 from airvalent_state import cached_status as airvalent_status, dashboard_room as airvalent_room
 
+
+
+def stove_observations(hours, now=None):
+    """Read only timestamped visual labels. The dashboard never contacts a camera."""
+    now = int(datetime.now(timezone.utc).timestamp()) if now is None else now
+    cutoff = now - min(max(1, hours), MAX_HOURS)*3600
+    try:
+        info = STOVE_DB.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_uid != os.getuid() or info.st_mode & 0o077):
+            return None
+        with closing(sqlite3.connect(STOVE_DB.as_uri()+"?mode=ro", uri=True, timeout=.4)) as db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            rows = db.execute("SELECT observed,code FROM observations "
+                              "WHERE observed BETWEEN ? AND ? ORDER BY observed", (cutoff, now))
+            return [[stamp, code] for stamp, code in rows
+                    if type(stamp) is int and code in STOVE_CODES]
+    except (OSError, sqlite3.Error):
+        return None
 
 
 def load_snapshots(hours):
@@ -317,17 +342,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._serve_data(hours)
         elif path == "/api/current":
             self._serve_current()
+        elif path == "/api/stove":
+            if (self.headers.get_all("X-Climate-View") != ["duty"]
+                    or self.headers.get_all("Sec-Fetch-Site") not in (None, ["same-origin"])):
+                return self._respond(403, {"error": "dashboard only"}, private=True)
+            try:
+                hours = int(qs.get("hours", ["24"])[0])
+            except (ValueError, IndexError):
+                hours = 24
+            self._respond(200, {"observations": stove_observations(hours)}, private=True)
         elif path == "/api/presence":
             self._serve_presence()
         else:
             self._respond(404, {"error": "not found"})
 
-    def _respond(self, code, data):
+    def _respond(self, code, data, private=False):
         body = json.dumps(data).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if private:
+            self.send_header("Cache-Control", "private, no-store")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.send_header("X-Content-Type-Options", "nosniff")
+        else:
+            self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
@@ -464,6 +503,8 @@ h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; }
 .chart-container h2 { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.75rem; }
 .chart-wrap { position: relative; width: 100%; min-height: 300px; }
 .chart-wrap.short { min-height: 220px; }
+#hvac { scroll-margin-top: 1rem; }
+#hvac .chart-wrap { height:clamp(220px,30vw,350px); }
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .air-quality.good { color: #22c55e; }
 .air-quality.fair { color: #f59e0b; }
@@ -500,6 +541,8 @@ canvas { width: 100% !important; }
 .location-group .card { border: 1px solid var(--border); }
 @media (max-width: 760px) {
   .chart-grid { grid-template-columns: 1fr; gap: 0; }
+  .location-groups { grid-template-columns:minmax(0,1fr); }
+  .controls { flex-wrap:wrap; }
 }
 </style>
 </head>
@@ -534,7 +577,11 @@ canvas { width: 100% !important; }
   <div class="chart-container"><h2>CO₂</h2><div class="chart-wrap short"><canvas id="co2Chart"></canvas></div><div class="chart-legend" id="co2Legend"></div></div>
   <div class="chart-container"><h2>VOC</h2><div class="chart-wrap short"><canvas id="vocChart"></canvas></div><div class="chart-legend" id="vocLegend"></div></div>
 </div>
-<div class="chart-container"><h2>HVAC Duty Cycle</h2><div class="chart-wrap short"><canvas id="hvacChart"></canvas></div><div class="chart-legend" id="hvacLegend"></div></div>
+<div class="chart-container" id="hvac">
+  <h2>HVAC Duty Cycle</h2>
+  <div class="chart-wrap short"><canvas id="hvacChart"></canvas></div>
+  <div class="chart-legend" id="hvacLegend"></div>
+</div>
 
 <script>
 // Cabin = blues & greens, Crosstown = purples & warm
@@ -1266,6 +1313,54 @@ function createLineChart(ctx, datasets, yLabel) {
   });
 }
 
+// Two independent, consecutive amber checks are our signal for "likely on".
+// Draw only between those checks. A gap or any other reading ends the line.
+function stoveLine(rows, hours, now = Date.now()) {
+  if (!Array.isArray(rows)) return null;
+  const data = [];
+  let previous = null;
+  for (const row of rows) {
+    const time = Array.isArray(row) && row.length === 2 && row[1] === 'warm'
+      && Number.isSafeInteger(row[0]) ? row[0]*1000 : NaN;
+    if (!Number.isFinite(time) || time < now-hours*3600000 || time > now) {
+      previous = null;
+      continue;
+    }
+    if (previous !== null && time-previous >= 60000 && time-previous <= 45*60000) {
+      const last = data[data.length-1];
+      if (last?.x !== previous) {
+        if (last) data.push({x:(last.x+previous)/2, y:null});
+        data.push({x:previous, y:100});
+      }
+      data.push({x:time, y:100});
+    }
+    previous = time;
+  }
+  return {
+    type:'line', label:'Pellet stove', _group:'Cabin', data,
+    borderColor:'#16a34a', borderWidth:3, borderCapStyle:'round', clip:3, order:-1,
+    fill:false, spanGaps:false, pointRadius:0, pointHitRadius:8, animation:false,
+    tooltip:{callbacks:{label:() => 'Pellet stove · likely on'}},
+  };
+}
+
+let chartRequest = 0;
+
+async function fetchStove(hours, structure) {
+  if (structure === '19Crosstown') return null;
+  const request = new AbortController();
+  const timer = setTimeout(() => request.abort(), 4000);
+  try {
+    const response = await fetch('/api/stove?hours=' + hours, {
+      headers: {'X-Climate-View':'duty'}, mode:'same-origin', cache:'no-store', redirect:'error',
+      signal:request.signal,
+    });
+    if (!response.ok) return null;
+    return stoveLine((await response.json()).observations, hours);
+  } catch { return null; }
+  finally { clearTimeout(timer); }
+}
+
 function createBarChart(ctx, datasets) {
   return new Chart(ctx, {
     type: 'bar',
@@ -1296,7 +1391,9 @@ async function refreshPresence() {
 
 async function refresh() {
   if (document.hidden) return;
-  const data = await fetchData(currentHours);
+  const version = ++chartRequest;
+  const [data, stove] = await Promise.all([fetchData(currentHours), fetchStove(currentHours, currentStructure)]);
+  if (version !== chartRequest) return;
   const snaps = data.snapshots || [];
   const current = data.current || (snaps.length > 0 ? snaps[snaps.length - 1] : null);
   currentPresence = data.presence || [];
@@ -1308,7 +1405,7 @@ async function refresh() {
   // Render climate updates even if presence is temporarily unavailable.
   if (current) renderLocationGroups(current, currentPresenceState);
   await refreshPresence();
-
+  if (version !== chartRequest) return;
   // Presence legend: show when a specific structure is selected and we have presence data
   const legend = document.getElementById('presenceLegend');
   legend.classList.toggle('visible', currentStructure !== 'all' && currentPresence.length > 0);
@@ -1416,7 +1513,7 @@ async function refresh() {
   }
 
   // HVAC duty datasets
-  const hvacDS = [];
+  const hvacDS = stove ? [stove] : [];
   for (const [name, buckets] of sortByGroup(Object.entries(hvacDuty))) {
     if (buckets.length === 0) continue;
     const color = roomColor(name);

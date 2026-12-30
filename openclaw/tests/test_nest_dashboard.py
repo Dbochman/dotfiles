@@ -4,11 +4,16 @@ import copy
 import importlib.util
 import json
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import unittest
+from contextlib import closing
 from datetime import datetime, timezone
+from http.client import HTTPConnection
 from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +21,68 @@ MODULE_PATH = REPO_ROOT / "openclaw" / "bin" / "nest-dashboard.py"
 SPEC = importlib.util.spec_from_file_location("nest_dashboard", MODULE_PATH)
 nest_dashboard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(nest_dashboard)
+
+
+class StoveHistoryTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "stove.sqlite3"
+        replacement = patch.object(nest_dashboard, "STOVE_DB", self.path)
+        replacement.start()
+        self.addCleanup(replacement.stop)
+
+    def populate(self, rows):
+        self.path.touch(mode=0o600)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("CREATE TABLE observations (observed,code,extra TEXT DEFAULT 'private')")
+            db.executemany("INSERT INTO observations(observed,code) VALUES (?,?)", rows)
+
+    def test_only_valid_checks_in_selected_time_range(self):
+        now = 1000000000
+        self.populate([(now, "dark"), (now-86400, "warm"), (now-90000, "aim"),
+                       (now+1, "bright"), (now-28, "invalid"), (now-140, "unclear"),
+                       (now-1.5, "warm"), (now-8760*3600-1, "dark")])
+        self.assertEqual(nest_dashboard.stove_observations(24, now),
+                         [[now-86400, "warm"], [now-140, "unclear"], [now, "dark"]])
+        self.assertEqual(len(nest_dashboard.stove_observations(100000, now)), 4)
+        self.assertEqual(len(nest_dashboard.stove_observations(-4, now)), 2)
+
+    def test_missing_or_unusable_storage_is_distinct_from_no_checks(self):
+        self.assertIsNone(nest_dashboard.stove_observations(24))
+        self.assertFalse(self.path.exists())
+        self.populate([])
+        self.assertEqual(nest_dashboard.stove_observations(24), [])
+        self.path.chmod(0o644)
+        self.assertIsNone(nest_dashboard.stove_observations(24))
+        self.path.chmod(0o600)
+        self.path.write_bytes(b"not a database")
+        self.assertIsNone(nest_dashboard.stove_observations(24))
+        target = self.path.rename(self.path.with_suffix(".other"))
+        self.path.symlink_to(target)
+        self.assertIsNone(nest_dashboard.stove_observations(24))
+
+    def test_stove_is_a_separate_dashboard_read_with_no_wildcard_cors(self):
+        now = int(datetime.now(timezone.utc).timestamp())
+        self.populate([(now-300, "bright")])
+        with nest_dashboard.ThreadedHTTPServer(("127.0.0.1", 0), nest_dashboard.DashboardHandler) as server:
+            worker = Thread(target=server.serve_forever, args=(.02,), daemon=True)
+            worker.start()
+            try:
+                def fetch(headers):
+                    with closing(HTTPConnection(*server.server_address, timeout=3)) as conn:
+                        conn.request("GET", "/api/stove?hours=24", headers=headers)
+                        reply = conn.getresponse()
+                        self.assertIsNone(reply.getheader("Access-Control-Allow-Origin"))
+                        self.assertIn("no-store", reply.getheader("Cache-Control"))
+                        return reply.status, json.loads(reply.read())
+                self.assertEqual(fetch({})[0], 403)
+                self.assertEqual(fetch({"Sec-Fetch-Site":"cross-site", "X-Climate-View":"duty"})[0], 403)
+                self.assertEqual(fetch({"X-Climate-View":"duty"}),
+                                 (200, {"observations":[[now-300, "bright"]]}))
+            finally:
+                server.shutdown()
+                worker.join(2)
 
 
 class PresenceNormalizationTests(unittest.TestCase):
@@ -386,6 +453,61 @@ const localStorage = {
             text=True, capture_output=True, timeout=15,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_stove_only_draws_green_between_consecutive_warm_checks(self):
+        self.assertNotIn("stoveBand", nest_dashboard.DASHBOARD_HTML)
+        self.assertNotIn("stovePlot", nest_dashboard.DASHBOARD_HTML)
+        self.run_ui(r"""
+const now = 1840000000;
+const line = rows => stoveLine(rows,24,now*1000);
+const hot = age => [now-age, 'warm'];
+const at = age => ({x:(now-age)*1000, y:100});
+assert.equal(line(null),null);
+for (const rows of [[], [hot(1800)], [hot(59),hot(0)], [hot(2701),hot(0)],
+  [hot(86401),hot(86300)], [hot(60),hot(-1)], [hot(300),hot(300)]]) {
+  assert.deepEqual(line(rows).data,[]);
+}
+for (const other of ['dark','bright','aim','unclear','invalid']) {
+  assert.deepEqual(line([hot(1800), [now-900,other], hot(0)]).data,[]);
+}
+const ds = line([hot(9000), hot(7200), hot(5400), [now-5100,'dark'],
+                 hot(3600), hot(900), hot(0)]);
+assert.equal(ds.type,'line');
+assert.equal(ds._group,'Cabin');
+assert.equal(ds.label,'Pellet stove');
+assert.equal(ds.borderColor,'#16a34a');
+assert.equal(ds.pointRadius,0);
+assert.equal(ds.spanGaps,false);
+assert.equal(ds.tooltip.callbacks.label(),'Pellet stove · likely on');
+assert.deepEqual(ds.data,[at(9000),at(7200),at(5400),{x:(now-4500)*1000,y:null},
+  at(3600),at(900),at(0)]);
+assert.deepEqual(line([hot(18000),hot(16200),hot(1800),hot(0)]).data.map(d=>d.y),
+  [100,100,null,100,100]);
+const duty=computeHvacDuty([{timestamp:new Date(now*1000).toISOString(),rooms:[
+  {room:'Living Room',source:'nest',hvac:'OFF'}
+]}]);
+assert.equal(Object.keys(duty).length,1);
+assert.equal(Object.values(duty)[0][0].y,0);
+""")
+
+    def test_stove_feed_is_scoped_and_missing_checks_never_mean_off(self):
+        self.run_ui(r"""
+(async () => {
+  let calls=0;
+  globalThis.fetch=async (path,opts)=>{
+    calls++;
+    assert.equal(path,'/api/stove?hours=168');
+    assert.equal(opts.mode,'same-origin');assert.equal(opts.cache,'no-store');
+    assert.equal(opts.headers['X-Climate-View'],'duty');
+    return {ok:true,json:async()=>({observations:[[Math.floor(Date.now()/1000)-90,'dark']]})};
+  };
+  assert.equal(await fetchStove(168,'19Crosstown'),null);assert.equal(calls,0);
+  for (const place of ['Philly','all']) assert.deepEqual((await fetchStove(168,place)).data,[]);
+  assert.equal(calls,2);
+  globalThis.fetch=async()=>{throw new Error('offline')};
+  assert.equal(await fetchStove(168,'all'),null);
+})().catch(error=>{console.error(error);process.exitCode=1;});
+""")
 
     def test_airvalent_cards_charts_and_staleness(self):
         self.run_ui(r"""

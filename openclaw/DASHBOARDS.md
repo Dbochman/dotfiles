@@ -96,15 +96,18 @@ two locations via four heating/cooling systems and one local Wave Enhance.
   Only initial-alert recipients still at the Cabin are eligible. Its safe
   outcome is in sampler health, independent of
   successful measurement collection. See [policy and rollout](plans/cabin-air-quality-notifications.md).
-- **HVAC Duty Cycle** — hourly Active % bar chart using real Mysa duty,
-  Midea fan percentage while active, and binary activity for Nest/Cielo;
-  Airthings and Airvalent are excluded
+- **HVAC Duty Cycle** (`/#hvac`) — hourly bars show
+  Mysa duty, Midea fan percentage while active, and Nest/Cielo activity.
+  Airthings and Airvalent are excluded. In **Cabin** and **Both**, a green
+  [pellet stove line](NEST-CLIMATE-DASHBOARD.md#pellet-stove) connects
+  consecutive amber checks 1 to 45 minutes apart. Uncertain intervals stay blank.
 
 ### Data Sources
 
 | Source | Frequency | Data |
 |--------|-----------|------|
 | Nest SDM API | 30 min | Thermostat temps, setpoints, HVAC mode |
+| Cabin Atlas | With new living room thermostat samples or manual checks | Pellet stove timestamps and result codes only |
 | Cielo CLI | 30 min | Minisplit AC status (Crosstown) |
 | Mysa API | 30 min | Baseboard heater temps + duty cycle (Crosstown) |
 | Midea local LAN | 30 min | Portable/window AC status, setpoints, and energy telemetry (Cabin) |
