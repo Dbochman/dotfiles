@@ -576,6 +576,62 @@ class NestMutationSafetyTests(unittest.TestCase):
         self.assertIn("latitude=40.1234", request["url"])
         self.assertIn("longitude=-70.5678", request["url"])
 
+    def test_readings_use_active_eco_limits_without_fabricating_targets(self):
+        for command in ("cielo", "mysa", "midea-ac", "airthings"):
+            self._write_executable(self.fake_bin / command, "#!/bin/sh\nexit 1\n")
+
+        def thermostat(room, mode="HEAT", *, eco=None, standard=None):
+            traits = {
+                "sdm.devices.traits.ThermostatMode": {"mode": mode},
+                "sdm.devices.traits.Temperature": {"ambientTemperatureCelsius": 18},
+                "sdm.devices.traits.ThermostatHvac": {"status": "OFF"},
+            }
+            if eco is not None:
+                traits["sdm.devices.traits.ThermostatEco"] = {"mode": "MANUAL_ECO", **eco}
+            if standard is not None:
+                traits["sdm.devices.traits.ThermostatTemperatureSetpoint"] = standard
+            return {"parentRelations": [{"displayName": room}], "traits": traits}
+
+        devices = [
+            thermostat("Active", eco={"heatCelsius": 13.9, "coolCelsius": 27}),
+            thermostat("Standard", eco={"mode": "OFF", "heatCelsius": 12},
+                       standard={"heatCelsius": 20}),
+            thermostat("Missing", eco={"coolCelsius": 26}, standard={"heatCelsius": 22}),
+            thermostat("Absent"),
+            thermostat("Cooling", "COOL", eco={"heatCelsius": 10, "coolCelsius": 25}),
+            thermostat("Inactive", "OFF", standard={"heatCelsius": 21}),
+            thermostat("Dual", "HEATCOOL", standard={"heatCelsius": 16, "coolCelsius": 25}),
+            thermostat("Invalid", eco={"heatCelsius": True}),
+        ]
+        self.write_device_response({"devices": devices})
+        env = {"FAKE_DEVICES_FILE": str(self.device_response)}
+        status = self.run_nest("status", **env)
+        self.assertEqual(status.returncode, 0, status.stderr)
+        self.assertRegex(status.stdout, r"Active +64.4°F +set:57.0°F +HEAT +ECO")
+        self.assertIn("set:—", status.stdout)
+        self.assertNotIn("set:32", status.stdout)
+        result = self.run_nest("snapshot", **env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        history, = (self.home / ".openclaw/nest-history").glob("*.jsonl")
+        snapshot = json.loads(history.read_text())
+        rows = {room["room"]: room for room in snapshot["rooms"]}
+        self.assertEqual(rows["Active"]["eco"], "MANUAL_ECO")
+        self.assertEqual(rows["Active"]["setpoint_f"], 57)
+        self.assertEqual(rows["Standard"]["setpoint_f"], 68)
+        self.assertEqual(rows["Cooling"]["setpoint_f"], 77)
+        self.assertEqual(rows["Dual"]["setpoint_c"], 16)
+        for name in ("Missing", "Absent", "Inactive", "Invalid"):
+            self.assertIsNone(rows[name]["setpoint_f"])
+            self.assertIsNone(rows[name]["setpoint_c"])
+        legacy = dict(rows["Active"], setpoint_c=0, setpoint_f=32)
+        with history.open("a") as stream:
+            stream.write(json.dumps(dict(snapshot, rooms=[legacy])) + "\n")
+        report = self.run_nest("history")
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertNotIn("32.0°F", report.stdout)
+        self.assertIn("57.0°F", report.stdout)
+        self.assertFalse(any("executeCommand" in row["url"] for row in self.records()))
+
     def test_failed_nest_still_appends_independent_climate_observations(self):
         for command in ("cielo", "midea-ac", "airthings"):
             self._write_executable(self.fake_bin / command, "#!/bin/sh\nexit 1\n")

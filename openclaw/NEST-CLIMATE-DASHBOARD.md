@@ -78,6 +78,13 @@ the daily history file.
 8. **Write** — Append JSON line to `~/.openclaw/nest-history/YYYY-MM-DD.jsonl`
 9. **Prune** — Delete history files older than 1000 days
 
+For Nest, `status` and `snapshot` read the [Eco limits](https://developers.google.com/nest/device-access/traits/device/thermostat-eco)
+when `ThermostatEco.mode` is `MANUAL_ECO`. They use the standard temperature
+setpoint otherwise. The single target is the heating threshold in Heat and
+Heat-Cool modes and the cooling threshold in Cool mode. Off or missing targets
+are null. Older records can contain a 32°F placeholder for missing targets.
+The CLI history summary skips those placeholders and leaves the files intact.
+
 ### Current-state projection
 
 If SDM devices or structures cannot be read, the CLI still collects the other

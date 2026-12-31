@@ -669,6 +669,23 @@ for name in expected:
 ' "$1" <<< "$_device_map"
 }
 
+# Shared by the two read-only SDM projections. Manual Eco has its own
+# limits and can omit ThermostatTemperatureSetpoint altogether.
+_nest_target_python() {
+  cat <<'PY'
+def target_celsius(traits, mode, eco):
+    if mode not in ('HEAT', 'COOL', 'HEATCOOL') or eco not in ('OFF', 'MANUAL_ECO'):
+        return None
+    name = 'ThermostatEco' if eco == 'MANUAL_ECO' else 'ThermostatTemperatureSetpoint'
+    limits = traits.get('sdm.devices.traits.' + name)
+    if not isinstance(limits, dict):
+        return None
+    # The single-value history column represents heat in dual mode.
+    value = limits.get('coolCelsius' if mode == 'COOL' else 'heatCelsius')
+    return value if type(value) in (int, float) and 0 < value < 100 else None
+PY
+}
+
 cmd_status() {
   local data weather
   data=$(_api GET /devices)
@@ -678,6 +695,7 @@ cmd_status() {
   _build_structure_map
   WEATHER_JSON="$weather" STRUCT_MAP="$_structure_map" python3 -c "
 import json, sys, os
+$(_nest_target_python)
 
 data = json.load(sys.stdin)
 weather_raw = os.environ.get('WEATHER_JSON', '{}')
@@ -719,11 +737,10 @@ for d in data.get('devices', []):
     mode = t.get('sdm.devices.traits.ThermostatMode', {}).get('mode', '?')
     hvac = t.get('sdm.devices.traits.ThermostatHvac', {}).get('status', '?')
     eco = t.get('sdm.devices.traits.ThermostatEco', {}).get('mode', 'OFF')
-    setpoint = t.get('sdm.devices.traits.ThermostatTemperatureSetpoint', {})
-    set_c = setpoint.get('heatCelsius') or setpoint.get('coolCelsius') or 0
-    set_f = round(set_c * 9/5 + 32, 1)
+    set_c = target_celsius(t, mode, eco)
+    target = f'{set_c * 9/5 + 32:.1f}°F' if set_c is not None else '—'
     status = f'ECO' if eco != 'OFF' else hvac
-    print(f'{room:25s}  {temp_f:5.1f}\u00b0F  set:{set_f:.0f}\u00b0F  {mode:4s}  {status:8s}  {humidity}% humidity')
+    print(f'{room:25s}  {temp_f:5.1f}\u00b0F  set:{target}  {mode:4s}  {status:8s}  {humidity}% humidity')
 " <<< "$data"
 }
 
@@ -974,6 +991,7 @@ cmd_snapshot() {
     CIELO_JSON="$cielo" MYSA_JSON="$mysa" MIDEA_JSON="$midea" \
     AIRTHINGS_JSON="$airthings" python3 -c "
 import json, math, sys, os
+$(_nest_target_python)
 data = json.load(sys.stdin)
 ts = os.environ['SNAP_TS']
 weather_raw = os.environ.get('WEATHER_JSON', '{}')
@@ -1010,8 +1028,7 @@ for d in devices(data):
     mode = t.get('sdm.devices.traits.ThermostatMode', {}).get('mode', '?')
     hvac = t.get('sdm.devices.traits.ThermostatHvac', {}).get('status', '?')
     eco = t.get('sdm.devices.traits.ThermostatEco', {}).get('mode', 'OFF')
-    setpoint = t.get('sdm.devices.traits.ThermostatTemperatureSetpoint', {})
-    set_c = setpoint.get('heatCelsius') or setpoint.get('coolCelsius') or 0
+    set_c = target_celsius(t, mode, eco)
     conn = t.get('sdm.devices.traits.Connectivity', {}).get('status', '?')
     snapshot['rooms'].append({
         'room': room,
@@ -1021,8 +1038,8 @@ for d in devices(data):
         'mode': mode,
         'hvac': hvac,
         'eco': eco,
-        'setpoint_c': round(set_c, 2),
-        'setpoint_f': round(set_c * 9/5 + 32, 1),
+        'setpoint_c': round(set_c, 2) if set_c is not None else None,
+        'setpoint_f': round(set_c * 9/5 + 32, 1) if set_c is not None else None,
         'connectivity': conn,
         'source': 'nest',
     })
@@ -1280,7 +1297,10 @@ for rec in records:
             rooms[name] = {'temps': [], 'humidities': [], 'hvac_heating': 0, 'total': 0, 'setpoints': []}
         rooms[name]['temps'].append(r['temp_f'])
         rooms[name]['humidities'].append(r['humidity'])
-        rooms[name]['setpoints'].append(r['setpoint_f'])
+        target = r.get('setpoint_f')
+        # Older Nest snapshots used 0°C / 32°F for an absent target.
+        if type(target) in (float, int) and not (r.get('source') == 'nest' and target == 32):
+            rooms[name]['setpoints'].append(target)
         rooms[name]['total'] += 1
         if r['hvac'] == 'HEATING':
             rooms[name]['hvac_heating'] += 1
@@ -1309,7 +1329,8 @@ for name in sorted(rooms.keys()):
     print(f'{name}:')
     print(f'  Temperature:  {min(t):.1f}°F — {max(t):.1f}°F  (avg {sum(t)/len(t):.1f}°F)')
     print(f'  Humidity:     {min(h)}% — {max(h)}%  (avg {sum(h)//len(h)}%)')
-    print(f'  Setpoint:     {min(s):.0f}°F — {max(s):.0f}°F')
+    if s:
+        print(f'  Setpoint:     {min(s):.1f}°F — {max(s):.1f}°F')
     print(f'  HVAC heating: {heat_pct}% of snapshots')
     if weather_temps:
         avg_indoor = sum(t) / len(t)
