@@ -116,6 +116,16 @@ Do not hardcode the observed CoreAudio numeric ID or AirPlay UID: discover the
 receiver by name and transport in the GUI, then read the current output. Avoid
 changing the working route during a documentation or read-only status request.
 
+## AirPlay connected but silent
+
+On December 31, 2026, the Mac passed its route check while the AMBEO
+dropped back to HDMI within three seconds of starting speech. Reconnecting
+alone failed. One **Restart Soundbar** followed by `cabin-projector audio`
+restored stereo playback, confirmed by the listener. Volume stayed at 55%.
+Use the [attended recovery steps](skills/bluetooth/references/cabin-airplay.md#airplay-selected-but-silent)
+to check the receiver during playback and distinguish this failure from a
+muted app or an idle speaker.
+
 ## Remaining checks
 
 - Test dialogue in Netflix and YouTube against the actual

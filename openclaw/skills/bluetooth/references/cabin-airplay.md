@@ -120,6 +120,82 @@ mute and app-specific output only after confirming the system test. For Spotify
 music requests, follow the `spotify-speakers` skill; direct Spotify Connect to
 this receiver has not been validated. Leave unrelated rooms and outputs alone.
 
+## AirPlay selected but silent
+
+On December 31, 2026, reconnecting AirPlay alone left every app silent.
+During a spoken test the AMBEO switched from `airplay` to `hdmiarc` within
+three seconds, stayed in ECO and reported no decoded audio. Both ends
+were unmuted at 55%. **One normal soundbar restart followed by AirPlay
+reconnection restored audible playback.** The underlying cause is unknown.
+
+1. Verify **Living Room speaker** as above. Check the Mac and AMBEO
+   volume, mute and source. With the Epson as main display, use
+   `cabin-projector audio --check` with Sound Settings open. If the route
+   dropped, use `cabin-projector audio` to reconnect it first.
+2. Observe the AMBEO **during** several seconds of real playback. Use
+   existing media or an agreed, announced speech test. A short chime can
+   miss the dropout. HDMI or ECO while idle is inconclusive. If just one
+   app is silent, check that player's mute and output first.
+3. If the fault persists and the user has authorized a restart, wait for
+   playback to stop. Check that the soundbar is idle and no firmware update
+   is running. Choose **System → Restart Soundbar** once in the AMBEO
+   controls. Leave Reset, network settings, calibration, Mac services and
+   projector power alone. Never restart automatically during routine setup.
+4. Wait for the AMBEO to come back online and advertise AirPlay again.
+   The Mini may temporarily fall back to its own speakers. With the Epson
+   as main display, run `cabin-projector audio` then
+   `cabin-projector audio --check`. Otherwise use
+   [Sound Settings](#select-the-receiver). Preserve volume and mute.
+5. Verify again during playback. In the successful test the source stayed
+   on `airplay`, ECO cleared, playback reached `playing` and the decoder
+   reported two-channel PCM at 48 kHz. The listener confirmed speech from
+   the soundbar. This Mini had no audio input for an acoustic check.
+   If still silent, report the observed state and stop after one restart.
+
+For the agreed speech test, confirm the route and a comfortable volume
+first. The following plays about ten seconds at reduced gain and leaves
+the system volume alone.
+
+```bash
+(
+  test_dir=$(mktemp -d) || exit 1
+  trap 'rm -f "$test_dir/check.aiff" && rmdir "$test_dir"' EXIT
+  say -r 145 -o "$test_dir/check.aiff" \
+    'This is a sound check from the Mac mini. Testing the living room soundbar. One, two, three. End of sound check.' &&
+    [ "$(SwitchAudioSource -c -t output)" = AirPlay ] &&
+    afplay -v 0.55 "$test_dir/check.aiff"
+)
+```
+
+### Receiver checks from the Mini
+
+Resolve the verified AirPlay service's current local host. Use the Mini's
+logged-in Terminal if a direct process reports `No route to host`. In this
+incident the desktop could reach the same AMBEO. Keep requests bounded
+and extract only the fields below. Never log raw discovery or media data.
+
+On firmware 1.0.138 the local web interface used HTTP GET on port 80 with
+`/api/getData?path=<URL-encoded path>&roles=%40all`. Read inside `value`.
+
+| Path | Field |
+|---|---|
+| `popcorn:inputChange/selected` | `popcornInputId` |
+| `settings:/mediaPlayer/mute` and `player:volume` | `bool_` and `i32_` respectively |
+| `powermanager:target` and `uipopcorn:ecoModeState` | `powerTarget.target` and `bool_` |
+| `player:player/data/value` | `playLogicData.state` |
+| `imx8af:decoderAudioFormat` | `imx8AfAudioFormat` fields `codec`, `channels`, `sampleRate` |
+| `firmwareupdate:updateStatus` | `firmwareUpdateStatus.state` must be `idle` before restart |
+
+For the authorized restart in step 3, the verified action path was
+`ui:/settings/system/settings/restart` (both `settings` segments matter).
+First read it with `getData` and require that exact path, type `action`
+and title `Restart Soundbar`. If they match, the programmatic equivalent
+of the UI step is one GET to `/api/setData` with URL-encoded parameters
+`path` as above, `role=activate` and `value={"type":"bool_","bool_":true}`.
+Use only one method. The power target changed to `reboot`, the interface
+briefly timed out and then returned `online`. A timeout is no reason to
+resend the action. Recheck status and continue at step 4.
+
 ## Troubleshooting and scope limits
 
 - A direct `blueutil --power` query reported `0` while `system_profiler` and
@@ -129,10 +205,8 @@ this receiver has not been validated. Leave unrelated rooms and outputs alone.
 - Bluetooth pairing and CoreAudio registration succeeded but did not establish
   reliable sound. Prefer the known working AirPlay route rather than repeating
   pairing or factory resets. No soundbar power cycle was confirmed in this setup.
-- If AirPlay is selected but silent, check the soundbar's source and physical
-  mute/volume, or request one ordinary power cycle if appropriate. Do not forget
-  pairings, erase Wi-Fi enrollment, restart `coreaudiod`, or reboot the Mac as a
-  routine first response.
+- For [silent AirPlay](#airplay-selected-but-silent), check the AMBEO during
+  playback. Preserve pairings, Wi-Fi enrollment and the Mac's audio service.
 - Preserve the audio-only AirPlay route while video goes to the Epson. Do not
   enable screen mirroring as an audio workaround. Projector lip-sync remains
   untested; the owner only checked latency over VNC with the Epson disconnected.

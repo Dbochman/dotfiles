@@ -42,6 +42,9 @@ before reporting success. This read-only check needs the Sound pane open
 alone. If verification fails, report that and leave running content alone.
 Do not start on a different output without the viewer's agreement. A
 successful route check cannot confirm audible sound in the room.
+If the Mini passes this check but all apps are silent, follow the
+[AMBEO recovery steps](../openclaw/skills/bluetooth/references/cabin-airplay.md#airplay-selected-but-silent)
+without cycling projector power or restarting the video.
 
 ## Play YouTube on the Epson and AMBEO
 
