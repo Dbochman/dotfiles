@@ -5,7 +5,7 @@
 Single-file Python HTTP server with embedded Chart.js UI. Monitors thermostats,
 air conditioners, indoor air quality, and weather across two locations via four
 heating/cooling systems and two air-quality sensors. Serves at port 8550 on the Mac
-Mini with home-LAN and Tailscale-tailnet access. The [pellet stove line](#pellet-stove)
+Mini with home-LAN and Tailscale-tailnet access. The [pellet stove series](#pellet-stove)
 on the HVAC chart uses optional local observations from Cabin Atlas.
 
 ---
@@ -272,7 +272,7 @@ For time ranges > 7 days (168 hours), snapshots are downsampled to ~1 per hour. 
 5. **Temperature Chart** — Line chart with setpoint overlays (dotted lines)
 6. **Humidity Chart** — Line chart
 7. **CO2 and VOC Charts** — Independent Wave Enhance line charts in ppm and ppb
-8. **HVAC Duty Cycle** — Hourly HVAC bars with a green [pellet stove](#pellet-stove) line in Cabin and Both. Air quality sensors are excluded.
+8. **HVAC Duty Cycle** — Hourly HVAC bars include the green [pellet stove](#pellet-stove) series in Cabin and Both. Air quality sensors are excluded.
 
 ### Stored Cabin air conditioners
 
@@ -328,26 +328,50 @@ For each room, snapshots are bucketed by hour. Duty cycle per bucket:
 - **Mysa:** Uses real `duty_pct` (0–100)
 - **Midea:** Uses fan speed as active percentage while HVAC is active: silent 20%, low 40%, medium 60%, high 80%, and full 100%. Off is 0%; auto or unknown fan data retains the binary 100% active fallback.
 - **Nest/Cielo:** Binary 100/0 based on `hvac` status (active = 100, OFF = 0)
+- **Pellet stove:** Percentage of clear checks with a visible flame, rounded to the nearest whole percent.
 - **Displayed:** `Math.round(sum(duty) / count(snapshots))` per hourly bucket
 
 ### Pellet stove
 
-Open `/#hvac` and choose **Cabin** or **Both**. A green line along the top
-of the chart means the stove was likely on between two consecutive amber
-observations 1 to 45 minutes apart. A single glow, glare, a dark or unclear
-view, or a longer gap leaves that interval blank. The line's height is fixed.
-It does not measure burn time or affect any room's duty percentage.
+Open `/#hvac` and choose **Cabin** or **Both**. Green **Pellet stove** bars
+use the same hourly groups and legend toggle as the thermostats. Hover over
+a bar to see how many checks showed a flame and how many were inconclusive.
+
+Each `warm` check counts as a visible flame and each `dark` check as no visible
+flame. One of each produces 50%. A single clear check can produce 100% or 0%.
+Glare (`bright`), unclear images (`unclear`) and camera alignment problems
+(`aim`) are excluded. Hours with no clear checks stay blank. The percentage
+describes sampled flame visibility. Actual burn time and heat output remain
+unknown.
 
 Cabin Atlas checks for a flame when a new living room thermostat sample
 arrives, normally every 30 minutes. A recent manual check can cover that
-sample. The dashboard refreshes every five minutes and never requests images.
+sample. Atlas reviews the four-second clip locally for an amber glow or,
+in monochrome night vision, a bright patch changing shape inside the
+firebox. When infrared light brightens the stove surround, Atlas checks for
+a persistent white core and repeated changes in the outline of the glow.
+It compares movement with two nearby surfaces to account for exposure shifts.
+Detector updates leave earlier results alone by default.
+
+Each check contributes at most one result. An hour of inconclusive checks
+looks blank even when every check ran. The dashboard refreshes every five
+minutes and never requests images.
 
 The chart reads `/api/stove` with the `X-Climate-View: duty` header.
 Cross-site browser requests are rejected and responses use `private, no-store`.
 The `observations` field contains pairs of Unix seconds and result codes in
-time order. Only `warm` qualifies. An empty list means no checks in range.
+time order. An empty list means no checks in range.
 A null value means the local history is unavailable. HVAC bars still render
 in either case.
+
+#### Temperature corroboration plan
+
+The chart uses camera results alone. Cabin Atlas is testing whether
+living room temperature trends can support an `unclear` clip with tentative
+visual evidence. This comparison runs offline and uses only readings
+available at the time of the check. A heat call, stale data or disagreement
+leaves the check unresolved. Clear camera readings take priority because
+room temperatures can lag behind a change in the flame.
 
 ### Presence Overlay
 
@@ -667,6 +691,12 @@ Cabin Atlas separately keeps up to 365 days of timestamps and result codes in
 prunes older entries. The dashboard opens this owner-only file read-only.
 The stove history contains no images and keeps the original check times at
 every chart range.
+
+Cabin Atlas normally discards the silent Kitchen Nest clip after analysis.
+During an explicitly approved 24-hour calibration window, Atlas can keep
+scheduled clips and detector diagnostics in a separate private local cache.
+Manual clips are excluded. A separate cleanup job expires the cache 48 hours
+after the window starts. The dashboard has no route to that cache.
 
 ---
 

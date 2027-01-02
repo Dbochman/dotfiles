@@ -586,6 +586,7 @@ canvas { width: 100% !important; }
 <script>
 // Cabin = blues & greens, Crosstown = purples & warm
 // Disambiguated names (XTown/Cabin suffix) used in "Both" view
+const STOVE_NAME = 'Pellet stove';
 const COLORS = {
   // Cabin (blue → teal → green)
   'Solarium': '#3B82F6',
@@ -593,6 +594,7 @@ const COLORS = {
   'Living Room (Cabin)': '#0EA5E9',
   'Bedroom': '#14B8A6',
   'Bedroom (Cabin)': '#14B8A6',
+  [STOVE_NAME]: '#16a34a',
   'Air Conditioner': '#22C55E',
   'Air Conditioner (Cabin)': '#22C55E',
   'Lil Air Conditioner': '#84CC16',
@@ -1119,7 +1121,11 @@ function mideaFanActivePercent(room) {
   return 100;
 }
 
-function computeHvacDuty(snapshots) {
+function dutyHour(timestamp) {
+  return new Date(timestamp).toISOString().slice(0, 13) + ':00:00Z';
+}
+
+function computeHvacDuty(snapshots, stoveRows, now = Date.now()) {
   // For each room, bucket snapshots by hour.
   // Duty cycle = count(hvac is active) / total snapshots in that hour bucket.
   // Active states: HEATING, COOLING, AUTO, FAN, DRY (anything not OFF/?)
@@ -1134,8 +1140,7 @@ function computeHvacDuty(snapshots) {
   for (const name of roomNames) buckets[name] = {};
 
   for (const s of snapshots) {
-    const d = new Date(s.timestamp);
-    const hourKey = d.toISOString().slice(0, 13) + ':00:00Z'; // YYYY-MM-DDTHH:00:00Z
+    const hourKey = dutyHour(s.timestamp);
     for (const r of filterRooms(s.rooms || [])) {
       if (['airthings', 'airvalent'].includes(r.source)) continue;
       const name = roomSeriesName(r);
@@ -1154,11 +1159,40 @@ function computeHvacDuty(snapshots) {
     }
   }
 
+  // Stove duty is the share of clear observations with a visible flame.
+  // Keep uncertain checks out of the denominator and leave missing hours blank.
+  if (currentStructure !== '19Crosstown' && Array.isArray(stoveRows)) {
+    const stove = {};
+    const cutoff = now - currentHours * 3600000;
+    for (const row of stoveRows) {
+      if (!Array.isArray(row) || row.length !== 2 || !Number.isSafeInteger(row[0])) continue;
+      const time = row[0] * 1000;
+      const code = row[1];
+      if (time < cutoff || time > now || !['warm', 'dark', 'bright', 'unclear', 'aim'].includes(code)) continue;
+      const b = stove[dutyHour(time)] ||= {dutySum: 0, total: 0, uncertain: 0};
+      if (code === 'warm' || code === 'dark') {
+        b.total++;
+        if (code === 'warm') b.dutySum += 100;
+      } else {
+        b.uncertain++;
+      }
+    }
+    buckets[STOVE_NAME] = stove;
+    _seriesStructureMap[STOVE_NAME] = 'Philly';
+  }
+
   const result = {};
-  for (const name of roomNames) {
+  for (const [name, hours] of Object.entries(buckets)) {
     result[name] = [];
-    for (const [hourKey, b] of Object.entries(buckets[name]).sort()) {
-      result[name].push({ x: hourKey, y: Math.round(b.dutySum / b.total) });
+    for (const [hourKey, b] of Object.entries(hours).sort()) {
+      if (!b.total) continue;
+      const point = { x: hourKey, y: Math.round(b.dutySum / b.total) };
+      if (name === STOVE_NAME) {
+        point.flames = b.dutySum / 100;
+        point.checks = b.total;
+        point.uncertain = b.uncertain;
+      }
+      result[name].push(point);
     }
   }
   return result;
@@ -1233,6 +1267,12 @@ const chartDefaults = {
           const ds = context.dataset;
           const name = ds._fullName || ds.label;
           const tooltipName = displayNameTooltip(name);
+          if (name === STOVE_NAME) {
+            const {flames, checks, uncertain} = context.raw;
+            const counts = `Flame seen in ${flames} of ${checks} clear ${checks === 1 ? 'check' : 'checks'}`;
+            return [tooltipName + ' · ' + context.formattedValue + '%',
+                    counts + (uncertain ? ` · ${uncertain} inconclusive` : '')];
+          }
           return tooltipName + ': ' + context.formattedValue;
         },
       },
@@ -1313,37 +1353,6 @@ function createLineChart(ctx, datasets, yLabel) {
   });
 }
 
-// Two independent, consecutive amber checks are our signal for "likely on".
-// Draw only between those checks. A gap or any other reading ends the line.
-function stoveLine(rows, hours, now = Date.now()) {
-  if (!Array.isArray(rows)) return null;
-  const data = [];
-  let previous = null;
-  for (const row of rows) {
-    const time = Array.isArray(row) && row.length === 2 && row[1] === 'warm'
-      && Number.isSafeInteger(row[0]) ? row[0]*1000 : NaN;
-    if (!Number.isFinite(time) || time < now-hours*3600000 || time > now) {
-      previous = null;
-      continue;
-    }
-    if (previous !== null && time-previous >= 60000 && time-previous <= 45*60000) {
-      const last = data[data.length-1];
-      if (last?.x !== previous) {
-        if (last) data.push({x:(last.x+previous)/2, y:null});
-        data.push({x:previous, y:100});
-      }
-      data.push({x:time, y:100});
-    }
-    previous = time;
-  }
-  return {
-    type:'line', label:'Pellet stove', _group:'Cabin', data,
-    borderColor:'#16a34a', borderWidth:3, borderCapStyle:'round', clip:3, order:-1,
-    fill:false, spanGaps:false, pointRadius:0, pointHitRadius:8, animation:false,
-    tooltip:{callbacks:{label:() => 'Pellet stove · likely on'}},
-  };
-}
-
 let chartRequest = 0;
 
 async function fetchStove(hours, structure) {
@@ -1356,7 +1365,8 @@ async function fetchStove(hours, structure) {
       signal:request.signal,
     });
     if (!response.ok) return null;
-    return stoveLine((await response.json()).observations, hours);
+    const {observations} = await response.json();
+    return Array.isArray(observations) ? observations : null;
   } catch { return null; }
   finally { clearTimeout(timer); }
 }
@@ -1413,7 +1423,7 @@ async function refresh() {
   if (typeof Chart === 'undefined') return; // CDN unreachable
 
   const series = buildTimeSeries(snaps);
-  const hvacDuty = computeHvacDuty(snaps);
+  const hvacDuty = computeHvacDuty(snaps, stove);
 
   // Helper: determine structure group for a series name
   function seriesGroup(name) {
@@ -1513,7 +1523,7 @@ async function refresh() {
   }
 
   // HVAC duty datasets
-  const hvacDS = stove ? [stove] : [];
+  const hvacDS = [];
   for (const [name, buckets] of sortByGroup(Object.entries(hvacDuty))) {
     if (buckets.length === 0) continue;
     const color = roomColor(name);

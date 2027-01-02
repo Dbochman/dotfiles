@@ -454,55 +454,86 @@ const localStorage = {
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_stove_only_draws_green_between_consecutive_warm_checks(self):
-        self.assertNotIn("stoveBand", nest_dashboard.DASHBOARD_HTML)
-        self.assertNotIn("stovePlot", nest_dashboard.DASHBOARD_HTML)
+    def test_stove_duty_counts_only_clear_checks_in_their_hour(self):
         self.run_ui(r"""
-const now = 1840000000;
-const line = rows => stoveLine(rows,24,now*1000);
-const hot = age => [now-age, 'warm'];
-const at = age => ({x:(now-age)*1000, y:100});
-assert.equal(line(null),null);
-for (const rows of [[], [hot(1800)], [hot(59),hot(0)], [hot(2701),hot(0)],
-  [hot(86401),hot(86300)], [hot(60),hot(-1)], [hot(300),hot(300)]]) {
-  assert.deepEqual(line(rows).data,[]);
-}
-for (const other of ['dark','bright','aim','unclear','invalid']) {
-  assert.deepEqual(line([hot(1800), [now-900,other], hot(0)]).data,[]);
-}
-const ds = line([hot(9000), hot(7200), hot(5400), [now-5100,'dark'],
-                 hot(3600), hot(900), hot(0)]);
-assert.equal(ds.type,'line');
-assert.equal(ds._group,'Cabin');
-assert.equal(ds.label,'Pellet stove');
-assert.equal(ds.borderColor,'#16a34a');
-assert.equal(ds.pointRadius,0);
-assert.equal(ds.spanGaps,false);
-assert.equal(ds.tooltip.callbacks.label(),'Pellet stove · likely on');
-assert.deepEqual(ds.data,[at(9000),at(7200),at(5400),{x:(now-4500)*1000,y:null},
-  at(3600),at(900),at(0)]);
-assert.deepEqual(line([hot(18000),hot(16200),hot(1800),hot(0)]).data.map(d=>d.y),
-  [100,100,null,100,100]);
-const duty=computeHvacDuty([{timestamp:new Date(now*1000).toISOString(),rooms:[
+const hour = Date.parse('2026-12-31T18:00:00Z') / 1000;
+const now = (hour + 3*3600) * 1000;
+const snap = {timestamp:'2026-12-31T18:30:00Z',rooms:[
   {room:'Living Room',source:'nest',hvac:'OFF'}
-]}]);
-assert.equal(Object.keys(duty).length,1);
-assert.equal(Object.values(duty)[0][0].y,0);
+]};
+const observations = [[hour,'warm'], [hour+50,'unclear'], [hour+60,'bright'],
+  [hour+70,'aim'], [hour+3599,'dark'], [hour+3600,'warm'], [hour+7200,'unclear'],
+  [hour+10800,'dark'], [hour+10801,'warm'], [hour-86400,'warm'],
+  [hour+200,'bogus'], [hour+300.5,'warm'], null, ['bad','dark']];
+const duty = computeHvacDuty([snap],observations,now);
+assert.deepEqual(duty['Living Room'], [{x:'2026-12-31T18:00:00Z',y:0}]);
+assert.deepEqual(duty['Pellet stove'], [
+  {x:'2026-12-31T18:00:00Z',y:50,flames:1,checks:2,uncertain:3},
+  {x:'2026-12-31T19:00:00Z',y:100,flames:1,checks:1,uncertain:0},
+  {x:'2026-12-31T21:00:00Z',y:0,flames:0,checks:1,uncertain:0},
+]);
+assert.deepEqual(computeHvacDuty([],[[hour,'aim'],[hour+1,'unclear']],now)[STOVE_NAME],[]);
+assert.equal(computeHvacDuty([],null,now)[STOVE_NAME],undefined);
+const tooltip = raw => chartDefaults.plugins.tooltip.callbacks.label({
+  dataset:{label:STOVE_NAME},raw,formattedValue:String(raw.y)});
+assert.deepEqual(tooltip(duty[STOVE_NAME][0]), [
+  'Pellet stove (Cabin) · 50%', 'Flame seen in 1 of 2 clear checks · 3 inconclusive']);
+currentStructure = 'Philly';
+assert.deepEqual(tooltip(duty[STOVE_NAME][1]), [
+  'Pellet stove (Cabin) · 100%', 'Flame seen in 1 of 1 clear check']);
+assert.equal(computeHvacDuty([],[[hour,'warm'],[hour+1,'dark'],[hour+2,'warm']],now)[STOVE_NAME][0].y,67);
+currentStructure = '19Crosstown';
+assert.deepEqual(computeHvacDuty([snap],observations,now),{});
+""")
+
+    def test_stove_uses_the_same_grouped_bar_chart_as_the_thermostats(self):
+        self.run_ui(r"""
+(async () => {
+  const stamp = Math.floor(Date.now()/1000)-60;
+  const snapshot = {timestamp:new Date(stamp*1000).toISOString(), rooms:[
+    {room:'Solarium',source:'nest',hvac:'HEATING'},
+    {room:'19Crosstown Basement',source:'cielo',hvac:'OFF'},
+  ]};
+  fetchData = async () => ({snapshots:[snapshot]});
+  fetchStove = async () => [[stamp,'warm']];
+  renderLocationGroups = refreshPresence = renderGroupedLegend = () => {};
+  globalThis.Chart = class {
+    constructor(ctx, config) {this.config = config;}
+    destroy() {}
+  };
+  for (const place of ['all','Philly','19Crosstown']) {
+    currentStructure = place;
+    await refresh();
+    assert.equal(hvacChart.config.type,'bar');
+    const datasets = hvacChart.config.data.datasets;
+    assert.ok(datasets.every(d => !d.type || d.type === 'bar'));
+    const stove = datasets.find(d => d.label === 'Pellet stove');
+    if (place === '19Crosstown') {assert.equal(stove,undefined);continue;}
+    assert.equal(stove._group,'Cabin');
+    assert.equal(stove.borderColor,'#16a34a');
+    assert.equal(stove.backgroundColor,'#16a34a99');
+    const nest = datasets.find(d => d.label === 'Solarium');
+    assert.equal(stove.data[0].x,nest.data[0].x);
+    assert.equal(stove.data[0].y,100);
+    assert.equal(stove.borderWidth,nest.borderWidth);
+  }
+})().catch(error => {console.error(error);process.exitCode=1;});
 """)
 
     def test_stove_feed_is_scoped_and_missing_checks_never_mean_off(self):
         self.run_ui(r"""
 (async () => {
   let calls=0;
+  const rows = [[Math.floor(Date.now()/1000)-90,'dark']];
   globalThis.fetch=async (path,opts)=>{
     calls++;
     assert.equal(path,'/api/stove?hours=168');
     assert.equal(opts.mode,'same-origin');assert.equal(opts.cache,'no-store');
     assert.equal(opts.headers['X-Climate-View'],'duty');
-    return {ok:true,json:async()=>({observations:[[Math.floor(Date.now()/1000)-90,'dark']]})};
+    return {ok:true,json:async()=>({observations:rows})};
   };
   assert.equal(await fetchStove(168,'19Crosstown'),null);assert.equal(calls,0);
-  for (const place of ['Philly','all']) assert.deepEqual((await fetchStove(168,place)).data,[]);
+  for (const place of ['Philly','all']) assert.deepEqual(await fetchStove(168,place),rows);
   assert.equal(calls,2);
   globalThis.fetch=async()=>{throw new Error('offline')};
   assert.equal(await fetchStove(168,'all'),null);

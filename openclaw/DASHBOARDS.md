@@ -98,9 +98,10 @@ two locations via four heating/cooling systems and one local Wave Enhance.
   successful measurement collection. See [policy and rollout](plans/cabin-air-quality-notifications.md).
 - **HVAC Duty Cycle** (`/#hvac`) — hourly bars show
   Mysa duty, Midea fan percentage while active, and Nest/Cielo activity.
-  Airthings and Airvalent are excluded. In **Cabin** and **Both**, a green
-  [pellet stove line](NEST-CLIMATE-DASHBOARD.md#pellet-stove) connects
-  consecutive amber checks 1 to 45 minutes apart. Uncertain intervals stay blank.
+  Airthings and Airvalent are excluded. In **Cabin** and **Both**, green
+  [pellet stove bars](NEST-CLIMATE-DASHBOARD.md#pellet-stove) show the
+  percentage of clear checks with visible flame each hour. Hours with no
+  clear checks stay blank.
 
 ### Data Sources
 
