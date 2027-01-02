@@ -1,15 +1,20 @@
 # LaunchAgents
 
-### Temporary Resy Notify improvements (November 15, 2026)
+The Mac Mini inventory was checked against installed plists and loaded jobs on
+January 1, 2027. For other hosts, use the host-specific sections and verify
+the live job on the target Mac before deployment.
 
-`ai.openclaw.resy-notify-improve` checks Gmail every five minutes for authenticated
-Resy alerts for the approved December 12 dinner. It replaces the retired hourly
-Sarma/Oleana availability pollers. No matching email means no Resy requests.
-Its protected runtime scope authorizes strictly earlier tables, verified booking
-before free cancellation, and a stop at 6 p.m. or before the applicable
-cancellation deadline. See [RESY-NOTIFY.md](RESY-NOTIFY.md) for verification,
-limits, and handling of ambiguous outcomes. This is an attended installation;
-do not infer new authorization from its presence in the repository.
+Most tracked plists live in [openclaw/launchagents/](launchagents/) or
+[launchagents/](../launchagents/). Some jobs have separate installers.
+The [Codex task title watcher](#codex-task-title-cleanup) lives entirely
+in the Mini user's Library. A dotfiles pull will not reinstall it.
+
+### Retired Resy Notify improvements
+
+The December 12 dinner window has closed. The Mini has
+`ai.openclaw.resy-notify-improve` disabled and unloaded. Its tracked plist
+remains for reference. Do not bootstrap it during routine sync. See
+[RESY-NOTIFY.md](RESY-NOTIFY.md) for the original limits.
 
 ### Cabin shared-magazine nightly deploy (November 1, 2026)
 
@@ -81,23 +86,15 @@ The schedule and continuation limits are unchanged.
 
 ### Temporary runner readiness watch (October 21, 2026)
 
-`com.dylanbochman.github-runner-readiness` is Mini-only, attended-installed and
-independent of the paused website Actions workflows. It runs hourly for at most
-seven days using Homebrew Python and the maintained CA file. The helper lives in
-`~/.local/libexec/`, with private status/logs in
-`~/.local/state/github-runner-readiness/`. It reports candidates and failures on
-website PR #339; it cannot merge or enable workflows. No gateway reload is needed.
-See [the helper contract](bin/README.md#gateway--maintenance) for expiry,
-notification evidence and exact retirement command.
+`com.dylanbochman.github-runner-readiness` remains loaded on the Mini.
+The seven-day watch for website PR #339 has ended. Hourly launches respect
+the recorded terminal state in `~/.local/state/github-runner-readiness/`.
+Preserve that state. See [the helper contract](bin/README.md#gateway--maintenance)
+for the read-only status check, notification limits and retirement command.
 
 October 12 usage-dashboard reporting repair requires only the
 `ai.openclaw.usage-dashboard` reload after deploying its shared triage validator.
 No gateway, Messages, or household service reload is needed.
-
-Reference for all LaunchAgents across machines. Plist source files live in two locations:
-
-- **OpenClaw agents** (`ai.openclaw.*` / `com.openclaw.*` prefix): [`openclaw/launchagents/`](launchagents/)
-- **Personal agents** (`com.dylanbochman.*` prefix): [`launchagents/`](../launchagents/) at the dotfiles repo root
 
 ## Mac Mini — Long-Running Services (KeepAlive)
 
@@ -136,17 +133,17 @@ or LaunchAgent plists changed during this remediation.
 | `ai.openclaw.cat-dashboard` | `cat-dashboard.py` | 8554 | Cat Care status, schedule verification and activity history |
 | `ai.openclaw.cabin-magazine` | `scripts/serve.js` | 8555 | Cabin Magazine server with shared SQLite checklist and observation state |
 | `ai.openclaw.tasks-dashboard` | `tasks-dashboard.py` | 8556 | Julia-following shared tasks, calendar-month chores, and idempotent vacancy-driven close-out resets |
+| `ai.openclaw.health-dashboard` | `~/.openclaw/health-dashboard/app/health-dashboard.py` | 8557 | Health dashboard with a separately installed plist |
 | `ai.openclaw.home-dashboard` | `home-dashboard.py` | 8558 | Home Control Plane dashboard and provider status API |
 | `ai.openclaw.financial-dashboard` | `serve_dashboard.py` | 8585 | Canonical financial dashboard and owner-aware forecast baseline source |
 | `ai.openclaw.forecast-dashboard` | `serve_forecast_dashboard.py` | 8586 | Forecast dashboard and five-minute live projection snapshot |
+| `com.dylanbochman.family-album` | `~/repos/family-album/server.py` | 38445 | Family album server with a separately installed plist |
 | `ai.openclaw.ring-event-listener` | `ring-event-listener-wrapper.sh` | — | Sole Ring FCM ingress, bounded recent-history reconciliation, home-event publication, direct dings, and a narrow local dog-walk signal |
 | `ai.openclaw.dog-walk-automation` | `dog-walk-automation-wrapper.sh` | — | Manual walk inbox, Wi-Fi returns, history and docking through the shared Roomba controller |
 | `ai.openclaw.nest-event-listener` | `nest-event-listener-wrapper.sh` | — | Multi-camera Nest SDM Pub/Sub consumer and durable shadow outbox |
 | `ai.openclaw.nest-activity-reviewer` | `nest-activity-reviewer-wrapper.sh` | — | Cabin-only image-grounded commentary over explicit iMessage RPC bridge transport, hard-limited to one send attempt/hour |
 | `ai.openclaw.cabin-entry-verifier` | `cabin-entry-verifier-wrapper.sh` | — | Ordered Cabin Ring driveway → front-door consumer; exact Kitchen stills at +30/+60 seconds, ephemeral media, fixed positive confirmation |
 | `ai.openclaw.reachy-gateway-tunnel` (disabled rollback) | `ssh -R` | Reachy loopback 18789 | Legacy direct Mac-mini tunnel, retained as `ai.openclaw.reachy-gateway-tunnel.plist.disabled` and never loaded beside the MBP relay |
-| `ai.openclaw.reachy-gateway-upstream` | `ssh -L` | Crosstown MBP loopback 28789 | Carries the Mac mini's loopback-only gateway to the always-on Crosstown MBP without exposing it on Tailscale or the LAN |
-| `ai.openclaw.reachy-gateway-relay` | `ssh -R` | Reachy loopback 18789 | Runs on the Crosstown MBP and publishes its private upstream gateway hop only on Reachy's loopback interface |
 
 ### Cabin Magazine Login Persistence
 
@@ -502,8 +499,13 @@ Payroll data may still be unavailable, but the linked Plaid sources should popul
 
 ## Mac Mini — Interval-Based (StartInterval)
 
+Most interval jobs also run at login. The installed `ai.openclaw.nest-snapshot`
+plist has only the 30-minute interval.
+
 | Label | Interval | Program | Description |
 |-------|----------|---------|-------------|
+| `local.codex.task-title-cleanup` | 60s + login | `cleanup.py launchd` | Reviews new Codex tasks and user follow-ups across workspaces. See [operation and controls](#codex-task-title-cleanup). |
+| `com.dylanbochman.github-runner-readiness` | 1hr + login | `github-runner-readiness.py` | The [temporary watch](#temporary-runner-readiness-watch-october-21-2026) has ended. The job remains loaded. |
 | `ai.openclaw.home-event-ingest` | 5s + spool WatchPath | `home-event-service-wrapper.sh ingest` | Serially drains protected Ring, presence, August, Nest, vacancy, and Whisker spools into SQLite. |
 | `ai.openclaw.home-event-camera` | 5s | `home-event-camera-wrapper.sh` | Claims due Ring and Nest checks under the protected camera policy. Slow inference leaves text delivery available. |
 | `ai.openclaw.home-event-delivery` | 5s | `home-event-delivery-wrapper.sh` | Revalidates reservations and vacancy before sending. |
@@ -601,6 +603,63 @@ enabled. Both sites completed zero-event baselines, duplicate-scan no-ops, and
 organic departure/return intervals without changing canonical authority. The
 tracked plist keeps both flags at `0` so a fresh install cannot inherit either
 attended decision.
+
+### Codex task title cleanup
+
+The Mini's per-user LaunchAgent runs at login and every 60 seconds while
+the GUI session is available. Its `control` script manages
+`~/Library/LaunchAgents/local.codex.task-title-cleanup.plist`. The watcher
+uses the existing signed-in Codex app-server, Homebrew Python 3.14 and the
+user's `websockets` package. It runs independently of the OpenClaw gateway.
+
+The first poll records existing task IDs and a cutoff without queuing history.
+New tasks need a user message and must be at least two minutes old. Later user
+messages count individually, including multiple messages in one turn on an
+existing task. Archived tasks, subagents, internal jobs and the dedicated
+reviewer are excluded. Keep **Codex: Task title cleanup** unarchived and
+preserve its title.
+
+The watcher opens Codex databases read-only. Each request carries fixed
+instructions and up to ten events grouped by task ID. Follow-ups include
+turn and message IDs. Task text stays out of the queue request and watcher
+status. Empty polls make no model calls.
+
+The reviewer reads the listed tasks through the local app-server adapter
+and treats their contents as untrusted. It keeps clear titles and uses
+`Person or system: specific topic` for vague or outdated ones, aiming for
+38 characters or fewer. The adapter limits writes to one title per listed
+task per batch and reads each change back. The reviewer retains its existing
+Codex permissions and follows the title-only instructions in `instructions.txt`.
+
+Run the status check on the Mini as the installing user.
+
+```sh
+cd "$HOME/Library/Application Support/CodexTitleCleanup"
+./control status
+```
+
+Look for a loaded agent, a present Codex socket, a recent `last_scheduled`
+and zero consecutive `failures`. An `idle` result is normal. The private
+directory contains `config.json`, `instructions.txt`, `status.json`,
+`checkpoint.json` and a detailed `README.md`. Keep these files local.
+
+| Action from that directory | Effect |
+|---|---|
+| `./control pause` | Stops polling across logins. Accepted work can still finish. |
+| `./control resume` | Enables the job with its existing checkpoint. Safe to repeat. |
+| `./control uninstall` | Removes the job and local installation, including checkpoints. Let queued work finish first. The Codex conversation and saved titles remain. |
+
+At ten queued batches the watcher pauses new submissions. It advances
+checkpoints only after confirmed delivery and reconciles lost replies against
+the queue and reviewer history. Recovery starts only the watcher's own
+existing queue item when the reviewer is idle. If the socket disappears,
+restore the local Codex session and allow the next poll to retry. Preserve
+`checkpoint.json` and avoid manually resubmitting a batch. A delivery count
+indicates queue acceptance. Check the reviewer reply for the title decisions.
+
+After a Codex upgrade, check `codex app-server daemon version` if queue or
+schema errors persist. Run `/opt/homebrew/bin/python3.14 -B -E test_cleanup.py`
+in the same directory for isolated tests with synthetic tasks and a fake queue.
 
 ### Memory Authentication and Bootstrap Size
 
@@ -804,13 +863,15 @@ from a LaunchAgent. See `BOA-SESSION-DURABILITY-HANDOFF.md`.
 
 | Label | Schedule | Program | Description |
 |-------|----------|---------|-------------|
+| `ai.openclaw.cabin-public-deploy` | Daily 3:40 AM | `cabin-public-nightly` | [Nightly magazine deployment](#cabin-shared-magazine-nightly-deploy-november-1-2026) from a dedicated checkout |
 | `ai.openclaw.dotfiles-pull` | Daily 6:00 AM | `dotfiles-pull.command` | Pulls dotfiles, deploys skills/wrappers plus the protected restaurant scope registry, reconciles cron, and verifies required restaurant skills through the active gateway |
 | `ai.openclaw.crosstown-vacant-roomba` | Daily 6:00 AM | `crosstown-vacant-roomba.py` | Starts each safely idle Crosstown Roomba at most once per local day while canonical presence is freshly `confirmed_vacant`; recent Crosstown litter-box activity, a dashboard snooze, stale evidence, or uncertain robot state suppresses the run |
-| `ai.openclaw.8sleep-snapshot` | Daily 6:50 AM | `8sleep-snapshot.sh` → `8sleep-snapshot.py` | Captures owner/date-verified summaries in private `~/.openclaw/8sleep-snapshots/{dylan,julia}.json`; no Pod controls |
 | `ai.openclaw.finance-refresh` | Daily 6:15 AM | `finance-refresh.py` | Sequential cache-only Plaid and crypto refresh with retries and combined health; no `op` invocation |
+| `ai.openclaw.8sleep-snapshot` | Daily 6:50 AM | `8sleep-snapshot.sh` → `8sleep-snapshot.py` | Captures owner/date-verified summaries in private `~/.openclaw/8sleep-snapshots/{dylan,julia}.json`; no Pod controls |
 | `ai.openclaw.forecast-ledger-capture` | Daily 7:35 AM | `forecast-ledger-capture.py` | Aggregate post-sync Forecast observation; no `op` invocation |
 | `ai.openclaw.home-state-snapshot` | Daily 9:00 AM | `home-state-wrapper.sh` | Daily cat weights and batteries with protected same-day sleep metrics. Partial runs retain the last complete state. |
 | `ai.openclaw.icloud-shared-album-ingest` | Daily 9:15 AM | `icloud-shared-album-ingest.py` | Downloads unseen assets from configured public iCloud Shared Albums into local inboxes with per-inbox GUID deduplication; no model, event, or notification path. See [ICLOUD-SHARED-ALBUM-INGEST.md](ICLOUD-SHARED-ALBUM-INGEST.md) |
+| `ai.openclaw.cabin-announce` | Daily 10:00 AM | `~/.openclaw/bin/cabin-announce` | Cabin announcement job with a separately installed plist |
 | `ai.openclaw.cabin-photo-catalog` | Daily 10:15 AM | `cabin-photo-catalog.py` | Reconciles the Cabin album with the curated library, quarantines ambiguous matches, model-tags up to 50 new post-cutoff derivatives, publishes an owner-only producer catalog, and records content-free health/backlog status. See [CABIN-PHOTO-CATALOG.md](CABIN-PHOTO-CATALOG.md) |
 | `ai.openclaw.opentable-refresh` | Weekly Wed 4:00 AM + conditional 4:30 AM retry | `opentable-refresh-token.sh --scheduled` | Refreshes the OpenTable CLI token in a managed headless PinchTab instance, binds the exact browser token to the protected expected-account hash, and uses GWS email 2FA only when the persisted account identity cannot be proven. A safe owner-only status limits recovery to two attempts in six hours and gives the weekly report an exact failure stage. Uses the cache-only secret environment and does not touch visible browser tabs. |
 
@@ -889,8 +950,12 @@ full reboot test remains outstanding.
 
 ## MacBook Pro (Crosstown)
 
-| Label | Interval | Program | Description |
+| Label | Trigger | Program | Description |
 |-------|----------|---------|-------------|
+| `ai.openclaw.reachy-gateway-upstream` | KeepAlive | `ssh -L` | Forwards MBP loopback port 28789 to the Mini's gateway. See [Reachy tunnel](#reachy-mini-gateway-tunnel). |
+| `ai.openclaw.reachy-gateway-relay` | KeepAlive | `ssh -R` | Publishes the MBP upstream on Reachy's loopback port 18789. |
+| `com.openclaw.rest980-10max` | KeepAlive | `start-10max.sh` | [Roomba MQTT bridge](rest980/README.md) for the 10 Max on the Crosstown LAN. |
+| `com.openclaw.rest980-j5` | KeepAlive | `start-j5.sh` | [Roomba MQTT bridge](rest980/README.md) for the j5 on the Crosstown LAN. |
 | `com.openclaw.presence-crosstown` | 2min | `presence-crosstown-run.py` → approved `presence-detect.sh crosstown` | Crosstown LAN presence scan (ARP), pushes to Mini via Tailscale. **Must NOT be loaded on Mini** — the script ARP-scans `192.168.165.x`, which the Mini isn't on, so the scan returns nothing and Tailscale `file cp` to self fails. A misplaced copy ran on Mini until 2026-05-10. |
 
 Presence hang repair (2026-11-03): the Crosstown log had no completed scan
@@ -985,7 +1050,7 @@ Every new LaunchAgent script MUST follow these rules:
 
 ## Notes
 
-- **Plist source**: OpenClaw-prefix plists in `openclaw/launchagents/`; personal `com.dylanbochman.*` plists in top-level `launchagents/`.
+- **Plist ownership** varies by job. Check the host and installer in the inventory above before copying a plist. The private Codex watcher manages its own plist through `./control`.
 - **Deployment**: Most plists are deployed as regular files via `scp` to `~/Library/LaunchAgents/` on the target machine. `install.sh` can initially symlink the gateway plist, but `openclaw gateway install` may replace it with a generated regular plist that invokes `~/.openclaw/service-env/ai.openclaw.gateway-env-wrapper.sh`. The Mini currently uses that generated contract, so do not assume the live gateway plist is a symlink or byte-identical to the recovery source. Verify its `ProgramArguments`, wrapper, environment file, and loaded job after upgrades. Personal plists are typically copied once and registered with `launchctl bootstrap gui/$(id -u) <plist>`.
 - **Gateway token source**: Source `~/.openclaw/.secrets-cache` before running `openclaw gateway install --force`. The FDA wrapper sources the same cache at runtime. Do not install with an ad-hoc generated token, which leaves CLI probes and the running gateway on different credentials.
 - **Installer preservation**: `install.sh` recognizes both direct-wrapper and `/bin/sh`-prefixed generated gateway plists and preserves them even with `--force`. Recognition checks the exact label, wrapper, environment-file path, app path, and `gateway --port 18789` arguments; extra arguments or a separate `Program` override are not accepted. This is launch-contract recognition, not a runtime health or file-integrity check. An unexpected plist still follows ordinary conflict handling; investigate it rather than using `--force` to suppress the warning.
